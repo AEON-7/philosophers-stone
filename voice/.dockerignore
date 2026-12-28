@@ -1,0 +1,5 @@
+# Only these three go into the image.
+*
+!requirements.txt
+!stack.py
+!engine.py

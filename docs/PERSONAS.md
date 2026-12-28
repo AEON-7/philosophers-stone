@@ -1,0 +1,47 @@
+# Personas and world packs
+
+A persona is a folder:
+
+    data/personas/<id>/persona.toml       your own
+    data/personas/<id>/corpus/*.md, *.txt
+    packs/<pack>/personas/<id>/...        the same, in a pack that can be passed on
+
+The id is the folder's name: small letters, digits, `-` and `_`. One of your own with the id of a pack's persona takes
+its place. `packs` in `settings.toml` says which packs live in your world.
+
+`persona.toml` is checked against [`packs/persona.schema.json`](../packs/persona.schema.json). Three things are needed:
+
+```toml
+name = "Maro Fenwick"
+words = """
+You are a gardener who has never hurried. You ask before you answer, and you like small, true sentences.
+"""
+
+[origin]
+kind = "invented"        # or "myself", "public-domain", "with-permission"
+note = ""                # whose texts, which permission
+```
+
+Everything else is optional: `title`, `epithet`, `greeting`, `sanctum`, `[look]` with `hue` (0 to 1) and `arch` (doric,
+ionic, dome, ziggurat, obelisk, pagoda), up to eight `[[rooms]]` with `id`, `name`, `about` and `motif`, and `model` or
+`temperature` of their own. The packs' own two people are complete examples.
+
+**How the words are used.** Before every answer the model is given `words`, the memory page, the stones this persona keeps, and the
+passages of the corpus that share rare words with the question. The search is plain counting on your computer. How a thought is held out is told to everybody
+in the same way; do not write it into `words`.
+
+**What makes them good.** Five to fifteen sentences, spoken to them: what they care for, how they speak, what they ask, what they would never do. Let them
+disagree when they mean it: whoever agrees with everything finds no stone.
+
+**Memory.** `data/memory/<id>.md` is what they know of you, written by their dreams, yours to correct: [STONES.md](STONES.md).
+
+**A mind of their own.** `model` in `persona.toml` names another model at the same address; `[minds]` in `settings.toml` gives them another address, for example a
+profile of your harness: [HARNESS.md](HARNESS.md). A pack cannot set an address: where your words go is said only in your settings.
+
+**Origin.** It is your own note as long as the persona stays with you. When a pack is passed on, it is a promise: no
+living person without their yes, no character that belongs to somebody else.
+
+**Voice.** Optional: a description, a sample, or the name of a voice on your server. [VOICE.md](VOICE.md) says how, and whose voice may be used.
+
+**Figures.** Today a persona stands in their temple as a simple statue. Real 3D figures are an optional later part:
+[FIGURES.md](FIGURES.md).

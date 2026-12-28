@@ -1,0 +1,114 @@
+# WHAT MAY COME OVER from the house where the platform is built.  Nothing that is not named here is ever copied.
+#   copy <path or pattern>    the file as it stands there, with the changes the private change list asks for
+#   own  <path>               this repository has a file of its own at this path; the tool only tells when the original has changed
+# A pattern may use * within one folder.  A line that matches nothing is an error: the list must say what is true.
+
+copy web/style.css
+copy web/ui.css
+copy web/js/main.js
+copy web/js/core/*.js
+
+copy web/js/lib/design.js
+copy web/js/lib/speak.js
+copy web/js/lib/lipsync.js
+copy web/js/lib/voiceface.js
+copy web/js/lib/voiceplayer.js
+copy web/js/lib/facekit.js
+copy web/js/lib/live.js
+copy web/js/lib/listen.js
+copy web/js/lib/motion.js
+copy web/js/lib/talk-marks.js
+copy web/js/lib/talk-math.js
+copy web/js/lib/formula.js
+copy web/js/lib/chalk-hand.js
+
+copy web/js/ui/chat.js
+copy web/js/ui/chat.css
+copy web/js/ui/codex.js
+copy web/js/ui/color.js
+copy web/js/ui/compass.js
+copy web/js/ui/forge-talk.js
+copy web/js/ui/hud.js
+copy web/js/ui/inspector.js
+copy web/js/ui/palette.js
+copy web/js/ui/voice/*.js
+
+copy web/js/alive/acts.js
+copy web/js/alive/body.js
+copy web/js/alive/consent.js
+copy web/js/alive/journal.js
+copy web/js/alive/life.js
+copy web/js/alive/mood.js
+copy web/js/alive/sense.js
+copy web/js/alive/talk.js
+copy web/js/alive/wardrobe.js
+copy web/js/alive/alive.css
+
+copy web/js/world/builder.js
+copy web/js/world/forge.js
+copy web/js/world/forge-parts.js
+copy web/js/world/grounds.js
+copy web/js/world/grounds-parts.js
+copy web/js/world/place.js
+copy web/js/world/plaza.js
+copy web/js/world/plaza-parts.js
+copy web/js/world/pulse.js
+copy web/js/world/realms.js
+copy web/js/world/sanctum.js
+copy web/js/world/sanctum-parts.js
+copy web/js/world/shrines.js
+copy web/js/world/stones.js
+copy web/js/world/warroom-parts.js
+copy web/js/world/glass/*.js
+copy web/js/world/slate/*.js
+
+copy web/js/world/places/common.js
+copy web/js/world/places/figures.js
+copy web/js/world/places/dojo-lib.js
+copy web/js/world/places/library-parts.js
+copy web/js/world/places/masonry.js
+copy web/js/world/places/own.js
+copy web/js/world/places/parts.js
+copy web/js/world/places/place.js
+copy web/js/world/places/rooms.js
+copy web/js/world/places/sight.js
+copy web/js/world/places/stones.js
+copy web/js/world/places/use.js
+copy web/js/world/places/walk.js
+copy web/js/world/places/library/*.js
+copy web/js/world/places/dojo/*.js
+
+copy web/assets/design-tokens.json
+copy web/assets/favicon.svg
+copy web/assets/fonts/*
+copy web/vendor/three/LICENSE
+copy web/vendor/three/VERSION
+copy web/vendor/three/three.core.js
+copy web/vendor/three/three.module.js
+copy web/vendor/three/addons/loaders/GLTFLoader.js
+copy web/vendor/three/addons/math/SimplexNoise.js
+copy web/vendor/three/addons/postprocessing/EffectComposer.js
+copy web/vendor/three/addons/postprocessing/GTAOPass.js
+copy web/vendor/three/addons/postprocessing/MaskPass.js
+copy web/vendor/three/addons/postprocessing/OutputPass.js
+copy web/vendor/three/addons/postprocessing/Pass.js
+copy web/vendor/three/addons/postprocessing/RenderPass.js
+copy web/vendor/three/addons/postprocessing/ShaderPass.js
+copy web/vendor/three/addons/postprocessing/UnrealBloomPass.js
+copy web/vendor/three/addons/shaders/CopyShader.js
+copy web/vendor/three/addons/shaders/GTAOShader.js
+copy web/vendor/three/addons/shaders/LuminosityHighPassShader.js
+copy web/vendor/three/addons/shaders/OutputShader.js
+copy web/vendor/three/addons/shaders/PoissonDenoiseShader.js
+copy web/vendor/three/addons/utils/BufferGeometryUtils.js
+copy web/vendor/three/addons/utils/SkeletonUtils.js
+
+own web/index.html
+own web/js/world/forge-core.js
+own web/js/ui/forge-panel.js
+own web/js/alive/wish.js
+own web/js/figure/stays.js
+own web/js/mission/post.js
+own web/js/ui/board.js
+own web/js/world/places/built.js
+own web/js/world/places/index.js

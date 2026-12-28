@@ -1,0 +1,741 @@
+{
+  "spec": "temple/design@1",
+  "version": "0.4.4",
+  "notes": "Base design tokens. Appearance is a pure function of stone VALUE (templelib/value.py); claim text never feeds a token. Host overrides: <data>/temple/design.json (only keys listed in `overridable`).",
+  "quality": {
+    "high": {
+      "fps": 30,
+      "bloom": true,
+      "particles": 400,
+      "lights": 6,
+      "pixelRatio": 2.0,
+      "emanations": true,
+      "threads": true
+    },
+    "med": {
+      "fps": 20,
+      "bloom": true,
+      "particles": 160,
+      "lights": 4,
+      "pixelRatio": 1.25,
+      "emanations": true,
+      "threads": true
+    },
+    "low": {
+      "fps": 10,
+      "bloom": false,
+      "particles": 40,
+      "lights": 2,
+      "pixelRatio": 0.85,
+      "emanations": false,
+      "threads": true
+    },
+    "still": {
+      "fps": 0,
+      "bloom": false,
+      "particles": 0,
+      "lights": 2,
+      "pixelRatio": 1.0,
+      "emanations": false,
+      "threads": true
+    }
+  },
+  "materials": {
+    "ore": {
+      "geometry": "icosa-4",
+      "hsl": [
+        0.07,
+        0.18,
+        0.3
+      ],
+      "coreLight": 0.45,
+      "facet": 0.15,
+      "lump": 0.35,
+      "glow": 0.0,
+      "iridescence": 0.0,
+      "sparkle": 0.0,
+      "personaTint": 0.0,
+      "emanations": [
+        "dust"
+      ]
+    },
+    "cut": {
+      "geometry": "icosa-1",
+      "hsl": [
+        0.09,
+        0.55,
+        0.42
+      ],
+      "coreLight": 0.62,
+      "facet": 0.85,
+      "lump": 0.06,
+      "glow": 0.12,
+      "iridescence": 0.0,
+      "sparkle": 0.3,
+      "personaTint": 0.5,
+      "emanations": [
+        "warm-ray",
+        "sigil"
+      ]
+    },
+    "crystal": {
+      "geometry": "bipyramid",
+      "hsl": [
+        0.53,
+        0.45,
+        0.5
+      ],
+      "coreLight": 0.75,
+      "facet": 1.0,
+      "lump": 0.0,
+      "glow": 0.35,
+      "iridescence": 0.0,
+      "sparkle": 0.8,
+      "personaTint": 0.5,
+      "emanations": [
+        "prism-glints",
+        "sigil"
+      ]
+    },
+    "radiant": {
+      "geometry": "dodeca",
+      "hsl": [
+        0.12,
+        0.85,
+        0.5
+      ],
+      "coreLight": 0.7,
+      "facet": 1.0,
+      "lump": 0.0,
+      "glow": 0.45,
+      "iridescence": 0.15,
+      "sparkle": 1.0,
+      "personaTint": 0.0,
+      "emanations": [
+        "aura",
+        "motes",
+        "sigil"
+      ]
+    },
+    "transcendent": {
+      "geometry": "compound-star",
+      "hsl": [
+        0.76,
+        0.5,
+        0.55
+      ],
+      "coreLight": 0.8,
+      "facet": 1.0,
+      "lump": 0.0,
+      "glow": 0.55,
+      "iridescence": 1.0,
+      "sparkle": 1.0,
+      "personaTint": 0.0,
+      "emanations": [
+        "aura",
+        "motes",
+        "halo-rings",
+        "sigil"
+      ]
+    }
+  },
+  "sizeFromValue": {
+    "min": 0.32,
+    "span": 0.42
+  },
+  "modifiers": {
+    "unresolved": {
+      "effect": "veins",
+      "amount": 0.85
+    },
+    "downshifted": {
+      "effect": "dim",
+      "amount": 1.0
+    },
+    "modified": {
+      "effect": "ring",
+      "amount": 1.0
+    },
+    "held": {
+      "effect": "band",
+      "amount": 1.0,
+      "max": 3,
+      "unlocks": {
+        "at": 3,
+        "emanation": "rings"
+      }
+    }
+  },
+  "emanations": {
+    "dust": {
+      "kind": "particles-fall",
+      "minStage": "ore",
+      "intensityFrom": "value",
+      "meaning": "potential, unrefined",
+      "cost": {
+        "particles": 18
+      },
+      "quality": [
+        "high",
+        "med"
+      ],
+      "color": "#c8a27a",
+      "scale": 1.0,
+      "enabled": true
+    },
+    "warm-ray": {
+      "kind": "light-shaft",
+      "minStage": "cut",
+      "intensityFrom": "value",
+      "meaning": "first clarity",
+      "cost": {
+        "particles": 0
+      },
+      "quality": [
+        "high",
+        "med",
+        "low",
+        "still"
+      ],
+      "color": "#ffd9a0",
+      "scale": 1.0,
+      "enabled": true
+    },
+    "prism-glints": {
+      "kind": "glints",
+      "minStage": "crystal",
+      "intensityFrom": "value",
+      "meaning": "the idea refracts into uses",
+      "cost": {
+        "particles": 6
+      },
+      "quality": [
+        "high",
+        "med"
+      ],
+      "color": "#bff3ff",
+      "scale": 1.0,
+      "enabled": true
+    },
+    "aura": {
+      "kind": "halo",
+      "minStage": "cut",
+      "intensityFrom": "value",
+      "meaning": "the idea affects its surroundings",
+      "cost": {
+        "particles": 0
+      },
+      "quality": [
+        "high",
+        "med",
+        "low",
+        "still"
+      ],
+      "color": null,
+      "scale": 1.0,
+      "enabled": true
+    },
+    "motes": {
+      "kind": "orbit-points",
+      "minStage": "radiant",
+      "intensityFrom": "held",
+      "meaning": "survived scrutiny circling it",
+      "cost": {
+        "particles": 40
+      },
+      "quality": [
+        "high",
+        "med"
+      ],
+      "color": null,
+      "scale": 1.0,
+      "enabled": true
+    },
+    "rings": {
+      "kind": "tori",
+      "minStage": "crystal",
+      "intensityFrom": "held",
+      "meaning": "bound by tested arguments",
+      "cost": {
+        "particles": 0
+      },
+      "quality": [
+        "high",
+        "med",
+        "low"
+      ],
+      "color": "#ffe7a8",
+      "scale": 1.0,
+      "enabled": true
+    },
+    "halo-rings": {
+      "kind": "glyph-halo",
+      "minStage": "transcendent",
+      "intensityFrom": "value",
+      "meaning": "points to the whole it transforms",
+      "cost": {
+        "particles": 0
+      },
+      "quality": [
+        "high",
+        "med"
+      ],
+      "color": null,
+      "scale": 1.0,
+      "enabled": true
+    },
+    "sigil": {
+      "kind": "floor-sigil",
+      "minStage": "cut",
+      "intensityFrom": "value",
+      "meaning": "the idea's place in the sacred order, drawn in light beneath it",
+      "cost": {
+        "particles": 0
+      },
+      "quality": [
+        "high",
+        "med",
+        "low"
+      ],
+      "color": null,
+      "scale": 1.0,
+      "enabled": true
+    }
+  },
+  "sigils": {
+    "cut": "vesica",
+    "crystal": "seed-of-life",
+    "radiant": "metatron",
+    "transcendent": "flower-of-life"
+  },
+  "threads": {
+    "supports": {
+      "color": "#ffd27a",
+      "width": 0.05,
+      "flow": 0.6,
+      "arc": 0.35,
+      "meaning": "one stone bears weight for another"
+    },
+    "contradicts": {
+      "color": "#ff5a7a",
+      "width": 0.05,
+      "flow": -0.9,
+      "arc": 0.55,
+      "meaning": "the stones are in tension: both cannot fully hold"
+    },
+    "refines": {
+      "color": "#8fe3ff",
+      "width": 0.04,
+      "flow": 0.35,
+      "arc": 0.25,
+      "meaning": "one sharpens or narrows the other"
+    }
+  },
+  "lifecycle": {
+    "recentHours": 72,
+    "forming": {
+      "secs": 2.6,
+      "meaning": "a new stone condenses out of light"
+    },
+    "downshift": {
+      "secs": 3.2,
+      "meaning": "a challenge landed: the stone dims to its new value"
+    },
+    "shatter": {
+      "secs": 2.4,
+      "meaning": "disproven: the stone breaks and its shards settle in the reliquary"
+    }
+  },
+  "archetypes": {
+    "columns": {
+      "floor": "flower-of-life",
+      "ceiling": "oculus",
+      "light": {
+        "temperature": "neutral"
+      },
+      "ambience": {
+        "particles": "dust"
+      }
+    },
+    "arches": {
+      "floor": "vesica",
+      "ceiling": "vault",
+      "light": {
+        "temperature": "warm"
+      },
+      "ambience": {
+        "particles": "motes"
+      }
+    },
+    "cavern": {
+      "floor": "plain",
+      "ceiling": "rock",
+      "light": {
+        "temperature": "warm"
+      },
+      "ambience": {
+        "particles": "embers"
+      }
+    },
+    "observatory": {
+      "floor": "metatron",
+      "ceiling": "open-sky",
+      "light": {
+        "temperature": "cool"
+      },
+      "ambience": {
+        "particles": "stars"
+      }
+    },
+    "library": {
+      "floor": "seed-of-life",
+      "ceiling": "vault",
+      "light": {
+        "temperature": "warm"
+      },
+      "ambience": {
+        "particles": "dust"
+      }
+    },
+    "garden": {
+      "floor": "flower-of-life",
+      "ceiling": "open-sky",
+      "light": {
+        "temperature": "neutral"
+      },
+      "ambience": {
+        "particles": "petals"
+      }
+    },
+    "forge": {
+      "floor": "plain",
+      "ceiling": "dome",
+      "light": {
+        "temperature": "warm"
+      },
+      "ambience": {
+        "particles": "embers"
+      }
+    },
+    "mirror-hall": {
+      "floor": "metatron",
+      "ceiling": "dome",
+      "light": {
+        "temperature": "cool"
+      },
+      "ambience": {
+        "particles": "motes"
+      }
+    }
+  },
+  "glory": [
+    {
+      "min": 0.0,
+      "name": "Foundation",
+      "ornament": "none"
+    },
+    {
+      "min": 0.5,
+      "name": "Hall",
+      "ornament": "gilded-trim"
+    },
+    {
+      "min": 1.0,
+      "name": "Sanctuary",
+      "ornament": "oculus-light"
+    },
+    {
+      "min": 1.6,
+      "name": "Basilica",
+      "ornament": "light-banners"
+    },
+    {
+      "min": 2.3,
+      "name": "Radiant Temple",
+      "ornament": "orbiting-sigils"
+    },
+    {
+      "min": 3.0,
+      "name": "Celestial Temple",
+      "ornament": "crown"
+    }
+  ],
+  "typography": {
+    "display": "serif-inscribed",
+    "body": "humanist-sans",
+    "maxCaption": 160
+  },
+  "overridable": [
+    "materials.*.emanations",
+    "emanations.*.enabled",
+    "emanations.*.scale",
+    "emanations.*.color",
+    "threads.*.color",
+    "threads.*.width",
+    "threads.*.arc",
+    "archetypes.*.floor",
+    "archetypes.*.ceiling",
+    "archetypes.*.light.temperature",
+    "archetypes.*.ambience.particles",
+    "glory.*.name",
+    "lifecycle.recentHours",
+    "threadView.nearDist",
+    "threadView.farDist",
+    "threadView.maxGrow",
+    "threadView.maxBright",
+    "threadView.beads",
+    "threadView.proposedAlpha",
+    "usageHalo.enabled",
+    "usageHalo.color",
+    "usageHalo.maxOpacity",
+    "usageHalo.recentHours",
+    "resonance.enabled",
+    "resonance.color",
+    "resonance.maxOpacity",
+    "pavement.enabled",
+    "pavement.color",
+    "pavement.opacity",
+    "gloryArc.enabled",
+    "gloryArc.color",
+    "gloryArc.opacity",
+    "processional.enabled",
+    "processional.color",
+    "processional.opacity",
+    "processional.bands",
+    "genesis.enabled",
+    "genesis.color",
+    "genesis.opacity",
+    "growthRings.enabled",
+    "growthRings.color",
+    "growthRings.opacity",
+    "seasonWheel.enabled",
+    "seasonWheel.opacity",
+    "seasonWheel.year",
+    "domeRose.enabled",
+    "domeRose.color",
+    "domeRose.opacity",
+    "roomRose.enabled",
+    "roomRose.color",
+    "roomRose.opacity",
+    "roseRays.enabled",
+    "roseRays.color",
+    "roseRays.opacity",
+    "keplerCrown.enabled",
+    "keplerCrown.color",
+    "keplerCrown.opacity",
+    "columnLamps.enabled",
+    "columnLamps.color",
+    "columnLamps.opacity",
+    "goldenSpiral.enabled",
+    "goldenSpiral.color",
+    "goldenSpiral.opacity",
+    "hallYear.enabled",
+    "hallYear.color",
+    "hallYear.opacity",
+    "moonCourse.enabled",
+    "moonCourse.color",
+    "moonCourse.opacity",
+    "roomLamps.enabled",
+    "roomLamps.color",
+    "roomLamps.opacity",
+    "archKeys.enabled",
+    "archKeys.color",
+    "archKeys.opacity",
+    "libraryShelves.enabled",
+    "libraryShelves.color",
+    "libraryShelves.opacity",
+    "mirrorDepths.enabled",
+    "mirrorDepths.color",
+    "mirrorDepths.opacity",
+    "cavernGeodes.enabled",
+    "cavernGeodes.color",
+    "cavernGeodes.opacity",
+    "gardenBlossoms.enabled",
+    "gardenBlossoms.color",
+    "gardenBlossoms.opacity",
+    "forgeSeals.enabled",
+    "forgeSeals.color",
+    "forgeSeals.opacity",
+    "plinthStars.enabled",
+    "plinthStars.color",
+    "plinthStars.opacity",
+    "stageWalk.enabled",
+    "stageWalk.color",
+    "stageWalk.opacity",
+    "stageWalk.sanctum",
+    "placeVestments.enabled",
+    "placeVestments.eyes",
+    "placeVestments.color",
+    "placeVestments.opacity"
+  ],
+  "threadView": {
+    "nearDist": 10,
+    "farDist": 48,
+    "maxGrow": 3.2,
+    "maxBright": 1.8,
+    "beads": true,
+    "proposedAlpha": 0.55,
+    "meaning": "threads thicken and brighten with camera distance so lineage reads from the overview; proposed threads are faint until accepted"
+  },
+  "usageHalo": {
+    "enabled": true,
+    "color": "#cfe8ff",
+    "maxOpacity": 0.5,
+    "recentHours": 24,
+    "meaning": "how often a stone is recalled into conversation: a faint floor halo (not value: never changes the stone itself)"
+  },
+  "resonance": {
+    "enabled": true,
+    "color": "#c9d8ff",
+    "maxOpacity": 0.3,
+    "meaning": "a Commons stone the dreamer proposes for a place: its value figure laid faint and still on the pad until a human sets it there or says not here (value only; accepting makes it a crown)"
+  },
+  "pavement": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "maxSeeds": 233,
+    "inner": 11,
+    "outer": 31,
+    "meaning": "the Hall plaza: one seed of light per displayed stone in every temple, laid by the golden angle around the Commons (value stage -> polygon, size and brightness; completed Fibonacci shells lay gold rings). Value only; the stage look, count law and layout are not overridable"
+  },
+  "gloryArc": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.55
+  },
+  "processional": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.5,
+    "tiles": 13,
+    "bands": true
+  },
+  "genesis": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6
+  },
+  "growthRings": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.55,
+    "max": 7
+  },
+  "seasonWheel": {
+    "enabled": true,
+    "opacity": 0.9,
+    "year": true,
+    "meaning": "the temple drawer's season wheel: 13 week arcs and 28 day points of the glory journal, each in the band light of the tier reached, with (v0.7.11) short radial ticks on days that grew in the gap under the week ring, (v0.7.10) short radial ticks on weeks that grew in the gap under the year ring, and (v0.7.8) a faint outer year ring of 13 lunar months with (v0.7.9) short radial ticks on months that grew (value only; band colours are not overridable)"
+  },
+  "domeRose": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.5,
+    "meaning": "(v0.7.12) inside a temple the open dome over the sanctum fills with a Flower of Life in light, one figure per glory tier (first circle, vesica, Seed of Life, crowned seed, Flower of Life, full rose closed by its frame); the next figure's circles light one by one as the temple nears its next tier (value only; the figure law and band colours are not overridable)"
+  },
+  "roomRose": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.5,
+    "meaning": "(v0.7.13) over each room's pedestal a small Flower of Life figure chosen by the most refined value stage among that room's stones (cut the vesica, crystal the Seed of Life, radiant the Flower of Life, transcendent the full rose closed by its frame); each further refined stone lights one waiting circle of the next figure, which completes only when a stone reaches the next stage (value only; the figure law is not overridable)"
+  },
+  "roseRays": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.45,
+    "meaning": "(v0.7.14) every room that wears a room rose sends a braid of light up to the dome's entablature ring in its direction: one strand for cut, two for crystal, three for radiant, four for transcendent, in that stage's material light; when every room of a temple of three or more rooms wears a rose, the rays' feet are joined into a closed ring (the concord) in the light of the least refined room (value only; the strand law and the concord rule are not overridable)"
+  },
+  "keplerCrown": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.5,
+    "meaning": "(v0.7.15) in the open oculus above the altar, the temple's most refined stone opens a still crown of nested Platonic solids in Kepler's order: cube (earth) and tetrahedron (fire) at cut, dodecahedron (ether) at crystal, icosahedron (water) at radiant, octahedron (air) at transcendent; each solid in the light of the stage that opened it, the crown a little brighter for every further refined stone (value only; the solid law is not overridable)"
+  },
+  "columnLamps": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.16) the sanctum's twelve columns keep the last twelve weeks of the glory journal: a week in which the temple's glory rose hangs a lamp over its column in the band light of the tier reached that week; a still week keeps a faint ember; a week before the temple held glory stays dark; the newest week stands beside the front door. When all twelve weeks rose the lamps are joined by a ring round the entablature, the zodiac closed (glory numbers only; the week law and the closing rule are not overridable)"
+  },
+  "goldenSpiral": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.45,
+    "meaning": "(v0.7.17) on the sanctum floor round the altar, the Fibonacci (golden) spiral of eight quarter-arcs, radii 1, 1, 2, 3, 5, 8, 13, 21: every refined stone counts its steps of refinement (cut 1, crystal 2, radiant 3, transcendent 4) and arc k lights when the temple's steps reach the k-th Fibonacci number (1, 2, 3, 5, 8, 13, 21, 34), each in the light of the stone whose steps reached it (counted best-first); the next arc waits as a faint guide; all eight lit close the golden rectangle round it (value only; the count law is not overridable)"
+  },
+  "hallYear": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.55,
+    "meaning": "(v0.7.18) round the Hall plaza, between the persona ring and the realm portals, thirteen arcs keep the realm's year, one per lunar month of the glory journal (oldest from the north, clockwise): a month in which some temple's glory rose burns in the band light of the highest tier held at its end, brighter the larger the share of glory-holding temples that grew, with one short outward ray per temple that grew (seven at most, then one long ray); a still month keeps a faint ember; a month before any temple held glory is a guide; when all thirteen months grew a thin circle closes inside the arcs (glory numbers only; the month law and the closing rule are not overridable)"
+  },
+  "moonCourse": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.55,
+    "meaning": "(v0.7.19) above the week lamps round the sanctum's colonnade hang thirteen moons, one per lunar month of the last year of the glory journal (the newest over the front door): a month in which the temple's glory rose holds a full moon in the band light of the tier reached that month; a still month keeps a faint new-moon ring; a month before the temple held glory, or before the journal began, stays dark. Thirteen moons over twelve columns: the year outruns the zodiac by one moon. When all thirteen are full a double ring joins them, the year whole (glory numbers only; the month law and the closing rule are not overridable)"
+  },
+  "roomLamps": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.20) a room whose motif raises a colonnade (columns: ten, observatory: six) hangs a lamp over one column capital for every refined stone in the room, the most refined behind the altar and the rest filling toward the door, each in its stone's material light (brighter for the higher stages); a stone still of ore keeps a faint ember over the next column; a column with no stone stays dark. When every column holds a lamp a double ring joins the capitals, the colonnade whole, in the light of its least refined lamp (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "archKeys": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.21) a room of the arches motif (eight niche arches round its wall) lights the keystone at the crown of one arch for every refined stone in the room, the most refined over the arch behind the altar and the rest filling toward the door, alternating sides, each in its stone's material light (brighter for the higher stages); a stone still of ore keeps a faint ember keystone; an arch with no stone keeps its crown dark. When every arch holds a lit keystone the eight-pointed star {8/3} joins the keystones across the room, the arcade whole, in the light of its least refined keystone (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "libraryShelves": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.22) a room of the library motif (seven bookcases round its wall, open at the door) lights the spines of one bookcase for every refined stone in the room, the most refined behind the altar and the rest filling toward the door, alternating sides: the middle column of spines lights from the lowest shelf up, one shelf per stage (cut one .. transcendent all four), in the stone's material light (brighter for the higher stages); a stone still of ore keeps a faint ember spine on the lowest shelf; a bookcase with no stone stays dark. When every bookcase holds a lit spine a double cornice joins their tops, the library whole, in the light of its least refined bookcase (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "mirrorDepths": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.23) a room of the mirror-hall motif (nine tall mirrors round its wall) shows one reflection per refined stone in the room, the most refined on the mirror nearest behind the altar and the rest filling outward toward the door: nested frames on the glass, one per stage (cut one .. transcendent four), each set deeper than the last, in the stone's material light (brighter for the higher stages); a stone still of ore keeps one faint ember frame at the glass's edge; a mirror with no stone stays dark. When every mirror holds a reflection the enneagram (circle, triangle 3-6-9, hexad 1-4-2-8-5-7) joins the nine mirrors above their heads, the hall whole, in the light of its least refined mirror (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "cavernGeodes": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.24) a room of the cavern motif (eighteen rough rocks round its wall) lets nine of them, every other rock, hold a stone's place: on the inner face of a rock holding a refined stone a geode opens, a cluster of crystal points growing toward the room, one per stage (cut one .. transcendent four), in the stone's material light (brighter for the higher stages), the most refined nearest behind the altar and the rest filling outward toward the door; a stone still of ore keeps one small faint ember crystal; a rock with no stone stays dark. When every geode is open, veins of light climb from each to the vault and the nine-pointed star {9/4} closes under the cavern's roof, the cavern whole, in the light of its least refined geode (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "gardenBlossoms": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.25) a room of the garden motif (twelve trees round its wall) lets nine trees hold a stone's place, the three by the door being its gate: on the crown of a tree that holds a refined stone blossoms open toward the room, one five-petalled rose (a ring round a pentagram {5/2}) per stage (cut one .. transcendent four), in the stone's material light (brighter for the higher stages), the most refined on the tree nearest behind the altar and the rest filling outward toward the gate; a stone still of ore keeps one faint bud; a tree with no stone stays green. When all nine stone trees blossom, the three gate trees flower too and the twelve-pointed star {12/5} is drawn on the garden floor through all twelve trunks, the garden whole, in the light of its least refined tree (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "forgeSeals": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.26) a room of the forge motif (one brazier) keeps its stones' places as nine seals in a ring on the floor round the brazier: on the seal of a refined stone the sign of fire (an upward triangle in a ring) is struck once per stage, nested inward (cut one .. transcendent four), in the stone's material light (brighter for the higher stages), the most refined on the seal nearest the altar and the rest filling round toward the wall; a stone still of ore keeps one faint ember; a seal with no stone stays cold. When all nine seals are struck the three fires {9/3} (salt, sulphur, mercury) join them with a ring, the forge whole, in the light of its least refined seal (value stages only; the stone law and the closing rule are not overridable)"
+  },
+  "plinthStars": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.27) a temple counts its whole rooms on its plinth in the Hall: twelve stations on the lower step of the shrine's plinth (and round the Commons rotunda), one per room the temple raised, filling from the front toward the Commons and alternating sides; a room whose idiom has closed (every stone place holding a refined stone's light: lamps, keystones, spines, depths, geodes, blossoms, seals) sets a six-pointed star {6/2} in the light of its least refined stone, a room not yet whole keeps a faint ring; when every room is whole a ring joins the stations, the temple whole, in the light of its least refined whole room (value stages only; wholeness and the closing rule are not overridable)"
+  },
+  "stageWalk": {
+    "enabled": true,
+    "color": null,
+    "opacity": 0.6,
+    "sanctum": true,
+    "meaning": "(v0.7.28) each stone walks the five stages of value as a pentagon {5} on the floor before its place (round the room altar's pedestal, before each niche): station 0 is ore, toward the visitor, then cut, crystal, radiant and transcendent round the figure; the edges a stone has walked (one per stage passed) are lit in its material light (brighter for the higher stages), the edge it is walking now is lit as far as its value has come toward the next stage, and the rest of the way stays a faint outline; a transcendent stone closes the pentagon and the pentagram {5/2} shines within (the stone's value record only; the stage law is not overridable). (v0.7.29) `sanctum`: the stone on the sanctum altar walks its stages on the altar's top step, and a transcendent sanctum stone closes the pentagram inside a circle (the pentacle); false switches only the sanctum walk"
+  },
+  "placeVestments": {
+    "enabled": true,
+    "eyes": true,
+    "color": null,
+    "opacity": 0.6,
+    "meaning": "(v0.7.31) a conversation place dresses its landmark in the stone its linked stones have earned (the best linked stone's value stage only): no refined stone keeps the place's own hue (laid over a veined stone, no gold, no eyes); cut is veined white marble (gold trim once the dreamer refined the place); crystal is white marble with gold trim, golden arches and six watchful eyes round each opening (the dome's rim, the inside of each arch); radiant is deep royal lapis lazuli flecked with gold, marble columns, golden arches and a golden gateway at the front of the pad, eight eyes; transcendent as radiant with twelve brighter eyes. `eyes` false keeps the stone and gold but draws no eyes; the stage law is not overridable"
+  }
+}

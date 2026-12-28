@@ -1,0 +1,22 @@
+"""THE PROMPT a person gives to the AI agent of their choice, so that it sets everything up and connects itself.  The words are in prompt.txt; the README, the first
+start and  python3 run.py prompt  all show the same ones.  The skills it points to are in skills/, the rules of the house in AGENTS.md."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from .settings import ROOT
+
+HOME = 'https://github.com/AEON-7/philosophers-stone'
+AWAY = f'If it is not on my computer yet: it lives at {HOME}. Ask me where to put it, and get it from there.'
+
+
+def prompt(settings=None, at='') -> str:
+    """Without settings: for somebody who has nothing yet.  With them: it says where this world is, and at which address it runs."""
+    text = (Path(__file__).with_name('prompt.txt')).read_text('utf-8').strip()
+    if not settings:
+        return text.replace('{where}', AWAY)
+    runs = f' It runs at {at}.' if at else ''
+    if settings.inside:
+        return text.replace('{where}', f'It is on my computer already, in Docker.{runs} Its folder is the one with its compose.yaml; ask me if you do not find it.')
+    kept = '' if settings.home.resolve() == ROOT.resolve() else f' What it keeps is in {settings.home.resolve()}.'
+    return text.replace('{where}', f'It is on my computer already, in the folder {ROOT.resolve()}.{kept}{runs}')

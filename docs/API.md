@@ -1,0 +1,97 @@
+# The calls
+
+Everything the page does goes through these, on `http://127.0.0.1:24780`. A `POST` sends JSON (`Content-Type:
+application/json`). A fault is `{"error": "words", "retry_after"?: seconds}` with a fitting status. There is no sign-in: the
+server answers only this computer, and refuses calls that come from another web page.
+
+## Personas and talks
+
+| | |
+|---|---|
+| `GET /api/personas` | everybody, with the worth of their stones |
+| `GET /api/temple/<id>` | one temple: rooms and the stones in them. `commons` is the middle of the world |
+| `POST /api/chat/<id>/new` | a new talk: `{session_id, title}`. The server makes the id; use it in the next calls |
+| `POST /api/chat/<id>/history` `{session_id}` | `{messages: [{role, content, ts}]}` |
+| `POST /api/chat/<id>/send` `{session_id, text}` | a stream of events: `place`, `typing`, `delta {text}`, `tool {name, state}`, `error {message, why}`, `spark {…}` when a thought is held out, and always at the end `done {content, outcome}` |
+| `GET /x/talks/<id>` | the talks with somebody: `{id, at, last, turns, first}` |
+| `GET /api/world/<id>` | the ground: one place for each talk |
+
+## Stones
+
+| | |
+|---|---|
+| `GET /x/stones` (`?all=1`) | those that stand (and the melted and shattered ones) |
+| `POST /x/stones` `{persona, claim, tier?, confidence?, unresolved?, room?, session?, melt?: [ids]}` | keeps one; with `melt` it is made of older ones |
+| `POST /x/stones/<n>` `{do, words?, tier?, confidence?}` | `held`, `word`, `open`, `settle`, `value`, `shatter` |
+| `GET /api/stone/<n>`, `GET /api/search?q=` | one with its story; a search |
+
+`tier`: ordinary, significant, profound, life_changing, transcendent. The worth is counted from what was said of the stone,
+by a rule that is written out in `server/store.py` (`value`); no model decides it.
+
+## Sparks, dreams, memory
+
+What they are: [STONES.md](STONES.md).
+
+| | |
+|---|---|
+| `GET /x/sparks` (`?all=1`, `?persona=`) | thoughts held out to the person: `{id, persona, kind, claim, stones, of, why, from, by, session, at, state}` |
+| `POST /x/sparks` `{persona, kind, claim, stones?, why?, by?}` | holds one out. `kind`: `stone`, `doubt`, `better`, `melt` |
+| `POST /x/sparks/<id>` `{do, words?, tier?, confidence?, room?}` | the person decides: `keep` or `let go`; a doubt: `held`, `open`, `shatter` or `let go`. `{spark, stone?}` |
+| `GET /x/dreams` | the settings, who dreams just now, who has something to dream about, the memory pages, the last forty dreams |
+| `POST /x/dreams` `{at_night?, hour?, memory?}`, `POST /x/dreams/begin` `{persona?}` | changes the settings; lets somebody, or everybody who has reason to, dream now |
+| `POST /x/memory/<id>` `{text}` | writes a memory page |
+
+## Pictures and films
+
+What they are and who makes them: [ART.md](ART.md).
+
+| | |
+|---|---|
+| `GET /x/art` (`?persona=`, `?session=`, `?fresh=1`) | the settings, whether the maker answers, and `pieces`: `{id, persona, kind, words, from, state, hung, file?, error?}`, the newest first |
+| `POST /x/art` `{make?, url?, model?, key?, film_url?, film_model?, film_key?, dreams?, size?, style?}` | changes the settings. Keys go into files and are never told again |
+| `POST /x/art/make` `{words, persona?, kind?}` | asks for one. `kind`: `picture` or `film`. It answers at once; the piece is `waiting`, `working`, `done` or `failed` |
+| `GET /x/art/<id>`, `GET /x/art/<id>/file` | how far it is; the file itself |
+| `POST /x/art/<id>` `{do}` | `again`, `hang`, `take down`, `let go` |
+| `POST /x/art/workflow` `{kind, workflow}` | a ComfyUI workflow in API format; `null` takes it away |
+
+In a talk, a picture that was asked for comes as an event of its own, `art`, with the same fields. `GET /x/overlay` tells the world what hangs in which temple.
+
+## Looking for a mind, a voice or a maker of pictures
+
+`POST /x/find` `{what: "mind", "voice" or "art", where: "here", "network", a computer or a network}` -> `{found: [{base_url, name, who, models, key, session, here, computer, speak?, listen?, words?}], looked, words}`.
+`GET /x/find` says how far it is meanwhile: `{what, looked, step: "knocking" or "asking", done, all, open, asked, found}`, or `{}` when nobody looks.
+`key` is true when it wants one. One search at a time, private addresses only: [MIND.md](MIND.md).
+
+## The prompt for an agent
+
+`GET /x/prompt` -> `{text}`: what to say to the AI agent of one's choice, so that it sets this world up; it names the folder and the address. The words are in `server/prompt.txt`.
+
+## Tasks
+
+`POST /x/tasks` `{persona, words, by?}` hands one over; with `by: "door"` it waits for an agent. `GET /x/tasks` lists them: `waiting`, `working`, `done`, `failed`.
+
+## The door
+
+`POST /mcp` speaks the Model Context Protocol, one JSON-RPC message at a time: [HARNESS.md](HARNESS.md). `GET /x/door` tells whether it is open, who was here
+and how many tasks wait; `POST /x/door` `{open?, talks?, hold_out?}` changes it.
+
+## Voices
+
+What they are and where they run: [VOICE.md](VOICE.md).
+
+| | |
+|---|---|
+| `GET /x/voice` (`?fresh=1`) | what is switched on, what answers where, what each part takes, what is free on the card, who has which voice |
+| `POST /x/voice` `{speak?, listen?, speak_url?, listen_url?, design_url?, key?, language?, speak_model?, listen_model?}` | changes it. The key goes into a file and is never told again |
+| `POST /x/voice/<id>/design` `{words, text}` | the designer says `text` in the voice that `words` describe: `{wav, words, text}`, the sound in base64. Nothing is kept |
+| `POST /x/voice/<id>/keep` `{kind, words?, text?, wav?, said?, name_there?}` | gives somebody a voice: `designed` and `cloned` with a WAV of 1 to 30 seconds, `named` with a name. `cloned` needs `said`: `myself` or `with-permission` |
+| `POST /x/voice/<id>/forget`, `GET /x/voice/<id>/sample` | takes it away; the sample |
+| `GET /api/voice/persona/<id>` | may one speak with them, and do they speak |
+| `POST /api/voice/<id>/speak` `{text}` | the sound as it comes: 16 bit, one channel; `X-Audio-Sample-Rate` names the rate |
+| `POST /api/voice/<id>/listen` | a WAV as the body (`audio/wav`), 60 seconds at most: `{text, secs}` |
+
+## First start and signs of life
+
+`GET /x/begin`, `POST /x/begin/world` `{name, framework, realms, packs}`, `/x/begin/ai` `{base_url, model, key?, session?, hold_out?, at_night?}`,
+`/x/begin/persona` (the fields of a persona and `corpus: [{name, text}]`), `/x/begin/done`. A key is never given back.
+`GET /x/pulse`, `GET /x/forge/status`: when and how much was talked, never what.

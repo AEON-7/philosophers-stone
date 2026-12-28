@@ -1,0 +1,69 @@
+# THE ONE SETTINGS FILE.  The first start writes your answers in here; you or your agent may as well edit it by hand.
+# The server reads it again whenever it changes.  `python3 run.py check` says in plain words what is still missing.
+
+[world]
+name = ""                       # what your world is called; empty: "Philosopher's Stone"
+framework = "realms"            # "realms": a hall and a temple for every persona · "clean": open ground, nothing built, yours to shape
+realms = ["library", "forge", "dojo"]    # which of our realms are open; leave out what you do not want, [] for none
+packs = ["starter"]             # world packs whose personas live here (folders in packs/); [] for only your own (data/personas)
+started = false                 # true: the first start is done and does not show again
+
+[ai]                            # what your personas speak through
+connector = "openai_compatible" # the file in server/connect that does the talking
+base_url = ""                   # for example "http://127.0.0.1:1234/v1"; anything that answers /chat/completions
+model = "auto"                  # the model's name; "auto": the one that is loaded there, or the first that can talk.  A service on the internet wants a name
+key_file = "secrets/ai.key"     # a file with the key, if one is needed.  Never write the key itself in here
+temperature = 0.8
+max_tokens = 4000               # the longest answer; what a model thinks before it speaks counts too
+thinking = ""                   # for models that think first: "none", "low", "medium" or "high"; empty: as the model likes
+memory_chars = 24000            # how much of a talk, of the corpus and of the stones is sent along with each message
+timeout = 120                   # seconds without a word before a talk is given up; 600 for a harness that uses tools
+session = ""                    # only when a harness answers there and keeps the talks itself: "hermes", "openclaw", "user" (the name of the talk goes
+                                # along as OpenAI's `user`) or the name of a header.  Empty: a plain model, the whole talk is sent.  docs/HARNESS.md
+
+[minds]                         # an address of their own for single personas; the others use the one above.  Their key: secrets/<persona>.key
+# tobren = "http://127.0.0.1:8643/v1"
+
+[stones]                        # docs/STONES.md
+hold_out = true                 # true: in a talk they may hold a thought out to you.  You alone decide what becomes a stone
+
+[dream]
+at_night = false                # true: whoever you talked with turns the day over at night, twice asking the mind above; you find sparks in the morning
+hour = 3                        # after which hour, by the clock of this computer
+memory = true                   # true: a dream writes a page of what to remember (data/memory/<persona>.md), and they know it in every talk
+
+[door]                          # agents that come from outside, by MCP at http://127.0.0.1:24780/mcp: docs/HARNESS.md
+open = true                     # true: they may see your stones, hold thoughts out to you and take tasks you gave to the door
+talks = false                   # true: they may also read your talks, to dream over them with you
+
+[voice]                         # speaking and listening, both optional: docs/VOICE.md
+speak = false                   # true: your personas say aloud what they answer        (about 3.5 GB of a graphics card's memory)
+listen = false                  # true: you may speak to them, too                      (about 2 GB)
+speak_url = ""                  # empty: the voice stack beside this world; or another one, for example "http://other-computer:24785/v1"
+listen_url = ""                 # the same for listening
+design_url = ""                 # where voices are designed, if that is another server than the one that speaks
+speak_model = "auto"            # only for servers that hold several models; "auto": the first one there that can speak, or listen
+listen_model = "auto"
+key_file = "secrets/voice.key"  # a file with the key, if one is needed.  Never write the key itself in here
+language = ""                   # "English", "German", ...; empty: the voice finds out by itself
+
+[art]                           # pictures and short films, optional: docs/ART.md
+make = false                    # true: your personas make one when you ask them to
+dreams = "picture"              # what a dream leaves behind, hung in the temple: "picture", "film", or "" for nothing.  Only when make is true
+url = ""                        # who makes them: ComfyUI, for example "http://127.0.0.1:8188", or an address like OpenAI's, for example "https://api.openai.com/v1"
+model = "auto"                  # "auto": the first one there.  A service on the internet wants a name
+key_file = "secrets/art.key"    # a file with the key, if one is needed.  Never write the key itself in here
+film_url = ""                   # who makes the films, if that is another address; its key: secrets/film.key
+film_model = "auto"
+size = "1024x1024"              # of a picture, for whoever lets one choose
+style = ""                      # words that go along with every one of them, for example "oil on canvas, candlelight"
+timeout = 900                   # seconds until one is given up
+
+[server]
+host = "127.0.0.1"              # this computer only.  There is no sign-in yet, so nothing else is accepted
+port = 24780
+data = "data"                   # everything your world keeps: talks, stones, tasks, your personas, your realms
+
+[support]                       # a quiet line at the end of the codex and on the credits page; empty: nothing is shown
+link = ""
+label = ""

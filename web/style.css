@@ -1,0 +1,43 @@
+/* The world — base, world labels and the veil. HUD components live in ui.css (loaded by the HUD). */
+@font-face { font-family: 'Cinzel'; font-weight: 400; font-display: block; src: url('assets/fonts/cinzel-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 600; font-display: block; src: url('assets/fonts/cinzel-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-display: block; src: url('assets/fonts/cormorant-garamond-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-style: italic; font-display: block; src: url('assets/fonts/cormorant-garamond-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 600; font-display: block; src: url('assets/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); }
+
+:root {
+  --gold: #e7c97a; --gold-dim: #a88d4f; --ink: #06070d; --night: #0b0e22; --mist: #c9c6d8; --parchment: #efe6d2;
+  --display: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
+  --text: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --panel: rgba(9, 10, 22, 0.78); --hair: rgba(231, 201, 122, 0.22);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--parchment); overflow: hidden; overscroll-behavior: none;
+  font-family: var(--text); font-size: 17px; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; outline: none; touch-action: none; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+body.shot #hud, body.shot #labels.shot-hide { display: none; }
+
+/* world labels */
+.wl { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; text-align: center; white-space: nowrap; will-change: transform, opacity;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 14px rgba(0,0,0,.75); padding-bottom: 6px; }
+.wl-t { font-family: var(--display); letter-spacing: .14em; text-transform: uppercase; font-size: 15px; color: var(--parchment); }
+.wl-s { font-style: italic; font-size: 14px; color: var(--mist); margin-top: 1px; letter-spacing: .02em; }
+.wl-title .wl-t { font-size: 21px; letter-spacing: .2em; color: var(--gold); }
+.wl-hint .wl-t { font-family: var(--text); text-transform: none; letter-spacing: .03em; font-size: 15px; font-style: italic; color: var(--gold); }
+.wl-plaque .wl-t { font-size: 12.5px; letter-spacing: .16em; color: var(--mist); }
+.wl-hot .wl-t { color: #fff3cf; text-shadow: 0 0 18px rgba(231,201,122,.75), 0 1px 2px #000; }
+
+/* the veil: shown while a realm is being raised */
+#veil { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, #151634 0%, #06070d 70%); opacity: 0; transition: opacity .7s ease; }
+#veil.on { opacity: 1; }
+#veil.thin { background: none; }
+.veil-sigil { font-size: 44px; color: var(--gold); text-shadow: 0 0 30px rgba(231,201,122,.6); animation: breathe 3.2s ease-in-out infinite; }
+.veil-title { font-family: var(--display); letter-spacing: .32em; text-transform: uppercase; font-size: 22px; color: var(--gold); text-align: center; padding: 0 20px; }
+.veil-sub { font-style: italic; color: var(--mist); font-size: 16px; }
+@keyframes breathe { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .veil-sigil { animation: none; } }

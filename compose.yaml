@@ -1,0 +1,43 @@
+# Your world in one command:   docker compose up -d        then open http://127.0.0.1:24780
+# The same with voices:        docker compose --profile voice up -d        needs an NVIDIA card, about 6 GB of its memory for both parts: docs/VOICE.md
+# Everything it keeps stands beside this file, in ./world, as plain files.  More: docs/DOCKER.md
+name: philosophers-stone
+services:
+  world:
+    build: .
+    image: philosophers-stone
+    environment:
+      STONE_CONTAINER: "1"
+      STONE_PORT: "${STONE_PORT:-24780}"
+      TZ: "${TZ:-UTC}"                     # by which clock it is night, for example Europe/Berlin (a file .env beside this one can say so)
+    ports:                                 # keep the 127.0.0.1: there is no sign-in yet, so nobody else in your network may reach it
+      - "127.0.0.1:${STONE_PORT:-24780}:${STONE_PORT:-24780}"
+    volumes:
+      - ./world:/world
+    extra_hosts:                           # so that an AI on this computer can be reached from inside
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    read_only: true                        # only ./world can be written to
+    tmpfs: ["/tmp:mode=1777,size=64m"]     # for `try`, whose small world is thrown away again
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]       # used once at the start, to become the owner of ./world (docker/start.py)
+
+  voice:                                   # speaking, listening and the voice designer; it starts only with --profile voice
+    profiles: [voice]
+    build: ./voice
+    image: philosophers-stone-voice
+    environment:
+      STONE_VOICE_IDLE: "${STONE_VOICE_IDLE:-0}"      # minutes without a word after which it gives the card's memory back; 0: never
+    ports:                                 # only this computer: it asks for no key here.  For another computer there is voice/compose.yaml
+      - "127.0.0.1:24785:24785"
+    volumes:
+      - voice-models:/models               # what it downloads stays here, about 8 GB
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  voice-models:

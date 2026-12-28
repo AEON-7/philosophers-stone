@@ -1,0 +1,25 @@
+# The voice stack alone, for ANOTHER computer than the one your world runs on, for example the one with the larger graphics card:
+#     echo "STONE_VOICE_KEY=$(openssl rand -hex 24)" > .env        a key, so that nobody else in your network uses it
+#     docker compose up -d
+# Then open "Your world", Voice, "Somewhere else" and give it  http://<that computer>:24785/v1  and the key.  More: docs/VOICE.md
+# What you say travels over your own network unencrypted.  Do not open this port to the internet.
+name: stone-voice
+services:
+  voice:
+    build: .
+    image: philosophers-stone-voice
+    environment:
+      STONE_VOICE_KEY: "${STONE_VOICE_KEY:?write a key into .env first, see the top of voice/compose.yaml}"
+      STONE_VOICE_IDLE: "${STONE_VOICE_IDLE:-0}"
+    ports:
+      - "${STONE_VOICE_PORT:-24785}:24785"
+    volumes:
+      - models:/models
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  models:

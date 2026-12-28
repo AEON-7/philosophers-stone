@@ -1,0 +1,12 @@
+# Nothing comes into the image unless it is named here: no settings, no talks, no keys.
+*
+!run.py
+!server
+!web
+!packs
+!docker/start.py
+!settings.example.toml
+!LICENSE
+!NOTICE
+!THIRD-PARTY.md
+**/__pycache__

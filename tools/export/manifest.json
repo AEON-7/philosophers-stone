@@ -1,0 +1,644 @@
+{
+ "copied": {
+  "web/assets/design-tokens.json": {
+   "from": "61424f6d4f35207d",
+   "here": "512753606eadb98b"
+  },
+  "web/assets/favicon.svg": {
+   "from": "e6e1ba0da025bf6d",
+   "here": "e6e1ba0da025bf6d"
+  },
+  "web/assets/fonts/LICENSE-cinzel.txt": {
+   "from": "f5a242cf68ad6ebd",
+   "here": "f5a242cf68ad6ebd"
+  },
+  "web/assets/fonts/LICENSE-cormorant-garamond.txt": {
+   "from": "732f37009943e7f4",
+   "here": "732f37009943e7f4"
+  },
+  "web/assets/fonts/cinzel-latin-400-normal.woff2": {
+   "from": "b873cdd90d6bd9ca",
+   "here": "b873cdd90d6bd9ca"
+  },
+  "web/assets/fonts/cinzel-latin-600-normal.woff2": {
+   "from": "61efc27ceb7d08bb",
+   "here": "61efc27ceb7d08bb"
+  },
+  "web/assets/fonts/cormorant-garamond-latin-400-italic.woff2": {
+   "from": "e48e58027030df56",
+   "here": "e48e58027030df56"
+  },
+  "web/assets/fonts/cormorant-garamond-latin-400-normal.woff2": {
+   "from": "8048ac209bec741e",
+   "here": "8048ac209bec741e"
+  },
+  "web/assets/fonts/cormorant-garamond-latin-600-normal.woff2": {
+   "from": "ae062b6d5ae308e7",
+   "here": "ae062b6d5ae308e7"
+  },
+  "web/js/alive/acts.js": {
+   "from": "37e142a789fb7c8d",
+   "here": "37e142a789fb7c8d"
+  },
+  "web/js/alive/alive.css": {
+   "from": "eb920562e5ddf9fd",
+   "here": "eb920562e5ddf9fd"
+  },
+  "web/js/alive/body.js": {
+   "from": "49bed8b53213c48a",
+   "here": "f171e5d7e9bc3de4"
+  },
+  "web/js/alive/consent.js": {
+   "from": "876f10519241102b",
+   "here": "b03428b5c631f534"
+  },
+  "web/js/alive/journal.js": {
+   "from": "d6a4e851ceefa9ff",
+   "here": "d6a4e851ceefa9ff"
+  },
+  "web/js/alive/life.js": {
+   "from": "ca473cfe472972bf",
+   "here": "ca473cfe472972bf"
+  },
+  "web/js/alive/mood.js": {
+   "from": "46124bb4cf1d8420",
+   "here": "46124bb4cf1d8420"
+  },
+  "web/js/alive/sense.js": {
+   "from": "f942357a8d9454e5",
+   "here": "fc035154ce273992"
+  },
+  "web/js/alive/talk.js": {
+   "from": "670dec95e01d6436",
+   "here": "ef01668160e08cb7"
+  },
+  "web/js/alive/wardrobe.js": {
+   "from": "6f4e2e780ed4ad7b",
+   "here": "6f4e2e780ed4ad7b"
+  },
+  "web/js/core/api.js": {
+   "from": "2bcea766b6fafb20",
+   "here": "d1f8dbacdbb79a03"
+  },
+  "web/js/core/audio.js": {
+   "from": "97f16cc7489a6f97",
+   "here": "e966689eff3e859a"
+  },
+  "web/js/core/doors.js": {
+   "from": "5d1fc40427202a30",
+   "here": "5d1fc40427202a30"
+  },
+  "web/js/core/engine.js": {
+   "from": "8b641b45177f825f",
+   "here": "8b641b45177f825f"
+  },
+  "web/js/core/forge-fixture.js": {
+   "from": "7730560f0286144b",
+   "here": "57193830ef0a4c12"
+  },
+  "web/js/core/fx.js": {
+   "from": "8581d0bd9d4f8d0d",
+   "here": "8581d0bd9d4f8d0d"
+  },
+  "web/js/core/geo.js": {
+   "from": "4ef929eca1c6508c",
+   "here": "4ef929eca1c6508c"
+  },
+  "web/js/core/glsl.js": {
+   "from": "f1d969b388a3c599",
+   "here": "f1d969b388a3c599"
+  },
+  "web/js/core/hero.js": {
+   "from": "637604a12f277685",
+   "here": "637604a12f277685"
+  },
+  "web/js/core/kit-column.js": {
+   "from": "133d5b5f25153f19",
+   "here": "133d5b5f25153f19"
+  },
+  "web/js/core/kit-dome.js": {
+   "from": "55200359a5167330",
+   "here": "55200359a5167330"
+  },
+  "web/js/core/kit-props.js": {
+   "from": "db5fa118128268e5",
+   "here": "db5fa118128268e5"
+  },
+  "web/js/core/kit.js": {
+   "from": "7117566edaae1144",
+   "here": "7117566edaae1144"
+  },
+  "web/js/core/labels.js": {
+   "from": "c312f8ae015af07c",
+   "here": "c312f8ae015af07c"
+  },
+  "web/js/core/local-key.js": {
+   "from": "ac8a5b488ef3b338",
+   "here": "0e62209a28458b41"
+  },
+  "web/js/core/local.js": {
+   "from": "c423c9ea897f3dd6",
+   "here": "c423c9ea897f3dd6"
+  },
+  "web/js/core/lost.js": {
+   "from": "811c5a76d2cfefae",
+   "here": "811c5a76d2cfefae"
+  },
+  "web/js/core/materials.js": {
+   "from": "83c8bdeafeab42f1",
+   "here": "83c8bdeafeab42f1"
+  },
+  "web/js/core/media.js": {
+   "from": "94bc0f262f60f4cc",
+   "here": "72f2d7dbfd105c90"
+  },
+  "web/js/core/nav.js": {
+   "from": "a54f6ca1b9c2ff18",
+   "here": "a54f6ca1b9c2ff18"
+  },
+  "web/js/core/reflect.js": {
+   "from": "a3c19dfd2ef33c2b",
+   "here": "a3c19dfd2ef33c2b"
+  },
+  "web/js/core/sight.js": {
+   "from": "956b9f4dbda9344d",
+   "here": "956b9f4dbda9344d"
+  },
+  "web/js/core/sky.js": {
+   "from": "4d7c138dc964e5ae",
+   "here": "4d7c138dc964e5ae"
+  },
+  "web/js/core/switched.js": {
+   "from": "b1bfcd756b71f39e",
+   "here": "b1bfcd756b71f39e"
+  },
+  "web/js/core/textures.js": {
+   "from": "892c535b7f22faa4",
+   "here": "892c535b7f22faa4"
+  },
+  "web/js/lib/chalk-hand.js": {
+   "from": "9f2e782c4651afe3",
+   "here": "fde2a9b7ae876664"
+  },
+  "web/js/lib/design.js": {
+   "from": "d9c6d23a7fde90b5",
+   "here": "913759dd6adf738a"
+  },
+  "web/js/lib/facekit.js": {
+   "from": "b55ef710d1f558f2",
+   "here": "94e73bb41ed3fe60"
+  },
+  "web/js/lib/formula.js": {
+   "from": "c2e1a17cb01eda70",
+   "here": "c2e1a17cb01eda70"
+  },
+  "web/js/lib/lipsync.js": {
+   "from": "6bf48789a13c13c0",
+   "here": "1bdf667732056cc9"
+  },
+  "web/js/lib/listen.js": {
+   "from": "7f69971ecf1c9f86",
+   "here": "4597ab13971694aa"
+  },
+  "web/js/lib/live.js": {
+   "from": "448f1500fffb4fdf",
+   "here": "400262941a36010a"
+  },
+  "web/js/lib/motion.js": {
+   "from": "ce093a8ded53c116",
+   "here": "ce093a8ded53c116"
+  },
+  "web/js/lib/speak.js": {
+   "from": "e8da8739237ed764",
+   "here": "5b8f5c04c378c893"
+  },
+  "web/js/lib/talk-marks.js": {
+   "from": "4492b9c48c892023",
+   "here": "010f75b5a7e1d0d2"
+  },
+  "web/js/lib/talk-math.js": {
+   "from": "d11e53005008d10b",
+   "here": "d11e53005008d10b"
+  },
+  "web/js/lib/voiceface.js": {
+   "from": "6deb274a628db8a3",
+   "here": "49c163a45b8027d7"
+  },
+  "web/js/lib/voiceplayer.js": {
+   "from": "44a6feb542f42d0a",
+   "here": "0d978365868d0e66"
+  },
+  "web/js/main.js": {
+   "from": "ae9be18df43be1bc",
+   "here": "cae32f41f5b60428"
+  },
+  "web/js/ui/chat.css": {
+   "from": "d6f87f77bdf195de",
+   "here": "d6f87f77bdf195de"
+  },
+  "web/js/ui/chat.js": {
+   "from": "d69f28242c347344",
+   "here": "d588e56ab7b6fbf3"
+  },
+  "web/js/ui/codex.js": {
+   "from": "84bcf6d64144c226",
+   "here": "52e557e6f7cd4146"
+  },
+  "web/js/ui/color.js": {
+   "from": "22e0c20691cb40cb",
+   "here": "22e0c20691cb40cb"
+  },
+  "web/js/ui/compass.js": {
+   "from": "a30b04a51c6e722c",
+   "here": "a30b04a51c6e722c"
+  },
+  "web/js/ui/forge-talk.js": {
+   "from": "733c78561aa86373",
+   "here": "4cb3492332dfe3e5"
+  },
+  "web/js/ui/hud.js": {
+   "from": "ed143c3ed5f235fb",
+   "here": "8a08cd0f986c627d"
+  },
+  "web/js/ui/inspector.js": {
+   "from": "e85a590a5bb652ad",
+   "here": "b73e5b3ccda85cca"
+  },
+  "web/js/ui/palette.js": {
+   "from": "c406aab39222aed4",
+   "here": "3fe3e6c2b9cf0d87"
+  },
+  "web/js/ui/voice/mic.js": {
+   "from": "ddf64857110b840a",
+   "here": "ddf64857110b840a"
+  },
+  "web/js/ui/voice/modes.js": {
+   "from": "b920238e74a7fe82",
+   "here": "b920238e74a7fe82"
+  },
+  "web/js/ui/voice/net.js": {
+   "from": "cca68af14f4d0ba3",
+   "here": "1dc1ee1779425586"
+  },
+  "web/js/ui/voice/sigil.js": {
+   "from": "9e1c670c97c1fefa",
+   "here": "9e1c670c97c1fefa"
+  },
+  "web/js/ui/voice/stage.js": {
+   "from": "cb63c16de65dcad8",
+   "here": "52839220f0095df7"
+  },
+  "web/js/world/builder.js": {
+   "from": "d9aa9ab549a4e419",
+   "here": "02ed1a4e9ab2b51c"
+  },
+  "web/js/world/forge-parts.js": {
+   "from": "7b11733f396fbb70",
+   "here": "7b11733f396fbb70"
+  },
+  "web/js/world/forge.js": {
+   "from": "a27dbe889fd8f936",
+   "here": "9f7c9f1a76c54ba9"
+  },
+  "web/js/world/glass/far.js": {
+   "from": "bcf29dacb7304b16",
+   "here": "bcf29dacb7304b16"
+  },
+  "web/js/world/glass/feed.js": {
+   "from": "87fd207a079945fe",
+   "here": "87fd207a079945fe"
+  },
+  "web/js/world/glass/ink.js": {
+   "from": "5274aa339b9eca1b",
+   "here": "5274aa339b9eca1b"
+  },
+  "web/js/world/glass/land.js": {
+   "from": "726bae0ec06f5d6c",
+   "here": "726bae0ec06f5d6c"
+  },
+  "web/js/world/glass/layout.js": {
+   "from": "8a585c34ca4c7bc2",
+   "here": "8a585c34ca4c7bc2"
+  },
+  "web/js/world/glass/marks.js": {
+   "from": "dc5b70c1156c254e",
+   "here": "dc5b70c1156c254e"
+  },
+  "web/js/world/glass/pen.js": {
+   "from": "8d454109433c4d12",
+   "here": "8d454109433c4d12"
+  },
+  "web/js/world/glass/sheet-glass.js": {
+   "from": "00f4c879544e46bf",
+   "here": "00f4c879544e46bf"
+  },
+  "web/js/world/grounds-parts.js": {
+   "from": "e7c7cc8222ac9f74",
+   "here": "e7c7cc8222ac9f74"
+  },
+  "web/js/world/grounds.js": {
+   "from": "4524fca5b09822a0",
+   "here": "4524fca5b09822a0"
+  },
+  "web/js/world/place.js": {
+   "from": "234e5ce48510204f",
+   "here": "234e5ce48510204f"
+  },
+  "web/js/world/places/common.js": {
+   "from": "0505841658c96ef1",
+   "here": "0505841658c96ef1"
+  },
+  "web/js/world/places/dojo-lib.js": {
+   "from": "f4d1939bee7a4deb",
+   "here": "f4d1939bee7a4deb"
+  },
+  "web/js/world/places/dojo/carpentry.js": {
+   "from": "7772956af6e1e9a6",
+   "here": "7772956af6e1e9a6"
+  },
+  "web/js/world/places/dojo/court.js": {
+   "from": "419672bec1c22d52",
+   "here": "419672bec1c22d52"
+  },
+  "web/js/world/places/dojo/dojo-hall.js": {
+   "from": "f84ecdd80e7ae63c",
+   "here": "f84ecdd80e7ae63c"
+  },
+  "web/js/world/places/dojo/dojo.js": {
+   "from": "4083da810b6c9659",
+   "here": "5d87b067cb9346dd"
+  },
+  "web/js/world/places/dojo/glass.js": {
+   "from": "758acbde086d82e3",
+   "here": "758acbde086d82e3"
+  },
+  "web/js/world/places/dojo/grounds.js": {
+   "from": "ea09570d730aa1ac",
+   "here": "3bf35c73ec633148"
+  },
+  "web/js/world/places/dojo/hour.js": {
+   "from": "c41a532d45421548",
+   "here": "c41a532d45421548"
+  },
+  "web/js/world/places/dojo/index.js": {
+   "from": "25a6fe9c3e4897d7",
+   "here": "25a6fe9c3e4897d7"
+  },
+  "web/js/world/places/dojo/inside.js": {
+   "from": "1ac878e602143d08",
+   "here": "1ac878e602143d08"
+  },
+  "web/js/world/places/dojo/leaves.js": {
+   "from": "96bae0be638e446f",
+   "here": "96bae0be638e446f"
+  },
+  "web/js/world/places/dojo/rooms.js": {
+   "from": "91ba75a9952c0309",
+   "here": "91ba75a9952c0309"
+  },
+  "web/js/world/places/dojo/valley.js": {
+   "from": "24718043723b2088",
+   "here": "24718043723b2088"
+  },
+  "web/js/world/places/figures.js": {
+   "from": "f708f8fc0c5e1063",
+   "here": "f708f8fc0c5e1063"
+  },
+  "web/js/world/places/library-parts.js": {
+   "from": "f4f2ffd9912e3b53",
+   "here": "f4f2ffd9912e3b53"
+  },
+  "web/js/world/places/library/books.js": {
+   "from": "142f9e18e9838637",
+   "here": "142f9e18e9838637"
+  },
+  "web/js/world/places/library/hall.js": {
+   "from": "b05b37bb7ad5a384",
+   "here": "b05b37bb7ad5a384"
+  },
+  "web/js/world/places/library/index.js": {
+   "from": "1d95edb43d6af07a",
+   "here": "1d95edb43d6af07a"
+  },
+  "web/js/world/places/library/light.js": {
+   "from": "c2ae6e8f71f9cdb4",
+   "here": "c2ae6e8f71f9cdb4"
+  },
+  "web/js/world/places/library/make.js": {
+   "from": "b58ffb69a0cef324",
+   "here": "b58ffb69a0cef324"
+  },
+  "web/js/world/places/library/paint.js": {
+   "from": "3770097f8b31acbe",
+   "here": "3770097f8b31acbe"
+  },
+  "web/js/world/places/library/parts.js": {
+   "from": "8393fcfad823bc4f",
+   "here": "8393fcfad823bc4f"
+  },
+  "web/js/world/places/library/plan.js": {
+   "from": "efb069400c4b30db",
+   "here": "efb069400c4b30db"
+  },
+  "web/js/world/places/library/quay.js": {
+   "from": "fd3cba38f8522ea7",
+   "here": "fd3cba38f8522ea7"
+  },
+  "web/js/world/places/library/roads.js": {
+   "from": "3c368729140aafcd",
+   "here": "3c368729140aafcd"
+  },
+  "web/js/world/places/library/sea.js": {
+   "from": "00ae0e57c27d306d",
+   "here": "00ae0e57c27d306d"
+  },
+  "web/js/world/places/library/shore.js": {
+   "from": "e9d6f442f4444362",
+   "here": "e9d6f442f4444362"
+  },
+  "web/js/world/places/masonry.js": {
+   "from": "ac8758a9327b52d4",
+   "here": "ac8758a9327b52d4"
+  },
+  "web/js/world/places/own.js": {
+   "from": "69ff14a77fe7128b",
+   "here": "69ff14a77fe7128b"
+  },
+  "web/js/world/places/parts.js": {
+   "from": "b20335787f47459a",
+   "here": "b20335787f47459a"
+  },
+  "web/js/world/places/place.js": {
+   "from": "ea5320da19b628a7",
+   "here": "f469e733bd8de903"
+  },
+  "web/js/world/places/rooms.js": {
+   "from": "33f95bc355ba6331",
+   "here": "53544b708a8884a2"
+  },
+  "web/js/world/places/sight.js": {
+   "from": "094fa389aaa41fd9",
+   "here": "094fa389aaa41fd9"
+  },
+  "web/js/world/places/stones.js": {
+   "from": "0b4dcad5b66196d2",
+   "here": "0b4dcad5b66196d2"
+  },
+  "web/js/world/places/use.js": {
+   "from": "45f01ca750cb450f",
+   "here": "2e82c2da4238760b"
+  },
+  "web/js/world/places/walk.js": {
+   "from": "9db2a02c479ae2ec",
+   "here": "9db2a02c479ae2ec"
+  },
+  "web/js/world/plaza-parts.js": {
+   "from": "e36cb020b5fe9cf9",
+   "here": "49c31e1f9bd42d52"
+  },
+  "web/js/world/plaza.js": {
+   "from": "a42b3efd5ebf984b",
+   "here": "5afa975c3673cc50"
+  },
+  "web/js/world/pulse.js": {
+   "from": "bd88696c8d2cd1ef",
+   "here": "bd88696c8d2cd1ef"
+  },
+  "web/js/world/realms.js": {
+   "from": "6a233516b80f5a85",
+   "here": "87f4f676fc07e1ae"
+  },
+  "web/js/world/sanctum-parts.js": {
+   "from": "7f47c289e0de8f30",
+   "here": "7f47c289e0de8f30"
+  },
+  "web/js/world/sanctum.js": {
+   "from": "f8fe324eea5c4a78",
+   "here": "f8fe324eea5c4a78"
+  },
+  "web/js/world/shrines.js": {
+   "from": "54b990cd3f54f4d5",
+   "here": "54b990cd3f54f4d5"
+  },
+  "web/js/world/slate/hall.js": {
+   "from": "395df1851ead4600",
+   "here": "395df1851ead4600"
+  },
+  "web/js/world/slate/layout.js": {
+   "from": "a4107a736d7de1ed",
+   "here": "a4107a736d7de1ed"
+  },
+  "web/js/world/stones.js": {
+   "from": "b64b0905ea702b03",
+   "here": "b64b0905ea702b03"
+  },
+  "web/js/world/warroom-parts.js": {
+   "from": "133aefc8bbb923b5",
+   "here": "133aefc8bbb923b5"
+  },
+  "web/style.css": {
+   "from": "5fb80df8b136456c",
+   "here": "2fc21c0831671d6a"
+  },
+  "web/ui.css": {
+   "from": "45d16dd5b55fde16",
+   "here": "6a79e9f13ec0a939"
+  },
+  "web/vendor/three/LICENSE": {
+   "from": "8b378ebe60e2fe50",
+   "here": "8b378ebe60e2fe50"
+  },
+  "web/vendor/three/VERSION": {
+   "from": "41638829106bb249",
+   "here": "41638829106bb249"
+  },
+  "web/vendor/three/addons/loaders/GLTFLoader.js": {
+   "from": "eedeafc3e90a3605",
+   "here": "eedeafc3e90a3605"
+  },
+  "web/vendor/three/addons/math/SimplexNoise.js": {
+   "from": "4b1455617135e6b4",
+   "here": "4b1455617135e6b4"
+  },
+  "web/vendor/three/addons/postprocessing/EffectComposer.js": {
+   "from": "af78417adddaa482",
+   "here": "af78417adddaa482"
+  },
+  "web/vendor/three/addons/postprocessing/GTAOPass.js": {
+   "from": "165b2e02e241b42a",
+   "here": "165b2e02e241b42a"
+  },
+  "web/vendor/three/addons/postprocessing/MaskPass.js": {
+   "from": "7cd08eee9d5d6f55",
+   "here": "7cd08eee9d5d6f55"
+  },
+  "web/vendor/three/addons/postprocessing/OutputPass.js": {
+   "from": "e31bb5e6843c43e9",
+   "here": "e31bb5e6843c43e9"
+  },
+  "web/vendor/three/addons/postprocessing/Pass.js": {
+   "from": "ac015c53e4a491b4",
+   "here": "ac015c53e4a491b4"
+  },
+  "web/vendor/three/addons/postprocessing/RenderPass.js": {
+   "from": "11d4309065ed2052",
+   "here": "11d4309065ed2052"
+  },
+  "web/vendor/three/addons/postprocessing/ShaderPass.js": {
+   "from": "1a07592b97c68fec",
+   "here": "1a07592b97c68fec"
+  },
+  "web/vendor/three/addons/postprocessing/UnrealBloomPass.js": {
+   "from": "246ded822cd0fc56",
+   "here": "246ded822cd0fc56"
+  },
+  "web/vendor/three/addons/shaders/CopyShader.js": {
+   "from": "a33057d5ac91c433",
+   "here": "a33057d5ac91c433"
+  },
+  "web/vendor/three/addons/shaders/GTAOShader.js": {
+   "from": "cf3fb550d30c96f6",
+   "here": "cf3fb550d30c96f6"
+  },
+  "web/vendor/three/addons/shaders/LuminosityHighPassShader.js": {
+   "from": "123c9d8c4155fa29",
+   "here": "123c9d8c4155fa29"
+  },
+  "web/vendor/three/addons/shaders/OutputShader.js": {
+   "from": "353479f77a8d7e26",
+   "here": "353479f77a8d7e26"
+  },
+  "web/vendor/three/addons/shaders/PoissonDenoiseShader.js": {
+   "from": "3ed25fe8a75f85df",
+   "here": "3ed25fe8a75f85df"
+  },
+  "web/vendor/three/addons/utils/BufferGeometryUtils.js": {
+   "from": "dba1b5dccc418f49",
+   "here": "dba1b5dccc418f49"
+  },
+  "web/vendor/three/addons/utils/SkeletonUtils.js": {
+   "from": "28017bf37d0ecb0c",
+   "here": "28017bf37d0ecb0c"
+  },
+  "web/vendor/three/three.core.js": {
+   "from": "613e370f76638fde",
+   "here": "613e370f76638fde"
+  },
+  "web/vendor/three/three.module.js": {
+   "from": "104f561458997220",
+   "here": "104f561458997220"
+  }
+ },
+ "own": {
+  "web/index.html": "b3c0d3c0a6fe3df6",
+  "web/js/alive/wish.js": "e178a632b6df8ecc",
+  "web/js/figure/stays.js": "baa41d13ac60e576",
+  "web/js/mission/post.js": "2cc52816f726fe34",
+  "web/js/ui/board.js": "7064cd928318f1b9",
+  "web/js/ui/forge-panel.js": "df98b9d9e2a2ac16",
+  "web/js/world/forge-core.js": "0c9a67478517faaa",
+  "web/js/world/places/built.js": "ce77a4de49a9df9d",
+  "web/js/world/places/index.js": "cdb98fb29a52b2cb"
+ },
+ "tag": "v0.17.2"
+}

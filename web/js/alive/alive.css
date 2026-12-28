@@ -1,0 +1,60 @@
+/* Her clothes and her journal (wardrobe.js, journal.js; docs/ALIVE-HOME.md) */
+.wd { margin: 8px 22px 0; padding: 10px 0 8px; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.wd[hidden], .jr[hidden], .wd [hidden] { display: none; }
+.wd-top { display: flex; align-items: center; gap: 12px; }
+.wd-line { margin: 0; flex: 1; font-style: italic; font-size: 16.5px; color: var(--parchment); }
+.wd-note { margin: 4px 0 0; font-size: 15.5px; color: var(--gold); }
+.wd-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: min(50vh, 520px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(231, 201, 122, .25) transparent; }
+.wd-o { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 9px 8px 9px 10px; border-left: 2px solid transparent; }
+.wd-o + .wd-o { border-top: 1px solid rgba(231, 201, 122, .08); }
+.wd-o.on { border-left-color: var(--gold); background: rgba(231, 201, 122, .06); }
+.wd-s, .wd-w { grid-column: 1 / -1; }
+.wd-t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wd-n { font-size: 18px; color: var(--parchment); } .wd-o.on .wd-n { color: var(--gold); } .wd-o.waits .wd-n { opacity: .72; }
+.wd-d { font-size: 14px; color: var(--mist); opacity: .8; } .wd-s { font-size: 15.5px; line-height: 1.25; color: var(--mist); } .wd-w { font-style: italic; font-size: 14.5px; color: var(--gold-dim); }
+.wd-a { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+/* while one looks through the clothes the talking face makes room: the figure is there to look at */
+.wd:not([hidden]) ~ .ch-stage { display: none; }
+.wd-on { font-style: italic; font-size: 15px; color: var(--gold); padding: 0 6px; }
+#hud .wd-b, #hud .wd-star { appearance: none; min-height: 32px; padding: 0 11px; border: 1px solid var(--hair); border-radius: 16px; background: none; cursor: pointer; font-family: var(--display); font-size: 11px;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--parchment); white-space: nowrap; transition: color .2s, border-color .2s; }
+#hud .wd-b:hover:not(:disabled), #hud .wd-b:focus-visible, #hud .wd-star:focus-visible { color: var(--gold); border-color: var(--gold-dim); outline: none; }
+#hud .wd-b:disabled, #hud .wd-star:disabled { opacity: .4; cursor: default; }
+#hud .wd-star { border-color: transparent; padding: 0 7px; font-size: 17px; letter-spacing: 0; color: var(--gold); }
+
+.jr { position: fixed; z-index: 45; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 28px)); height: min(680px, calc(100dvh - 60px)); display: flex; flex-direction: column;
+  color: #2c2438; background: linear-gradient(105deg, #f7f0df, #efe4cb 60%, #e6d8b8); border: 1px solid var(--gold-dim); border-radius: 4px 10px 10px 4px; box-shadow: 0 30px 90px rgba(0, 0, 0, .6), inset 14px 0 22px -14px rgba(80, 60, 20, .35); }
+.jr-head { display: flex; align-items: center; padding: 18px 18px 0 34px; } .jr-name { flex: 1; font-family: var(--display); font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; color: #7a6230; }
+#hud .jr-x { appearance: none; border: 0; background: none; width: 40px; height: 40px; font-size: 24px; line-height: 1; cursor: pointer; color: #6d5a34; }
+.jr-page { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 34px 20px; outline: none; }
+.jr-t { margin: 0; font-family: var(--text); font-weight: 600; font-size: 27px; line-height: 1.15; overflow-wrap: anywhere; } .jr-d { margin: 4px 0 16px; font-style: italic; font-size: 15px; color: #6d5a34; }
+.jr-p { margin: 0 0 14px; font-size: 19px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .jr-none { margin: 30% 0 0; text-align: center; font-style: italic; font-size: 20px; color: #6d5a34; }
+.jr-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 18px 16px 34px; } .jr-n { font-size: 15px; font-style: italic; color: #6d5a34; } .jr-rm { margin-left: auto; }
+#hud .jr .wd-b { color: #4b3d22; border-color: rgba(110, 90, 50, .4); } #hud .jr .wd-b:hover:not(:disabled), #hud .jr .wd-b:focus-visible { color: #1d1626; border-color: #6d5a34; }
+#hud .jr-x:focus-visible { outline: 1px solid #6d5a34; }
+@media (min-width: 900px) { #hud:has(.ch.shown:not(.mini)) .jr { left: calc((100vw - 448px) / 2); width: min(560px, calc(100vw - 448px - 40px)); } }        /* beside the talk, not under it */
+@media (max-width: 640px) {
+  .ch:not(.mini):has(.wd:not([hidden])) { height: min(68dvh, calc(var(--ch-vh) - 8px)); }
+  .wd { margin: 4px 14px 0 18px; } .wd-list { max-height: 40dvh; min-height: 190px; } .ch.peek .wd { display: none; }
+  #hud .wd-b, #hud .wd-star { min-height: 38px; } .jr-page { padding: 10px 22px 16px 26px; } .jr-head { padding-left: 26px; } .jr-foot { padding-left: 26px; }
+}
+
+/* The persona is there with him (talk.js; docs/ALIVE.md): a quiet offer above the input, and the note it was given */
+.av-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0 22px; padding: 9px 0 8px; border-top: 1px solid var(--hair); }
+.av-strip[hidden], .av-know[hidden] { display: none; }
+.av-t { flex: 1 1 auto; font-style: italic; font-size: 16.5px; color: var(--parchment); }
+#hud .av-b { appearance: none; min-height: 36px; padding: 0 13px; border: 1px solid var(--hair); border-radius: 18px; background: none; cursor: pointer; font-family: var(--display); font-size: 11.5px;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--parchment); white-space: nowrap; transition: color .2s, border-color .2s; }
+#hud .av-b:first-of-type { color: var(--gold); border-color: var(--gold-dim); }
+#hud .av-b:hover, #hud .av-b:focus-visible { color: var(--gold); border-color: var(--gold-dim); outline: none; }
+.av-know { margin: 8px 22px 0; padding: 10px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.av-about { margin: 0; font-style: italic; font-size: 15.5px; color: var(--mist); }
+.av-sheet { margin: 8px 0 0; max-height: min(32vh, 320px); overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--text); font-size: 15.5px; line-height: 1.42; color: var(--parchment); outline: none;
+  scrollbar-width: thin; scrollbar-color: rgba(231, 201, 122, .25) transparent; }
+.av-sheet:empty { display: none; }
+.av-know:not([hidden]) ~ .ch-stage { display: none; }      /* while he reads the note, the words of the talk stay in view, not the face */
+.av-know:not([hidden]) ~ .ch-logwrap { overflow: hidden; }
+@media (max-width: 640px) { .av-know { margin: 8px 18px 0; padding: 8px 0; } .av-sheet { max-height: 12vh; } }
+#hud .jr-page:focus-visible { outline: none; box-shadow: none; }
+/* a reply of marks alone: she has nodded, and said nothing */
+.ch-msg.silent { display: none; }

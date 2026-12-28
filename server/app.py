@@ -1,0 +1,452 @@
+"""The web server: the page, the files, and the calls of docs/API.md.  Standard library only, for one person on their own computer.
+
+Who may call: only a page that this server gave out itself.  The Host must be this computer (nobody else's name may point here), and a
+call that changes something must come from our own page (Origin) with a header that a foreign page cannot send unasked."""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from . import begin, search
+from .connect import Refused, load
+from .art import Art
+from .door import Door, from_url, session_name
+from .dream import Dreams
+from .pack import Personas
+from .prompt import prompt
+from .settings import LOCAL, ROOT, Settings
+from .sparks import Sparks
+from .store import NotFound, Store
+from .talk import Busy, Talks
+from .voice import MAX_HEAR, Voice
+from .world import World
+
+WEB = ROOT / 'web'
+MAX_WORDS, MAX_BODY = 32000, 12_000_000
+KINDS = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+         '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.txt': 'text/plain; charset=utf-8', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg'}
+GUARD = {
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin',
+}
+
+
+LISTEN = re.compile(r'/api/voice/[a-z0-9][a-z0-9_-]{0,39}/listen')
+
+
+class House:
+    """Everything one running world consists of."""
+
+    def __init__(self, home: Path):
+        self.settings = Settings(home)
+        self.personas = Personas(self.settings)
+        self.store = Store(self.settings)
+        self.sparks = Sparks(self.settings, self.personas, self.store)
+        self.world = World(self.settings, self.personas, self.store, self.sparks)
+        self.dreams = Dreams(self.settings, self.personas, self.store, self.sparks)
+        self.talks = self.dreams.talks = Talks(self.settings, self.personas, self.store, self.sparks, self.dreams)
+        self.art = self.dreams.art = self.talks.art = Art(self.settings, self.personas, self.store)
+        self.door, self.spoke = Door(self), 0.0
+        self.voice = Voice(self.settings, self.personas)
+        self._checked, self._check, self._lock = 0.0, None, threading.Lock()
+
+    def check(self, fresh=False) -> dict:
+        """Does the model answer?  Asked again after twenty seconds."""
+        with self._lock:
+            if fresh or not self._check or time.time() - self._checked > 20:
+                try:
+                    self._check = load(self.settings).check()
+                except Refused as e:
+                    self._check = {'ok': False, 'why': e.why, 'words': e.words, 'models': [], 'model': '', 'host': ''}
+                except Exception as e:
+                    self._check = {'ok': False, 'why': 'bad answer', 'words': f'The connector failed ({type(e).__name__}).', 'models': [], 'model': '', 'host': ''}
+                self._checked = time.time()
+            return self._check
+
+    def tell(self, stone: dict) -> dict:
+        try:
+            load(self.settings).stone(stone)
+        except Exception as e:
+            print(f'connector: a stone was not noted ({type(e).__name__})', flush=True)
+        return stone
+
+
+    def nights(self) -> None:
+        """Runs beside the server and looks twice a minute whether it is time to dream; never while somebody talks."""
+        while True:
+            time.sleep(30)
+            try:
+                self.dreams.tick(time.time(), bool(self.talks.now) or time.time() - self.spoke < 600)
+            except Exception as e:
+                print(f'night: {type(e).__name__}: {e}', flush=True)
+
+
+class Fault(Exception):
+    def __init__(self, code: int, words: str, retry_after: int | None = None):
+        super().__init__(words)
+        self.code, self.words, self.retry_after = code, words, retry_after
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version, server_version, sys_version = 'HTTP/1.1', 'stone', ''
+    house: House
+    timeout = 60
+
+    def log_message(self, *a):
+        pass
+
+    # ---- answers
+    def send(self, code: int, body: bytes, kind: str, **more):
+        self.send_response(code)
+        for k, v in {**GUARD, 'Content-Type': kind, 'Content-Length': str(len(body)), 'Cache-Control': 'no-store', **{k.replace('_', '-'): v for k, v in more.items()}}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+    def json(self, data, code=200, **more):
+        self.send(code, json.dumps(data, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8', **more)
+
+    def file(self, base: Path, rel: str, kinds=KINDS):
+        f = (base / rel).resolve()
+        if not f.is_relative_to(base.resolve()) or any(p.startswith('.') for p in Path(rel).parts) or f.suffix.lower() not in kinds or not f.is_file():
+            raise Fault(404, 'there is nothing here')
+        st = f.stat()
+        tag = f'"{hashlib.sha256(f"{st.st_mtime_ns}-{st.st_size}".encode()).hexdigest()[:20]}"'
+        if self.headers.get('If-None-Match') == tag:
+            self.send_response(304)
+            for k, v in {**GUARD, 'ETag': tag, 'Cache-Control': 'no-cache'}.items():
+                self.send_header(k, v)
+            self.end_headers()
+            return
+        self.send(200, f.read_bytes(), kinds[f.suffix.lower()], Cache_Control='no-cache', ETag=tag)
+
+    def piece(self, f: Path, kind: str):
+        """A picture or a film; a film also in parts, as some browsers insist."""
+        size = f.stat().st_size
+        m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or '')
+        a, z = 0, size - 1
+        if m and any(m.groups()):
+            a = int(m.group(1)) if m.group(1) else max(0, size - int(m.group(2)))
+            z = min(z, int(m.group(2))) if m.group(1) and m.group(2) else z
+            if a > z:
+                return self.send(416, b'', kind, Content_Range=f'bytes */{size}')
+        self.send_response(206 if m else 200)
+        for k, v in {**GUARD, 'Content-Type': kind, 'Content-Length': str(z - a + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable', **({'Content-Range': f'bytes {a}-{z}/{size}'} if m else {})}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command == 'HEAD':
+            return
+        with f.open('rb') as src:
+            src.seek(a)
+            left = z - a + 1
+            while left > 0 and (part := src.read(min(left, 262144))):
+                self.wfile.write(part)
+                left -= len(part)
+
+    def page(self):
+        rec = self.house.world.record()
+        name = rec['name'].strip() or 'Philosopher’s Stone'
+        data = json.dumps(rec, ensure_ascii=False).replace('<', '\\u003c')
+        text = (WEB / 'index.html').read_text('utf-8')
+        text = text.replace('<title>Philosopher’s Stone</title>', f'<title>{html.escape(name)}</title>').replace('<div class="veil-title">Philosopher’s Stone</div>', f'<div class="veil-title">{html.escape(name)}</div>')
+        self.send(200, text.replace('<script type="application/json" id="world">{}</script>', f'<script type="application/json" id="world">{data}</script>').encode('utf-8'), KINDS['.html'])
+
+    # ---- who asks
+    def allowed(self):
+        host = urlsplit('//' + (self.headers.get('Host') or '')).hostname
+        if host not in LOCAL:
+            raise Fault(403, 'this world answers only on this computer')
+        if self.command == 'POST':
+            origin = self.headers.get('Origin')
+            if origin and origin != f'http://{self.headers.get("Host")}':
+                raise Fault(403, 'this call came from another page')
+            if not (self.headers.get('Content-Type') or '').startswith('audio/wav' if LISTEN.fullmatch(self.path) else 'application/json'):
+                raise Fault(415, 'send JSON')
+        elif self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') and self.path.startswith(('/api', '/x')):
+            raise Fault(403, 'this call came from another page')
+
+    def raw(self, most: int) -> bytes:
+        n = self.headers.get('Content-Length') or '0'
+        if not n.isdigit() or int(n) > most:
+            self.close_connection = True
+            raise Fault(413, 'that is too much at once')
+        return self.rfile.read(int(n))
+
+    def body(self) -> dict:
+        try:
+            d = json.loads(self.raw(MAX_BODY) or b'{}')
+        except ValueError:
+            raise Fault(400, 'this could not be read') from None
+        if not isinstance(d, dict):
+            raise Fault(400, 'this could not be read')
+        return d
+
+    def do(self, what):
+        try:
+            self.allowed()
+            what()
+        except Fault as e:
+            self.json({'error': e.words, **({'retry_after': e.retry_after} if e.retry_after else {})}, e.code, **({'Retry_After': str(e.retry_after)} if e.retry_after else {}))
+        except NotFound as e:
+            self.json({'error': str(e)}, 404)
+        except (ValueError, TypeError) as e:
+            self.json({'error': str(e) if isinstance(e, ValueError) else 'this could not be read'}, 400)
+        except Busy as e:
+            self.json({'error': str(e), 'retry_after': 5}, 429, Retry_After='5')
+        except Refused as e:
+            self.json({'error': e.words, **({'retry_after': e.retry_after} if e.retry_after else {})}, 503, **({'Retry_After': str(e.retry_after)} if e.retry_after else {}))
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True
+        except Exception as e:
+            print(f'fault: {self.command} {self.path.split("?")[0]}: {type(e).__name__}: {e}', flush=True)
+            self.close_connection = True
+            try:
+                self.json({'error': 'something went wrong in the server; its window says what'}, 500)
+            except OSError:
+                pass
+
+    def do_GET(self):
+        self.do(self.get)
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        self.do(self.post)
+
+    def do_DELETE(self):
+        self.json({'error': 'nothing is ended this way'}, 405, Allow='POST')
+
+    # ---- the calls
+    def get(self):
+        u, w, h = urlsplit(self.path), self.house.world, self.house
+        path, q = unquote(u.path), {k: v[0] for k, v in parse_qs(u.query).items()}
+        if path in ('/', '/index.html'):
+            return self.page()
+        if path == '/credits':
+            return self.send(200, begin.credits(h.settings).encode('utf-8'), KINDS['.html'])
+        if path == '/mcp':
+            return self.json({'error': 'agents speak to this address with POST: docs/HARNESS.md'}, 405, Allow='POST')
+        if path == '/license':
+            return self.send(200, (ROOT / 'LICENSE').read_bytes(), 'text/plain; charset=utf-8')
+        if path.startswith('/realms/'):
+            return self.file(h.settings.data / 'realms', path[8:], {k: v for k, v in KINDS.items() if k != '.html'})
+        if not path.startswith(('/api/', '/x/')):
+            return self.file(WEB, path.lstrip('/'))
+        fixed = {
+            '/api/meta': lambda: {'name': 'stone', 'spec': 1}, '/api/personas': lambda: {'personas': w.personas()}, '/api/design': lambda: json.loads((WEB / 'assets/design-tokens.json').read_text('utf-8')),
+            '/api/realm/areas': lambda: {'areas': []}, '/api/sparks': lambda: {'sparks': w.quarry(q.get('persona', ''))}, '/api/events': lambda: {'events': []},
+            '/api/search': lambda: w.search(q.get('q', '')[:200], q.get('persona', ''), q.get('status', '')),
+            '/api/chat/status': lambda: {'enabled': True, 'available': {p: True for p in h.personas.all()}, 'max_len': MAX_WORDS},
+            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': {}, 'switches': {}, 'caller': 'here'},
+            '/x/overlay': h.art.overlay, '/x/find': lambda: dict(search.NOW), '/x/art': lambda: {**h.art.state(q.get('fresh') == '1'), 'pieces': h.art.all(q.get('persona', ''), q.get('session', ''))[:200]}, '/x/presence': h.dreams.presence, '/x/pulse': w.pulse, '/x/characters': lambda: {'characters': []}, '/x/productions': lambda: {'productions': []},
+            '/x/forge': lambda: {'allowed': True, 'configured': bool(h.settings.get('ai', 'base_url')), 'reason': None if h.settings.get('ai', 'base_url') else 'not configured', 'personas': []},
+            '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
+            '/x/voice': lambda: h.voice.state(q.get('fresh') == '1'), '/x/sparks': lambda: {'sparks': h.sparks.shown(q.get('all') != '1', q.get('persona', ''))}, '/x/dreams': h.dreams.state, '/x/door': self.doorstep,
+            '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
+        }
+        if path in fixed:
+            return self.json(fixed[path]())
+        m = re.fullmatch(r'/api/temple/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m and (t := w.temple(m.group(1))):
+            return self.json(t)
+        m = re.fullmatch(r'/api/stone/(\d{1,9})', path)
+        if m:
+            return self.json(w.stone(int(m.group(1))))
+        m = re.fullmatch(r'/api/world/([a-z0-9][a-z0-9_-]{0,39})(?:/place/(pl-[0-9a-f]{8}))?', path)
+        if m:
+            g = w.ground(m.group(1))
+            p = next((p for p in g['places'] if p['id'] == m.group(2)), None) if m.group(2) else g
+            if p:
+                return self.json(p)
+        m = re.fullmatch(r'/api/voice/persona/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m:
+            return self.json(h.voice.info(m.group(1)))
+        m = re.fullmatch(r'/x/voice/([a-z0-9][a-z0-9_-]{0,39})/sample', path)
+        if m and (f := h.voice.of(m.group(1)).get('sample')):
+            return self.send(200, f.read_bytes(), 'audio/wav')
+        m = re.fullmatch(r'/x/art/(\d{10}-[0-9a-f]{6})(/file)?', path)
+        if m:
+            return self.piece(*h.art.file(m.group(1))) if m.group(2) else self.json(h.art.one(m.group(1)))
+        m = re.fullmatch(r'/x/talks/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m and h.personas.get(m.group(1)):
+            return self.json({'talks': [{k: t[k] for k in ('id', 'at', 'last', 'turns', 'first')} for t in reversed(h.store.talks(m.group(1)))]})
+        raise Fault(404, 'there is nothing here')
+
+    def forge(self):
+        c = self.house.check()
+        if not c['ok']:
+            return {'connected': False, 'reason': c['why'], 'detail': c['words']}
+        return {'connected': True, 'at': time.time(), 'models': [self.house.world.counts(c['model'], c['host'])]}
+
+    def doorstep(self) -> dict:
+        s, h = self.house.settings.all(), self.house
+        return {'open': s['door']['open'], 'talks': s['door']['talks'], 'hold_out': s['stones']['hold_out'], 'seen': h.door.seen(), 'waiting': len(h.door.waiting()), 'path': '/mcp', 'folder': '' if h.settings.inside else str(ROOT), 'inside': h.settings.inside}
+
+    def agent(self):
+        h = self.house
+        if not h.settings.get('door', 'open'):
+            raise Fault(404, 'the door of this world is shut: [door] open in settings.toml')
+        by, mine = from_url(urlsplit(self.path).query, self.headers)
+        try:
+            m = json.loads(self.raw(MAX_BODY))
+        except ValueError:
+            return self.json({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Parse error'}}, 400)
+        code, answer, by = h.door.handle(m, by, mine, self.headers)
+        if answer is None:
+            return self.send(code, b'', 'application/json')
+        self.json(answer, code, **({'Mcp_Session_Id': session_name(by)} if isinstance(m, dict) and m.get('method') == 'initialize' else {}))
+
+    def post(self):
+        path, h = urlsplit(self.path).path, self.house
+        if path == '/mcp':
+            return self.agent()
+        if LISTEN.fullmatch(self.path):
+            return self.json(h.voice.listen(self.raw(MAX_HEAR)))
+        b = self.body()
+        m = re.fullmatch(r'/api/chat/([a-z0-9][a-z0-9_-]{0,39})/(new|history|send)', path)
+        if m:
+            pid, act = m.groups()
+            if not h.personas.get(pid):
+                raise Fault(404, 'nobody of that name lives here')
+            if act == 'new':
+                return self.json({'session_id': h.store.new_session(pid), 'title': h.personas.get(pid)['name']})
+            sid = str(b.get('session_id') or '')
+            if act == 'history':
+                return self.json({'session_id': sid, 'messages': h.talks.history(pid, sid)})
+            return self.stream(pid, sid, b.get('text'))
+        if path == '/x/stones':
+            pid = str(b.get('persona') or '')
+            if not h.personas.get(pid):
+                raise Fault(404, 'nobody of that name lives here')
+            if b.get('session'):
+                h.store.chat_file(pid, str(b['session']))
+            rooms = {r['id'] for r in h.world.rooms(h.personas.get(pid))}
+            s = h.store.add_stone(str(b.get('claim') or ''), pid, room=b['room'] if b.get('room') in rooms else '', tier=str(b.get('tier') or 'ordinary'), confidence=float(b.get('confidence', 0.6)), unresolved=bool(b.get('unresolved')),
+                                  session=str(b.get('session') or ''), melt=[int(i) for i in b.get('melt') or []][:12])
+            best = h.world.strongest()
+            return self.json({**h.tell(s), 'strongest': bool(best and best['id'] == s['id'])})
+        m = re.fullmatch(r'/x/stones/(\d{1,9})', path)
+        if m:
+            return self.json(h.tell(h.store.work_stone(int(m.group(1)), str(b.get('do')), b.get('words') or '', tier=b.get('tier'), confidence=b.get('confidence'))))
+        if path == '/x/tasks':
+            return self.json(h.talks.hand_over(str(b.get('persona') or ''), str(b.get('words') or ''), str(b.get('by') or '')))
+        if path == '/x/sparks':
+            return self.json(h.sparks.hold_out(str(b.get('persona') or ''), str(b.get('kind') or 'stone'), str(b.get('claim') or ''), b.get('stones') or [], str(b.get('why') or ''), 'agent', str(b.get('by') or 'an agent')))
+        m = re.fullmatch(r'/x/sparks/([0-9a-f-]{8,40})', path)
+        if m:
+            r = h.sparks.decide(m.group(1), str(b.get('do')), str(b.get('words') or ''), b.get('room') or '', b.get('tier') or '', b.get('confidence'))
+            best = h.world.strongest() if r.get('stone') else None
+            return self.json({**r, **({'stone': {**h.tell(r['stone']), 'strongest': bool(best and best['id'] == r['stone']['id'])}} if r.get('stone') else {})})
+        if path == '/x/dreams':
+            return self.json(h.dreams.set(b))
+        if path == '/x/dreams/begin':
+            if not h.check()['ok']:
+                raise Fault(503, h.check()['words'] or 'No model answers just now.')
+            return self.json({'dreaming': h.dreams.begin([str(b['persona'])] if b.get('persona') else [p for p in h.personas.all() if h.dreams.due(p, time.time())])})
+        m = re.fullmatch(r'/x/memory/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m:
+            return self.json({'page': h.dreams.write_page(m.group(1), str(b.get('text') or ''))})
+        if path == '/x/door':
+            for part, keys in (('door', ('open', 'talks')), ('stones', ('hold_out',))):
+                new = {k: b[k] for k in keys if isinstance(b.get(k), bool)}
+                if new:
+                    h.settings.set(part, **new)
+            return self.json(self.doorstep())
+        m = re.fullmatch(r'/api/voice/([a-z0-9][a-z0-9_-]{0,39})/speak', path)
+        if m:
+            return self.sound(*h.voice.speak(m.group(1), b.get('text')))
+        if path == '/x/voice':
+            return self.json(h.voice.set(b))
+        m = re.fullmatch(r'/x/voice/([a-z0-9][a-z0-9_-]{0,39})/(design|keep|forget)', path)
+        if m:
+            pid, act = m.groups()
+            return self.json(h.voice.forget(pid) if act == 'forget' else getattr(h.voice, act)(pid, b))
+        if path == '/x/art':
+            return self.json(h.art.set(b))
+        if path == '/x/art/workflow':
+            return self.json(h.art.take_flow(str(b.get('kind') or 'picture'), b.get('workflow')))
+        if path == '/x/art/make':
+            return self.json(h.art.begin(str(b.get('persona') or ''), str(b.get('words') or ''), str(b.get('kind') or 'picture'), 'person'))
+        m = re.fullmatch(r'/x/art/(\d{10}-[0-9a-f]{6})', path)
+        if m:
+            return self.json(h.art.do(m.group(1), str(b.get('do'))))
+        if path == '/x/find':
+            return self.json(search.find(h.settings, b['what'] if b.get('what') in ('voice', 'art') else 'mind', str(b.get('where') or 'here')[:300]))
+        m = re.fullmatch(r'/x/begin/(world|ai|persona|done)', path)
+        if m:
+            return self.json(getattr(begin, m.group(1))(h, b))
+        raise Fault(404, 'there is nothing here')
+
+    def sound(self, rate: int, it):
+        self.close_connection = True
+        try:
+            self.send_response(200)
+            for k, v in {**GUARD, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'Connection': 'close', 'X-Audio-Sample-Rate': str(rate)}.items():
+                self.send_header(k, v)
+            self.end_headers()
+            for x in it:
+                self.wfile.write(x)
+                self.wfile.flush()
+        except OSError:
+            pass                                                          # hushed, or the voice broke off: the page goes on with the words
+        finally:
+            it.close()
+
+    def stream(self, pid: str, sid: str, text):
+        if not isinstance(text, str) or not text.strip():
+            raise Fault(400, 'say something')
+        if len(text) > MAX_WORDS:
+            raise Fault(413, f'{MAX_WORDS} letters at once at most')
+        h, new = self.house, not self.house.store.history(pid, sid)
+        p, h.spoke = h.talks.begin(pid, sid), time.time()
+        self.close_connection = True
+
+        def emit(name, data):
+            self.wfile.write(f'event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n'.encode('utf-8'))
+            self.wfile.flush()
+
+        def first(name, data):
+            if name == 'typing':                                          # the words are kept by now: this talk has its ground
+                spot = next((x for x in h.world.places(pid) if x['id'] == 'pl-' + sid.rsplit('-', 1)[1]), None)
+                if spot:
+                    emit('place', {'action': 'new' if new else 'stay', 'place': spot['id'], 'place_view': spot})
+            emit(name, data)
+        try:
+            self.send_response(200)
+            for k, v in {**GUARD, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'Connection': 'close', 'X-Accel-Buffering': 'no'}.items():
+                self.send_header(k, v)
+            self.end_headers()
+        except OSError:
+            pass                                                          # nobody listens any more: the turn notices it by itself and gives the talk back
+        h.talks.turn(p, sid, text.strip(), first)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads, allow_reuse_address, request_queue_size = True, True, 64
+
+    def handle_error(self, request, client_address):
+        pass
+
+
+def serve(home: Path, port: int | None = None) -> Server:
+    """A world on a port; call .serve_forever()."""
+    house = House(home)
+    bad = house.settings.faults()
+    if bad:
+        raise ValueError('\n'.join(bad))
+    house.talks.pick_up()
+    house.art.pick_up()
+    host = house.settings.get('server', 'host')
+    handler = type('H', (Handler,), {'house': house})
+    s = Server(('0.0.0.0' if house.settings.inside else '127.0.0.1' if host in ('localhost', '::1') else host, house.settings.get('server', 'port') if port is None else port), handler)
+    s.house = house
+    threading.Thread(target=house.nights, daemon=True).start()
+    return s

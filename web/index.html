@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<title>Philosopher’s Stone</title>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cinzel-latin-400-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cinzel-latin-600-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-400-italic.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-600-normal.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="js/stone/stone.css">
+<!-- The server writes the world into this line: its name, its gates, its own realms (server/world.py). Nothing secret is ever in it. -->
+<script type="application/json" id="world">{}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The world"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="hud"></div>
+<div id="veil" class="on"><div class="veil-sigil">☉</div><div class="veil-title">Philosopher’s Stone</div><div class="veil-sub">raising the realm…</div></div>
+<noscript>This world needs JavaScript and WebGL2.</noscript>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/stone/start.js"></script>
+</body>
+</html>

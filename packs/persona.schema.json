@@ -1,0 +1,44 @@
+{
+  "title": "One persona: persona.toml in a folder of its own, texts beside it in corpus/",
+  "type": "object",
+  "required": ["name", "words", "origin"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "What they are called." },
+    "title": { "type": "string", "maxLength": 80, "description": "A few words under the name, for example: the Lampwright." },
+    "epithet": { "type": "string", "maxLength": 160, "description": "One line about them." },
+    "greeting": { "type": "string", "maxLength": 400, "description": "What their card says before the first talk." },
+    "words": { "type": "string", "minLength": 20, "maxLength": 20000, "description": "Who they are and how they speak. This goes to the model before every talk." },
+    "origin": {
+      "type": "object", "required": ["kind"], "additionalProperties": false,
+      "description": "Where this voice comes from. A pack that is passed on needs an honest answer here.",
+      "properties": {
+        "kind": { "enum": ["invented", "myself", "public-domain", "with-permission"] },
+        "note": { "type": "string", "maxLength": 600 }
+      }
+    },
+    "look": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "hue": { "type": "number", "minimum": 0, "maximum": 1, "description": "Their colour on the wheel: 0 red, 0.12 gold, 0.33 green, 0.6 blue, 0.8 violet." },
+        "arch": { "enum": ["doric", "ionic", "dome", "ziggurat", "obelisk", "pagoda"], "description": "How their temple is built." }
+      }
+    },
+    "sanctum": { "type": "string", "maxLength": 80, "description": "The name of the room where their best stone stands." },
+    "rooms": {
+      "type": "array", "maxItems": 8,
+      "description": "Chapels for their stones, by subject. Without any there is one.",
+      "items": {
+        "type": "object", "required": ["id", "name"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "about": { "type": "string", "maxLength": 300 },
+          "motif": { "enum": ["library", "forge", "garden", "observatory", "mirror-hall", "cavern", "arches", "columns"] }
+        }
+      }
+    },
+    "model": { "type": "string", "maxLength": 200, "description": "A model of their own, if the connector knows several." },
+    "temperature": { "type": "number", "minimum": 0, "maximum": 2 }
+  }
+}
