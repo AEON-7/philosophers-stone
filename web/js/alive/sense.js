@@ -104,6 +104,7 @@ export function sense(w, since = []) {
     near: near.map(t => ({ id: t.id, title: t.title, side: t.side, ...(t.far ? { far: true } : { m: Math.max(1, Math.round(t.m)) }) })),
     others: w.others, hangs: w.exhibits.slice(0, 40).map(e => ({ scope: e.scope, id: e.id })), since: since.slice(0, 4),
     can: { gestures: can.gestures || [], things: can.things || {}, spots: can.spots || [], halves: w.halves.length > 1 ? w.halves.filter(h => h !== half) : [], names, look: !!can.look, show: !!can.show, ...(w.board ? { board: true } : {}), places: w.may },
+    ...(w.lead ? { lead: w.lead } : {}),                                       // in a talk of several: who walks ahead now, and where to (figure/circle.js)
   };
 }
 
@@ -112,7 +113,7 @@ export function createSense() {
   let last = null;                                       // { note, key, x, z, m }
   return {
     note(w, text = '', since = []) {
-      const n = sense(w, since), key = JSON.stringify([n.place, n.half, n.me.body, n.me.spot || '', n.others, n.can, n.hangs]);
+      const n = sense(w, since), key = JSON.stringify([n.place, n.half, n.me.body, n.me.spot || '', n.others, n.can, n.hangs, n.lead || 0]);
       const far = !last || Math.hypot(w.me.x - last.x, w.me.z - last.z) > MOVED || Math.abs((n.him.m ?? 0) - (last.note.him.m ?? 0)) > STRAYED;
       const looked = points(text) && (n.him.looks || {}).id !== ((last && last.note.him.looks) || {}).id;
       if (last && last.key === key && !far && !looked) return { ...last.note, me: { ...last.note.me, feel: n.me.feel }, since: n.since };

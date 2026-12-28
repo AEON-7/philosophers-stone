@@ -206,7 +206,7 @@ export async function buildHall(engine, kit) {
       { if (t - seenAt > 0.6) used = 0; seenAt = t; cam.getWorldDirection(ahead); const k = p.x < -38 && p.y > Y4 - 2 ? 0.92 * smooth(1.5, -5.6, p.z) ** 1.4 * smooth(-0.15, 0.75, -ahead.z) : 0; used += (k - used) * (1 - Math.exp(-dt / 2.0)); dazzle.set(shot ? 0 : Math.max(0, k - 0.80 * used)); }
       sounds.update(t, cam);
       // whoever comes in by the front and touches nothing is led to the empty place among the watchers
-      if (!sat && !shot && nav) { const s = nav.state; if (nav.mode === 'pilgrim' && !nav.focused && !s.moving && hyp(s.x - 6.6, s.z - 2.35) < 0.05 && Math.abs(s.yaw - 0.61) < 0.06) { since += dt; if (since > 2.2) { sat = 1; nav.focus({ ...seatEye, pos: [3.5, 1.24, 0], hold: true }, null, 4.2); } } else if (nav.mode === 'pilgrim') sat = 1; }
+      if (!sat && !shot && nav) { const s = nav.state; if (nav.mode === 'pilgrim' && !nav.focused && !s.moving && !kit.ctx.summon?.list?.().length && hyp(s.x - 6.6, s.z - 2.35) < 0.05 && Math.abs(s.yaw - 0.61) < 0.06) { since += dt; if (since > 2.2) { sat = 1; nav.focus({ ...seatEye, pos: [3.5, 1.24, 0], hold: true }, null, 4.2); } } else if (nav.mode === 'pilgrim') sat = 1; }
     },
     dispose() { sounds.close(); },
   };

@@ -2,12 +2,18 @@
 
 - Begin with the skill, or the page in `docs/`, for what you are asked to do; what this project is, `README.md` tells.
   `skills/stone-setup/SKILL.md` to set up, repair or move a world; `skills/stone-harness/SKILL.md` to connect a harness, yours or another;
-  `skills/stone-persona/SKILL.md` to make a persona; `skills/stone-realm/SKILL.md` to build, try and share a realm; `skills/stone-guest/SKILL.md` to use
+  `skills/stone-persona/SKILL.md` to make a persona; `skills/stone-library/SKILL.md` for their memory graph, a new one or one they have; `skills/stone-realm/SKILL.md` to build, try and share a realm; `skills/stone-guest/SKILL.md` to use
   somebody's world with them from day to day.
 - Setting up a world for somebody: `docs/FIRST-START.md`, from the questions to the first evening. `python3 run.py check` names every fault and the next step;
   `python3 run.py try` proves with their model that talks, stones, sparks, dreams, memory and the door work.
 - `python3 run.py find` (and `find voice`, `find art`) lists what answers on this computer and in the home network: ask the person before you run it, it knocks at the
   doors of their other computers; `--in here` stays on this one. Addresses, keys and the model "auto": `docs/MIND.md`.
+- Setting up the memory graph, also called the vault: `skills/stone-library/SKILL.md`. It is a folder of linked Markdown notes, and each note is a book in the Grand Library. Ask the person which one:
+  - **a new one**: `[library] folder = ""` in `settings.toml`. It is `data/vault`, begins empty, and the world writes their stones, talks and memories there as linked notes;
+  - **one they have**, for example an Obsidian vault: `[library] folder = "<its path>"`. It is only read; what is new still goes into `data/vault`.
+
+  Never guess or search for a folder, and never write into one they have. `python3 run.py check` says in the line `books` which one is in use and how many notes it has.
+- Several personas in one talk, and walking with them: `docs/GATHERINGS.md`.
 - Pictures and films, and which ComfyUI workflow would do: `docs/ART.md`.
 - What all of it is for: `docs/STONES.md`. Joining a harness, as the mind of the personas or as a guest: `docs/HARNESS.md`; the same in pictures, to show to a person: `docs/HARNESS-GUIDE.md`.
 - A person's world is `settings.toml`, `data/` and `secrets/`. Never commit them, never copy them elsewhere, never print
@@ -20,7 +26,7 @@
   not here yet; the head of the module itself says the most important part.
 - No build step, no packages: Python's standard library and plain JavaScript modules.
 - `voice/` is a program of its own in a container of its own. Only `voice/engine.py` may need packages; `voice/stack.py` and the world do not.
-- Before a commit: `python3 tests/test_world.py`, `python3 tests/test_stones.py`, `python3 tests/test_voice.py` and `python3 tools/check_leaks.py`, all without a finding.
+- Before a commit: `python3 tests/test_world.py`, `python3 tests/test_stones.py`, `python3 tests/test_library.py`, `python3 tests/test_circle.py`, `python3 tests/test_voice.py` and `python3 tools/check_leaks.py`, all without a finding.
 - The licence is Apache 2.0 (`LICENSE`, never edited). `NOTICE` names the project and its maker and stays short: whoever
   passes this on must carry it along. New parts by others: only under MIT, BSD, Apache 2.0, CC0, CC BY or OFL, and named in `THIRD-PARTY.md`.
 - What the README calls free must be in this edition: photograph it here (`?shot=1&quality=high`), never elsewhere.

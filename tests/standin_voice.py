@@ -47,6 +47,8 @@ class Humming:
             n = min(4800, int(self.rate * seconds) - i)
             yield struct.pack(f'<{n}h', *(int(5000 * math.sin((i + k) * note * math.tau / self.rate) * (0.6 + 0.4 * math.sin((i + k) / 2600))) for k in range(n)))
 
+    hears = ''                                                # what it thinks it heard, when a test says so
+
     def speak(self, text, language, pcm, rate, said):
         assert 'speak' in self.awake
         self.grown.add('speak')
@@ -69,7 +71,7 @@ class Humming:
         assert 'listen' in self.awake
         self.grown.add('listen')
         self.said.append({'heard': len(pcm) / 2 / rate, 'rate': rate, 'language': language})
-        return f'I spoke for {len(pcm) / 2 / rate:.1f} seconds.'
+        return self.hears or f'I spoke for {len(pcm) / 2 / rate:.1f} seconds.'
 
 
 def start(port=0, key='', **more):

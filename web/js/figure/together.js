@@ -10,11 +10,13 @@
 //                                         -> { ok, say, there: Promise<{ ok, why? }> } | { ok: false, why, say }.  there: settled when the last of them is reached, or is not.
 //                                         She leads already: the walk goes there next, without a stop, and on from there as before
 //   T.walkOn()  T.stayHere()  T.elsewhere()  T.end()
+//   T.leg                                 null | { c, stage, goal, spot, his, look, halted, gathers }: a talk of several is led by one of them (docs/CIRCLE.md): what walk-along.js needs to know to bring the others along
 //   T.state                               null | { persona, name, stage, title, note, inStep, paused, targeted, near (his view has gone over to the stop) }
 //   T.update(t, dt)                       every frame, before summon.js's own
 import { createRig, order, isStop, today, yawTo, COMFORT } from './lead-rules.js';
 import { besideSpot, twoSpots, roomy, RULES, pairAt } from './spots.js';
 import { placeRoute, placeById, mayOpen } from '../world/places/index.js';
+import { BEHIND } from './walk-rules.js';
 
 const SEEN = 'empyrean-seen-together';
 const LENS = [60, 78];                                                             // degrees: how far his picture opens at a stop that asks for more (a dome)
@@ -26,6 +28,10 @@ const keyOf = (realm, id) => realm.id + (realm.place ? '/' + realm.place.half : 
 export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng = Math.random } = {}) {
   const { engine, nav } = ctx, K = S.kit;
   const still = () => engine.tier.name === 'still' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /** Whichever talk is open, of two or of several: his page is there, and somebody speaks. */
+  const reads = () => !!((ctx.chat && ctx.chat.isOpen) || (ctx.circle && ctx.circle.isOpen)), withYou = (c) => (c.band && crowd(c) ? 'They are with you' : `${c.name} is with you`);
+  /** Those of a talk of several who walk along with whoever leads: how many are there in person. */
+  const crowd = (c) => S.list().filter(o => o.band && o.persona !== c.persona && o.form === 'figure' && o.state !== 'leaving' && o.state !== 'asked').length;
   let clock = 1, L = null, boundWas = null;                                          // (not 0: c.hold keeps this time, and 0 there says that nothing was asked)
 
   // ---------------------------------------------------------------- what they have seen together today (his own browser)
@@ -54,8 +60,8 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
       const near = flat(p, goal) < 0.5 && Math.abs(p.y - goal.y) < 0.8;
       if (!near && !K.inSight(realm, p)) {                                       // unseen: there, if the spot is unseen too
         if (!K.inSight(realm, goal)) { body.set(goal, figYaw(goal, look)); last = t; }
-        else if (!glide && flat(p, goal) > 7 && t - came > 5) {                // he looks at the spot already: she comes from just beside his picture
-          came = t; const e = K.wayIn(c, realm, goal, { ...S._rules, come: [2.7, 8], pass: 1.5 }); if (e && !e.seen) { body.set(e, Math.atan2(e.path[0][0] - e.x, e.path[0][1] - e.z)); body.go(goal, b, view()); } last = t;
+        else if (!glide && flat(p, goal) > 7 && t - came > 5) {                // he looks at the spot already: she comes from just beside his picture (and is set down once more only where it is nearer: on a long way in she would begin again and again)
+          const first = came < 0; came = t; const e = K.wayIn(c, realm, goal, { ...S._rules, come: [2.7, 8], pass: 1.5 }); if (e && !e.seen && (first || flat(e, goal) < flat(p, goal) - 1)) { body.set(e, Math.atan2(e.path[0][0] - e.x, e.path[0][1] - e.z)); body.go(goal, b, view()); } last = t;
         }
       }
       if (near && !body.moving()) { there += dt; if (!c.shown && there > 0.4) { c.shown = true; body.show(look); } if (there > TIMES.hold || (there > 1.2 && glide === null && ctx.chat?.speaking)) finish(goal.waits ? 'waits' : 'here'); return; }
@@ -133,8 +139,8 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
     if (L) stop('another way');
     // (she who stands near him already sets out from where she is; anybody else comes to him first)
     const l = realm.living, close = !S._of(persona) && l && l.state === 'in' && l.figure && realm.avatar && realm.avatar.persona === persona && flat(l.figure.state, K.him()) < 7;
-    const c = S.take(persona, { ...(o.who || {}), task: close ? () => {} : null }); c.led = true; c.byTalk = c.stays = false; if (c.hold && c.body && !c.loading && !close) rest(c); c.hold = 0;
-    L = { c, close, wants, chosen: wants.length > 0, realm: null, rig: null, inStep: true, paused: false, stage: 'come', t: 0, done: 0, last: null, goal: null, tries: 0, since: 0, glance: 6, her: { x: 0, z: 0, y: 0, yaw: 0, v: 0 } };
+    const c = S.take(persona, { ...(o.who || {}), task: close ? () => {} : null }); if (c.march) { c.march = null; c.task = null; } c.led = true; c.byTalk = c.stays = false; if (c.hold && c.body && !c.loading && !close) rest(c); c.hold = 0;
+    L = { c, close, wants, chosen: wants.length > 0, realm: null, rig: null, inStep: true, paused: false, stage: 'come', t: 0, done: 0, last: null, goal: null, tries: 0, since: 0, glance: 6, her: { x: 0, z: 0, y: 0, yaw: 0, v: 0 }, group: !!c.band, rules: { ...COMFORT } };
     c.says = () => (L && L.c === c ? sayNow() : null); changed(); say(sayNow());
     return { ok: true, say: sayNow(), there: wants.length ? new Promise(r => { L.tell = r; }) : Promise.resolve({ ok: true }) };
   };
@@ -179,14 +185,14 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
       const look = g.look ? [g.look[0], g.look[2]] : g.what === 'door' ? [hers.x + Math.sin(figYaw(p, [hers.x, hers.z])) * 4, hers.z + Math.cos(figYaw(p, [hers.x, hers.z])) * 4] : !his ? [hers.x + Math.sin(g.yaw) * 4, hers.z + Math.cos(g.yaw) * 4] : [his.x - Math.sin(his.yaw) * 5, his.z - Math.cos(his.yaw) * 5];
       L.goal = g; L.his = his; L.spot = hers; L.look = look;
       if (still()) { L.stage = 'go'; L.t = 0; return true; }
-      if (narrow) { L.first = [[p.x, p.z], ...(walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000) || [[hers.x, hers.z]])]; L.firstT = 0; L.stage = 'go'; L.t = 0; L.tries = 0; L.again = false; L.halted = false; L.c.goal = hers; note(); return true; }
+      if (narrow) { L.first = [[p.x, p.z], ...(walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000) || [[hers.x, hers.z]])]; L.firstT = 0; L.stage = 'go'; L.t = 0; L.tries = 0; L.again = false; L.halted = L.gather = false; L.c.goal = hers; note(); return true; }
       L.first = null;
       // (in the middle of a turn or a step she cannot set out yet: tried again as soon as she stands)
       const at = { yaw: g.what === 'spot' ? g.yaw : figYaw(hers, look), view: true }, off = L.c.body.go(hers, h, at) || (L.stage !== 'come' && L.c.body.moving() && !!L.tell && L.c.body.go(hers, h, { ...at, now: true })); if (!off && !L.c.body.moving()) {
         // (he stands where she would stand, or in the only way there: he steps aside first, and then she goes)
-        if (L.inStep && !g.pressed && L.stage !== 'come' && flat(hers, h) < 6 && walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000)) { g.pressed = true; L.first = [[p.x, p.z], ...walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000)]; L.firstT = 0; L.stage = 'go'; L.t = 0; L.tries = 0; L.again = false; L.halted = false; L.c.goal = hers; note(); return true; }
+        if (L.inStep && !g.pressed && L.stage !== 'come' && flat(hers, h) < 6 && walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000)) { g.pressed = true; L.first = [[p.x, p.z], ...walk.plan([p.x, p.z, p.y], [hers.x, hers.z, hers.y], 6000)]; L.firstT = 0; L.stage = 'go'; L.t = 0; L.tries = 0; L.again = false; L.halted = L.gather = false; L.c.goal = hers; note(); return true; }
         fail(g); continue; }
-      L.stage = 'go'; L.t = 0; L.tries = 0; L.again = !off; L.halted = false; L.c.goal = hers; note(); return true;
+      L.stage = 'go'; L.t = 0; L.tries = 0; L.again = !off; L.halted = L.gather = false; L.c.goal = hers; note(); return true;
     }
     return false;
   }
@@ -213,7 +219,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   const pt = (f) => (f ? { x: f[0], z: f[1], y: f[2] } : null), fail = (g) => { (L.failed ||= []).push(g.key); };
   function note() { changed(); }
 
-  const rigFor = (realm) => createRig({ walk: K.walkOf(realm), persons: () => { const p = L.c.body ? L.c.body.at() : null; return K.others(L.c, realm).concat(p ? [{ x: p.x, z: p.z, y: p.y, r: 0.42 }] : []); } });
+  const rigFor = (realm) => createRig({ rules: L.rules, walk: K.walkOf(realm), persons: () => { const p = L.c.body ? L.c.body.at() : null; return K.others(L.c, realm).concat(p ? [{ x: p.x, z: p.z, y: p.y, r: 0.42 }] : []); } });
   /** She is at the stop, or nearly: his view goes over from her to what there is to see. */
   const nearStop = () => !!L && (L.stage === 'at' || (L.stage === 'go' && !!L.spot && !!L.his && !L.halted && flat(L.her, L.spot) < 3.2));
   /** His picture there: the lens the stop asks for, never a longer one than he walks with (she has to be in it too); half its width and height. */
@@ -227,7 +233,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   }
   const carrier = {
     step(dt, s) {
-      if (!L || !L.rig) return null; const chat = !!(ctx.chat && ctx.chat.isOpen), at = nearStop();
+      if (!L || !L.rig) return null; const chat = reads(), at = nearStop();
       const o = { halt: L.paused || L.stage === 'come' || L.stage === 'cross', slow: chat, half: half() };
       o.cover = covered(); o.up = lens().up;
       if (L.stage === 'meet') { o.halt = !L.sent; o.stand = L.hisMeet; o.pace = COMFORT.speed; o.look = [L.her.x, L.her.y + 1.42, L.her.z]; return L.rig.step(dt, s, L.her, o); }
@@ -235,15 +241,21 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
       if (at && L.his) { o.stand = L.his; if (L.spot) o.hers = [{ x: L.spot.x, z: L.spot.z, y: L.spot.y, r: 0.42 }]; const g = L.goal; o.look = g.look && !L.toHer ? [g.look[0], g.look[1], g.look[2]] : null; Object.assign(o, lens(L.closing ? null : g)); }      // (closing: the walk ends here, and his own lens comes back while she is still kept in the picture)
       const r = L.rig.step(dt, s, L.her, o); L.hisIn = !o.stand || (r.arrived && !(r.off > 0.2)); L.calm = r.off < 0.12; return r;      // (calm: his view has come to rest where it is to be)
     },
-    left(why) { if (L) { told(false, 'stopped'); L.inStep = false; L.free = clock; if (L.c.body && L.stage === 'go') { L.c.body.halt(); L.halted = true; } note(); void why; } },
+    // (they are several: his own step ends it, and they are with him where he stands.  With her alone she waits for him, and one key goes on)
+    left(why) { if (L && L.group) { const c = L.c; stop('his own way'); say(withYou(c), 4); return; } if (L) { told(false, 'stopped'); L.inStep = false; L.free = clock; if (L.c.body && L.stage === 'go') { L.c.body.halt(); L.halted = true; } note(); void why; } },
   };
   /** In step again: from where he stands, on after her. */
   function fallIn() {
     if (!L) return false; L.paused = false; L.inStep = true; if (still()) return true; if (nav.focused) nav.release();
     if (L.rig && nav.mode === 'pilgrim') { L.rig.begin(K.him(), L.her); nav.carry(carrier); } if (L.stage === 'go' && L.halted) onHer(); note(); return true;
   }
+  /** One of several, and those who walk at her sides set out later than she: a few steps on she stops, looks round and lets them come up to her (walk-along.js says when). */
+  function gather(on) {
+    if (!L || !L.group || !L.c.body) return false; if (!on) { if (!L.gather) return false; L.gather = false; if (L.stage === 'go' && L.halted && L.inStep && !L.paused) onHer(); return true; }
+    if (L.stage !== 'go' || L.halted || L.first || L.paused || !L.inStep || still()) return false; L.c.body.halt(); L.halted = L.gather = true; L.gatherT = 0; return true;
+  }
   function onHer(now = false) {
-    L.halted = false; L.late = 0; const h = K.him(), p = L.c.body.at();
+    L.halted = L.gather = false; L.late = 0; const h = K.him(), p = L.c.body.at();
     // (he has walked right up to her, and her way leads by him within an arm's length: first he lets her by)
     if (!now && L.spot && L.inStep && flat(p, h) < 2.4) { const w = K.walkOf(ctx.realm).plan([p.x, p.z, p.y], [L.spot.x, L.spot.z, L.spot.y], 6000), way = w && [[p.x, p.z], ...w]; if (way && offLine(way, h) < 1.25) { L.first = way; L.firstT = 0; return; } }
     if (L.spot) L.c.body.go(L.spot, K.him(), { yaw: figYaw(L.spot, L.look), view: true }); L.t = 0; }
@@ -277,22 +289,23 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   }
   function leading(dt, realm) {                                                      // the companion's own task, each frame of the walk
     const c = L.c, b = c.body, p = b.at(), h = K.him(); if (dt <= 0) return;
-    track(dt, p, h, b); L.t += dt;
+    track(dt, p, h, b); L.t += dt; if (L.group && (L.countT = (L.countT || 0) - dt) < 0) { L.countT = 1; L.rules.behind = crowd(c) ? BEHIND : COMFORT.behind; L.rules.round = !!crowd(c); }      // (others walk at her sides: he is a step further back, and sees them all)
     // she stands and waits for him to let her by: he makes room for her (lead-rules.js)
     L.room = L.stage === 'go' && !L.halted ? L.first || b.waitsFor?.() || null : null;
     if (L.stage === 'come') { L.rig = rigFor(realm); L.scene = realm.scene; L.stage = 'pick'; c.state = 'here'; c.been = c.met = true; if (L.inStep && !still()) { L.rig.begin(h, L.her); nav.carry(carrier); } }
     if (L.inStep && !still() && !nav.carried && !L.paused && nav.mode === 'pilgrim' && !nav.focused) { L.rig.begin(h, L.her); nav.carry(carrier); }
     if (L.paused) return;
     if (L.stage === 'pick') { if (nav.mode !== 'pilgrim') return; const went = L.goal && L.goal.key; if (!choose(realm, L.skip || null)) { L.skip = null; if (L.wants.length && !L.chosen) { told(false, 'no_way'); L.wants = []; L.failed = []; return; }      // (no way to the spot her words named: on as before)
- if (L.failed && L.failed.length && !L.reset) { L.reset = true; L.failed = []; return; } const n = c.name; void went; stop('nowhere further'); say(`${n} stays with you`, 5); return; } L.skip = null; L.reset = false; note(); }
+ if (L.failed && L.failed.length && !L.reset) { L.reset = true; L.failed = []; return; } const n = c.name, all = withYou(c); void went; stop('nowhere further'); say(c.band ? all : `${n} stays with you`, 5); return; } L.skip = null; L.reset = false; note(); }
     if (L.goal && L.goal.what === 'travel') { const go = L.goal.go; L.wants.shift(); if (!L.wants.length) { told(true); L.ends = L.chosen; } mark(L.goal.key); cross(realm); nav.carry(null); ctx.go(go); return; }      // (his view is let go first, as at a door: held by the walk, the way there was taken for his own step, and it ended the walk)
     const d = flat(p, h);
     if (L.stage === 'go') {
       if (still()) { if (L.t > 0.05) { L.stage = 'blink'; blink(realm); } return; }
       // he lags: she stops, turns to him, waits; and goes on when he is near again
       if (!L.inStep) { if (!L.halted) { b.halt(); L.halted = true; } if (d > TIMES.own) { const n = c.name; stop('he went his own way'); say(`${n} is with you`, 4); } return; }
-      if (d > TIMES.lagStop && !L.halted) { L.late = (L.late || 0) + dt; if (L.late > 0.5) { b.halt(); L.halted = true; L.lagT = 0; } } else if (!L.halted) L.late = 0;
-      if (L.halted) { L.lagT = (L.lagT || 0) + dt; if (d < TIMES.lagGo || L.lagT > 20) onHer(); return; }
+      const more = L.rules.behind - COMFORT.behind; if (d > TIMES.lagStop + more && !L.halted) { L.late = (L.late || 0) + dt; if (L.late > 0.5) { b.halt(); L.halted = true; L.lagT = 0; } } else if (!L.halted) L.late = 0;
+      if (L.gather) { L.gatherT += dt; if (d > TIMES.lagStop + more) { L.gather = false; L.lagT = 0; } else if (L.gatherT > 9) gather(false); return; }                    // (she waits for those who walk at her sides, not for him)
+      if (L.halted) { L.lagT = (L.lagT || 0) + dt; if (d < TIMES.lagGo + more || L.lagT > 20) onHer(); return; }
       // he stands in the narrow way she must take: first he lets her by, then she sets out
       if (L.first) { L.firstT += dt; if (offLine(L.first, h) > COMFORT.pass - 0.35 || L.firstT > 6) { L.first = null; onHer(true); } return; }
       // whatever it is: when neither has moved for three seconds she plans again, and the second time she goes somewhere else.  Nobody stands in anybody's face
@@ -321,8 +334,8 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
       if (L.toHer && !L.calm && (L.turnT += dt) < 6) L.t = Math.min(L.t, 2);      // (not over before he has turned)
       if (!L.shown && L.t > 1.1) { L.shown = true; b.show(L.look); }
       if (!L.turned && L.t > 5 && L.t > L.linger * 0.5) { L.turned = true; b.halt(); }                // from the view to him
-      const busy = !!(ctx.chat && ctx.chat.speaking); if (busy) L.t = Math.min(L.t, L.linger - 2.5);   // (never in the middle of a sentence)
-      if (L.chosen && !L.wants.length) { L.closing = L.t > 4 && lens(L.goal).fov > LENS[0] + 1; if (L.t > (L.closing ? 6.5 : 4)) { const n = c.name; stop('there'); say(`${n} is with you`, 4); } return; }
+      const busy = !L.group && !!(ctx.chat && ctx.chat.speaking); if (busy) L.t = Math.min(L.t, L.linger - 2.5);   // (never in the middle of a sentence; several talk on while they walk)
+      if (L.chosen && !L.wants.length) { L.closing = L.t > 4 && lens(L.goal).fov > LENS[0] + 1; if (L.t > (L.closing ? 6.5 : 4)) { stop('there'); say(withYou(c), 4); } return; }
       if (still()) return;
       if (L.t > L.linger && L.inStep) { L.turned = false; L.stage = 'pick'; L.note = ''; }
     }
@@ -339,7 +352,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   // ---------------------------------------------------------------- what he may say to it
   const walkOn = () => { if (!L) return false; if (L.stage === 'at' && L.inStep && !L.paused) { L.turned = false; L.stage = 'pick'; L.note = ''; note(); return true; } const was = L.paused || !L.inStep; fallIn(); if (was && L.stage === 'at') { L.turned = false; L.stage = 'pick'; L.note = ''; note(); } say(sayNow(), 3); return true; };
   /** Both stop at once.  The second time the walk is over and she simply is with him. */
-  const stayHere = () => { if (!L) return false; if (L.paused) { stop('he stays'); return true; } told(false, 'stopped'); L.paused = true; if (L.c.body && L.stage !== 'come') { L.c.body.halt(); L.halted = L.stage === 'go'; } note(); return true; };
+  const stayHere = () => { if (!L) return false; if (L.group) { const c = L.c; stop('he stays'); say(withYou(c), 4); return true; } if (L.paused) { stop('he stays'); return true; } told(false, 'stopped'); L.paused = true; if (L.c.body && L.stage !== 'come') { L.c.body.halt(); L.halted = L.stage === 'go'; } note(); return true; };
   const elsewhere = () => { if (!L) return false; told(false, 'stopped'); L.wants = []; L.chosen = false; L.ends = false; L.skip = L.goal && L.goal.key; if (L.stage === 'come' || L.stage === 'meet') return true; L.stage = 'pick'; L.turned = false; L.note = ''; if (L.c.body) L.goal = null; fallIn(); return true; };
 
   // ---------------------------------------------------------------- each frame
@@ -356,7 +369,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
         // here, and beside him: off they go
         if (L && L.stage === 'come' && c.body && !c.loading && (!c.task || c.taskOf !== L) && nav.mode === 'pilgrim' && c.state === 'coming' && !L.met && L.inStep && !L.paused && !still() && meet(realm)) { /* on their way to each other */ }
         // (only once she stands beside him: begun while she still came, her way led through him, and each waited for the other)
-        else if (L && L.stage === 'come' && c.body && !c.loading && (!c.task || c.taskOf !== L) && nav.mode === 'pilgrim' && (c.state === 'here' || c.state === 'waits' || L.close)) { L.close = false; if (L.ends) { const n = c.name; stop('there'); say(`${n} is with you`, 4); } else { c.taskOf = L; c.task = (time, d) => { if (L && L.c === c && ctx.realm === realm) leading(d, realm); }; } }
+        else if (L && L.stage === 'come' && c.body && !c.loading && (!c.task || c.taskOf !== L) && nav.mode === 'pilgrim' && (c.state === 'here' || c.state === 'waits' || L.close)) { L.close = false; if (L.ends) { stop('there'); say(withYou(c), 4); } else { c.taskOf = L; c.task = (time, d) => { if (L && L.c === c && ctx.realm === realm) leading(d, realm); }; } }
       }
     }
     if (!realm) { boundWas = null; return; }
@@ -390,7 +403,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   let due = 0;
   /** With the talk open on the right she stands where the picture is free: in the middle of its left part, or, when he has stepped up to a thing, between the talk and that thing's card. */
   function betweenLeaves(card = !!nav.focused, fov = engine.camera.fov) {
-    const w = window.innerWidth, el = ctx.chat && ctx.chat.isOpen && w > 700 && document.querySelector('.ch.shown:not(.mini)'); if (!el) return undefined; const r = el.getBoundingClientRect(); if (r.left < w * 0.3 || r.width < 60) return undefined;
+    const w = window.innerWidth, el = reads() && w > 700 && document.querySelector('.ch.shown:not(.mini)'); if (!el) return undefined; const r = el.getBoundingClientRect(); if (r.left < w * 0.3 || r.width < 60) return undefined;
     const from = card ? Math.min(360, r.left - 120) : 70, x = (from + (r.left - from) * (card ? 0.36 : 0.5)) / w, cam = engine.camera, half = Math.tan((fov * Math.PI) / 360) * cam.aspect, deg = (x) => (Math.atan((0.5 - x) * 2 * half) * 180) / Math.PI, a = Math.round(deg(x));
     const give = Math.max(3, Math.min(12, deg(from / w) - 5 - a, a - deg(r.left / w) - 5));      // (five degrees: half her width)
     return { ...RULES, near: 2.7, farthest: 3.4, at: a, give, sides: [...new Set([a, a + 4, a - 4, a + 9, a - 9, ...RULES.sides])].filter(d => d >= 5) };
@@ -407,6 +420,8 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   /** She is not ready yet (her files, her place at home): the same as soon as she is, unless he has walked on by then. */
   function later(c, b) { c.hold = 0; c.task = () => { if (nav.bound || flat(K.him(), b) < 2.5) comeAlong(c, b); else { c.task = null; c.state = 'coming'; c.gone = 0; c.tries = 0; c.goal = K.goalFor(c, ctx.realm) || c.body.at(); c.for = K.him(); } }; }
   return {
+    get leg() { return L && L.group && ctx.realm ? { c: L.c, stage: L.stage, goal: L.goal, spot: L.spot, his: L.his, look: L.look, halted: (!!L.halted && !L.gather) || L.paused || !L.inStep || !!L.first, gathers: !!L.gather, scene: L.scene } : null; },
+    gather,
     along, follow, again, lead, walkOn, stayHere, elsewhere, end: () => stop('ended'), update, seen,
     get state() { if (!L) return null; const g = L.his && L.spot && L.goal && L.goal.look, v = g ? yawTo(L.his.x, L.his.z, g[0], g[2]) - yawTo(L.his.x, L.his.z, L.spot.x, L.spot.z) : 0; return { side: !g ? null : Math.sin(v) < 0 ? 'left' : 'right', persona: L.c.persona, name: L.c.name, stage: L.stage, title: title() || (L.stage === 'at' && L.goal && L.goal.where) || '', note: L.stage === 'at' ? L.note || '' : '', inStep: L.inStep, paused: L.paused, targeted: L.chosen, say: sayNow(), door: !!(L.goal && L.goal.what === 'door'), near: nearStop() }; },
     /** For the tests. */

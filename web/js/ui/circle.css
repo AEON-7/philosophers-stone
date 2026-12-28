@@ -1,0 +1,70 @@
+/* A talk of several (ui/circle.js): the panel is the talk's own (chat.css); here only what it has more: a row of names, a row of buttons, the list of who can come */
+.ci .ch-name { text-transform: none; }
+.ci-row { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 10px 18px 6px 22px; }
+#hud .ch .ci-who { --lit: color-mix(in srgb, var(--ci) 48%, var(--parchment)); appearance: none; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; min-height: 44px; padding: 5px 14px 6px 10px; border: 1px solid var(--hair); border-radius: 12px; background: rgba(255, 255, 255, .02); cursor: pointer; text-align: left; color: var(--parchment); transition: border-color .25s, background .25s; }
+#hud .ch .ci-who:hover, #hud .ch .ci-who:focus-visible { border-color: var(--gold-dim); }
+#hud .ch .ci-who[aria-pressed="true"] { border-color: var(--ci); background: color-mix(in srgb, var(--ci) 13%, transparent); }
+.ci-lamp { grid-row: 1 / 3; width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--lit); background: none; transition: background .25s, box-shadow .25s; }
+.ci-who[data-lamp="speaks"] .ci-lamp { background: var(--lit); box-shadow: 0 0 10px var(--lit); }
+.ci-who[data-lamp="thinks"] .ci-lamp { background: color-mix(in srgb, var(--lit) 60%, transparent); animation: ch-breathe 1.4s ease-in-out infinite; }
+.ci-who[data-lamp="ready"] .ci-lamp, .ci-who[data-lamp="waits"] .ci-lamp { background: color-mix(in srgb, var(--lit) 60%, transparent); }
+.ci-who[data-lamp="away"] { opacity: .55; } .ci-who[data-lamp="away"] .ci-lamp { border-style: dashed; }
+.ci-n { font-size: 17.5px; line-height: 1.1; } .ci-s { font-size: 14px; line-height: 1.1; font-style: italic; color: var(--mist); }
+.ci-who[data-lamp="speaks"] .ci-s { color: var(--lit); }
+
+.ci-by { font-family: var(--display); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--ch-accent) 50%, var(--parchment)); margin-bottom: 4px; }
+.ch-msg.user .ci-by { color: var(--mist); opacity: .8; }
+.ci .ch-msg.ci-line { padding: 11px 0 11px 14px; } .ci-foot { margin-top: 3px; font-size: 14.5px; font-style: italic; color: var(--mist); opacity: .8; } .ci-foot[hidden] { display: none; }
+.ci-line.ci-written { background: linear-gradient(90deg, color-mix(in srgb, var(--ch-accent) 9%, transparent), transparent); }
+.ci-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 0 12px 14px; } .ci-page-t { flex: 1 1 100%; font-style: italic; font-size: 15.5px; color: var(--mist); }
+
+.ci-sig { --lvl: 0; display: flex; align-items: center; gap: 14px; padding: 8px 22px 4px; } .ci-sig[hidden] { display: none; }
+.ci-sig canvas { width: 74px; height: 74px; opacity: calc(.62 + .38 * var(--lvl)); transform: scale(calc(1 + .07 * var(--lvl))); filter: drop-shadow(0 0 calc(3px + 14px * var(--lvl)) var(--face)); } .ci-sig-n { font-style: italic; font-size: 17px; color: var(--mist); }
+
+.ci-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; padding: 9px 18px 7px 22px; border-top: 1px solid rgba(231, 201, 122, .1); } .ci-hand[hidden], .ci-hand [hidden], .ci-work[hidden], .ci-slot[hidden] { display: none; }
+.ci-says { flex: 1 1 100%; margin: 0; font-style: italic; font-size: 16px; line-height: 1.3; color: var(--mist); }
+#hud .ch .ci-b { appearance: none; min-height: 34px; padding: 4px 13px; border: 1px solid var(--hair); border-radius: 17px; background: none; cursor: pointer; font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--parchment); white-space: nowrap; }
+#hud .ch .ci-b:hover:not(:disabled), #hud .ch .ci-b:focus-visible { color: var(--gold); border-color: var(--gold-dim); } #hud .ch .ci-b.gold { color: var(--gold); border-color: var(--gold-dim); background: rgba(231, 201, 122, .08); } #hud .ch .ci-b:disabled { opacity: .45; cursor: default; }
+.ci-hand + .ch-form { border-top: 0; }
+/* one of them would like to take him somewhere */
+.ci-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 8px; padding: 9px 18px 7px 22px; border-top: 1px solid rgba(231, 201, 122, .1); } #hud .ch .ci-ask[hidden] { display: none; }
+.ci-ask-t { flex: 1 1 100%; margin: 0; font-style: italic; font-size: 17px; line-height: 1.3; color: var(--parchment); }
+.ci-work { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 18px 0 22px; } #hud .ch .ci-task { flex: 1 1 100%; min-height: 38px; padding: 6px 10px; font-size: 17px; border-radius: 8px; border: 1px solid var(--hair); background: rgba(0, 0, 0, .3); color: var(--parchment); outline: none; } #hud .ch .ci-task:focus { border-color: var(--gold-dim); }
+
+.ci-slot { margin: 6px 14px 0 18px; } .ci-card { border: 1px solid var(--hair); border-radius: 12px; background: rgba(6, 7, 17, .55); padding: 6px 4px 6px 12px; }
+.ci-list { list-style: none; margin: 0; padding: 0 8px 0 0; max-height: min(44vh, 420px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(231, 201, 122, .25) transparent; }
+.ci-o { display: flex; align-items: center; gap: 10px; padding: 7px 0; } .ci-o + .ci-o { border-top: 1px solid rgba(231, 201, 122, .08); } .ci-o.dim { opacity: .5; }
+.ci-o-t { flex: 1; min-width: 0; } .ci-o-n { display: block; font-size: 17.5px; line-height: 1.15; color: var(--parchment); } .ci-o-d { display: block; font-size: 14.5px; line-height: 1.2; font-style: italic; color: var(--mist); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ci-t { padding: 12px 0 4px; font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); } .ci-none { padding: 8px 0; font-style: italic; font-size: 16px; color: var(--mist); }
+#hud .ch .ci-x { appearance: none; min-width: 32px; min-height: 32px; border: 0; background: none; cursor: pointer; font-size: 20px; color: var(--mist); opacity: .7; } #hud .ch .ci-x.sure { font-size: 14px; color: #e8a98a; opacity: 1; }
+
+@media (max-width: 640px) {
+  .ci-ask { padding: 7px 14px 5px 18px; } .ci-row { padding: 8px 14px 4px 18px; } .ci .ch-head { padding-bottom: 7px; } .ci.peek .ci-hand { display: none; } .ci-hand { padding: 7px 14px 5px 18px; }
+  #hud .ch .ci-who { padding: 3px 12px 4px 9px; } #hud .ch .ci-b { min-height: 38px; }
+}
+/* the microphone alone, and above it the row of names */
+#hud > .ch.ci.mini > .ci-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 0; pointer-events: auto; }
+#hud > .ch.ci.mini > .ci-ask:not([hidden]) { display: flex; justify-content: flex-end; padding: 10px 14px; border: 1px solid var(--hair); border-radius: 14px; background: rgba(9, 10, 23, .82); pointer-events: auto; }
+#hud > .ch.ci.mini .ci-who { background: rgba(9, 10, 23, .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); } #hud > .ch.ci.mini .ci-who[aria-pressed="true"] { background: color-mix(in srgb, var(--ci) 26%, rgba(9, 10, 23, .82)); }
+@media (prefers-reduced-motion: reduce) { .ci-lamp { animation: none !important; } }
+
+/* who walks with him, while the page of the talk is put away */
+#hud > .ci-with { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--ui-gap) + var(--safe-b, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px 16px; width: max-content; max-width: min(640px, calc(100vw - 220px)); padding: 7px 9px 7px 18px; border-radius: 24px; }
+#hud > .ci-with[hidden] { display: none; } .ci-with-t { margin: 0; font-size: 17.5px; line-height: 1.2; color: var(--parchment); } .ci-with-b { display: flex; gap: 6px; } .ci-with .btn { min-height: 34px; padding: 4px 14px; font-size: 13px; white-space: nowrap; }
+body.walking .ci-with, body.veiled .ci-with, body.panel-open .ci-with, body.oracle .ci-with { opacity: 0 !important; pointer-events: none; }
+/* he calls several at once */
+#hud > .ci-hall { position: fixed; z-index: 8; inset: 0; margin: auto; width: min(520px, calc(100vw - 32px)); height: fit-content; max-height: min(700px, calc(100vh - 32px)); box-sizing: border-box; transform: translateY(8px); display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 12px; opacity: 0; transition: opacity .22s, transform .22s; }
+#hud > .ci-hall.on { opacity: 1; transform: none; }
+#hud .ci-hall .ch-x { appearance: none; background: none; border: 0; cursor: pointer; font-size: 28px; line-height: 1; min-width: 44px; min-height: 44px; margin: -8px -10px -8px 0; color: var(--mist); opacity: .7; } #hud .ci-hall .ch-x:hover, #hud .ci-hall .ch-x:focus-visible { opacity: 1; color: var(--gold); outline: none; }
+ .ci-hall-h { display: flex; align-items: center; justify-content: space-between; } .ci-hall-t { margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: .1em; color: var(--gold); }
+.ci-hall .ci-none { padding: 0; } .ci-hall .ci-list { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; } .ci-hall li { min-width: 0; }
+#hud .ci-pick { appearance: none; width: 100%; min-height: 52px; padding: 6px 12px 6px 34px; position: relative; text-align: left; border: 1px solid var(--hair); border-radius: 10px; background: none; color: var(--parchment); font: inherit; cursor: pointer; }
+#hud .ci-pick::before { content: ''; position: absolute; left: 12px; top: 50%; width: 10px; height: 10px; margin-top: -6px; border: 1px solid var(--gold-dim); transform: rotate(45deg); } #hud .ci-pick[aria-checked="true"] { border-color: var(--gold); background: rgba(231, 201, 122, .1); } #hud .ci-pick[aria-checked="true"]::before { background: var(--gold); }
+#hud .ci-pick:hover:not(:disabled), #hud .ci-pick:focus-visible { border-color: var(--gold); } #hud .ci-pick:disabled { opacity: .45; cursor: default; }
+.ci-hall-f { display: flex; flex-wrap: wrap; gap: 8px; } #hud .ci-hall .ci-task { flex: 1 1 240px; min-height: 42px; padding: 6px 12px; font: inherit; font-size: 17px; border-radius: 8px; border: 1px solid var(--hair); background: rgba(0, 0, 0, .3); color: var(--parchment); } .ci-hall-f .btn { min-height: 42px; }
+@media (max-width: 700px) {
+  #hud > .ci-with { flex-wrap: wrap; justify-content: center; padding: 8px 10px 9px 14px; border-radius: 16px; max-width: calc(100vw - 92px); } .ci-with-t { font-size: 16px; } .ci-with .btn { padding: 4px 11px; min-height: 40px; letter-spacing: .06em; }
+  .ci-hall .ci-list { grid-template-columns: 1fr; } .ch.shown ~ .ci-with { display: none; }
+}
+/* where he walks with his thumb the lower corners are his: then it lies above, under the compass, beside the round buttons */
+@media (max-width: 700px), (max-width: 1100px) and (pointer: coarse) { #hud > .ci-with { top: calc(72px + var(--safe-t, 0px)); bottom: auto; left: 74px; right: 12px; margin: 0 auto; transform: none; } }

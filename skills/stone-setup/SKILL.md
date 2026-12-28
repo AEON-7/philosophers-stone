@@ -1,6 +1,6 @@
 ---
 name: stone-setup
-description: Sets up a Philosopher's Stone world completely, from getting the files to the first evening - the questions to ask, the model, the settings, personas, memory, stones, dreams, voices, pictures, the person's own harness - and proves that it works. Use it when somebody wants to install, set up, configure, repair, update or move their Philosopher's Stone.
+description: Sets up a Philosopher's Stone world completely, from getting the files to the first evening - the questions to ask, the model, the settings, personas, memory, the memory graph behind the library, stones, dreams, voices, pictures, the person's own harness - and proves that it works. Use it when somebody wants to install, set up, configure, repair, update or move their Philosopher's Stone.
 license: Apache-2.0
 ---
 
@@ -14,7 +14,7 @@ world that only chats is not set up yet.
 
 ## 1. Look, before you change anything
 
-- Not there yet? Ask where it should live, then `git clone https://github.com/AEON-7/philosophers-stone`.
+- Not there yet? Ask where it should live, then `git clone --depth 1 https://github.com/AEON-7/philosophers-stone`.
 - Python 3.11 or newer (`python3 --version`), or Docker with compose. One of the two is enough; there are no packages to install.
 - `python3 run.py check` makes `settings.toml` if there is none, and says what is missing. With Docker: `docker compose run --rm world check`; the
   person's files then lie in `world/`.
@@ -31,6 +31,7 @@ all" is a good answer:
 
 - **The model.** What already runs on their computer comes first. You may look on this computer only with `python3 run.py find --in here`; ask before
   you look through the network. A small model talks well but forgets to hold thoughts out; say so.
+- **The memory graph** behind the library. A new, empty one, or one they have, for example an Obsidian vault? Theirs is only read. Do not look for it yourself; no answer means a new one.
 - **Voices and pictures** are optional and can come later. Say what they cost in memory of the card (`docs/VOICE.md`) or in money (`docs/ART.md`).
 - **The port.** 24780, unless something else answers there; then another one in `[server] port`, and the same in every line for a guest.
 - **You.** Which harness are you? Offer to come in as a guest, and say what that means: you see their stones, and you read talks only if they allow it.
@@ -45,6 +46,7 @@ Wait for the answers. Do not invent a persona, a name or a key.
 | their harness as the mind | the skill `stone-harness` | `docs/HARNESS.md` |
 | who lives there | the skill `stone-persona` | `docs/PERSONAS.md` |
 | memory | `[dream] memory = true`, `[ai] memory_chars` as in the table; what they want known from the start in `data/memory/<id>.md` | `docs/STONES.md` |
+| their memory graph, the books of the library | `[library] folder`: `""` for a new one, or the path of the one they have; the skill `stone-library` | `docs/LIBRARY.md` |
 | stones | `[stones] hold_out = true` | `docs/STONES.md` |
 | dreams | `[dream] at_night = true` and `hour`, or your own harness dreams for them | `docs/STONES.md` |
 | voices, pictures | `[voice]`, `[art]` | `docs/VOICE.md`, `docs/ART.md` |

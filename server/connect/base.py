@@ -32,7 +32,8 @@ class Connector:
         """One turn.  `messages`: [{role: system | user | assistant, content}], the last one is the new one.
         `session` is the name of the talk; a task begins with 'task-', a dream with 'dream-'.  Yields, as they come:
               ('text', 'some words')      ('tool', {'name': ..., 'state': 'started' | 'completed' | 'failed'})
-        and ends when the answer is whole.  Raises Refused.  Stops soon after stopped() says True."""
+        and ends when the answer is whole.  Raises Refused.  Stops soon after stopped() says True.
+        In a talk of several `stopped` also has `stopped.on(fn)`: fn is called at the moment of the stop, from another thread, and may hang up; a connector may ignore it."""
         raise NotImplementedError
 
     def history(self, persona: dict, session: str) -> list[dict] | None:

@@ -191,3 +191,18 @@ copy web/js/figure/lead-rules.js
 copy web/js/figure/lightform.js
 copy web/js/world/places/tesla/make/*.js
 copy web/js/world/places/mystics-veil.js
+
+# ---- talks of several, walks with them, and the books of the Grand Library (since v0.30.0)
+copy web/js/ui/circle.js
+copy web/js/ui/circle.css
+copy web/js/ui/circle-voices.js
+copy web/js/ui/circle-words.js
+copy web/js/ui/reader.js
+copy web/js/ui/reader.css
+copy web/js/ui/entry-text.js
+copy web/js/figure/circle.js
+copy web/js/figure/circle-rules.js
+copy web/js/figure/walk-along.js
+copy web/js/figure/walk-rules.js
+copy web/js/alive/lead-words.js
+copy web/js/alive/meet.js

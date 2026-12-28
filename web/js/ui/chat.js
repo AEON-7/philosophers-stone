@@ -393,7 +393,7 @@ export function createChat(ctx) {
     let known = false, tries = 0;
     const met = (m) => {
       if (known || gen !== loadGen) return; known = true;
-      const on = m.caller === 'owner' ? m.switches : null; if (on && on.circle) several(p);
+      const on = m.switches || null; if (on && on.circle) several(p);
       bookBtn.hidden = ours(p) || !(on && on.journal); clothes.meet(on && on.alive && !ours(p) ? p : null, who); alive.meet(p, who, m); homeDone();
     };
     const ask = () => {
@@ -1205,7 +1205,7 @@ export function createChat(ctx) {
     },
     get isOpen() { return open || !!ctx.circle?.isOpen; },
     /** A talk of several (circle.js): may this visitor hold one, and the page on which he calls them. */
-    several: () => ctx.once('meta', () => api.x.meta()).then(m => !!(m && m.caller === 'owner' && m.switches && m.switches.circle), () => false), gather: () => circle().then(C => C.gather()),
+    several: () => ctx.once('meta', () => api.x.meta()).then(m => !!(m && m.switches && m.switches.circle), () => false), gather: () => circle().then(C => C.gather()),
     /** A drawing that somebody in a talk of several has made (circle.js): for whoever draws it, like one of a reply here. */
     lay(p, lines) { tell('turn', { persona: p }); tell('block', { persona: p, open: 'board', after: 0 }); for (const line of lines) tell('block', { persona: p, line, block: 'board', after: 0 }); tell('block', { persona: p, close: 'board', after: 0 }); },
     /** Whom he speaks with, or null. */

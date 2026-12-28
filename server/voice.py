@@ -25,6 +25,7 @@ from pathlib import Path
 from .connect import Refused
 from .connect.openai_compatible import OPEN
 from .search import LISTEN, SPEAK
+from . import heard
 from .settings import toml
 
 ABOUT_MB = {'speak': 3584, 'listen': 2048, 'design': 6144}          # what each part takes, before the voice stack has measured it (voice/stack.py says the same)
@@ -379,4 +380,4 @@ class Voice:
         except (OSError, ValueError, AttributeError):
             raise Refused('bad answer', 'What was heard could not be read.') from None
         text = re.sub(r'^\s*(?:language\s+[\w-]+\s*)?<asr_text>', '', text if isinstance(text, str) else '', flags=re.I)          # some servers pass on the model's own marks
-        return {'text': ' '.join(text.split())[:4000], 'secs': round(s, 2)}
+        return {'text': heard.names(' '.join(text.split())[:4000], self.personas.all().values()), 'secs': round(s, 2)}

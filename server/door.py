@@ -35,9 +35,9 @@ STR, NUM = {'type': 'string'}, {'type': 'integer', 'minimum': 1}
 WHO = {'type': 'string', 'description': 'The id of a persona, from look_around. Leave it out when there is only one, or when you came as one.'}
 
 
-def tool(name, title, about, props, required=(), reads=False, talks=False):
+def tool(name, title, about, props, required=(), reads=False, needs=''):
     return {'name': name, 'title': title, 'description': about, 'inputSchema': {'type': 'object', 'properties': props, 'required': list(required), 'additionalProperties': False},
-            'annotations': {'readOnlyHint': reads, 'destructiveHint': False, 'idempotentHint': reads, 'openWorldHint': False}, 'talks': talks}
+            'annotations': {'readOnlyHint': reads, 'destructiveHint': False, 'idempotentHint': reads, 'openWorldHint': False}, 'needs': needs}
 
 
 TOOLS = [
@@ -49,10 +49,12 @@ TOOLS = [
           'stones': {'type': 'array', 'items': NUM, 'description': 'Numbers of the stones it speaks of'}, 'why': {**STR, 'description': 'In one sentence: where it comes from, or why it matters'}, 'persona': WHO}, ['thought']),
     tool('next_task', 'Take the next task', 'Gives you the oldest task that waits at the door, and marks it as yours. Answer it with finish_task.', {'persona': WHO}),
     tool('finish_task', 'Give a task back', 'Hands in the finished work. The person reads it in their world.', {'id': STR, 'answer': {**STR, 'description': 'The finished work, or what stood in the way'}, 'failed': {'type': 'boolean', 'default': False}}, ['id', 'answer']),
-    tool('read_talks', 'Read the talks', 'What the person and a persona said to each other since their last dream, with the memory page and the stones. ' + DREAMING, {'persona': WHO}, reads=True, talks=True),
+    tool('read_talks', 'Read the talks', 'What the person and a persona said to each other since their last dream, with the memory page and the stones. ' + DREAMING, {'persona': WHO}, reads=True, needs='talks'),
     tool('tell_dream', 'Tell a dream', 'Writes down a dream you had with a persona and, if you give one, the memory page anew. Do it after read_talks and hold_out.',
          {'persona': WHO, 'dream': {**STR, 'description': 'Three to six plain sentences'}, 'memory': {**STR, 'description': 'The whole memory page, written anew'},
-          'picture': {**STR, 'description': 'What the dream looks like, in English, in two to four concrete sentences without names: it is painted and hung in their temple, if pictures can be made here'}}, ['dream'], talks=True),
+          'picture': {**STR, 'description': 'What the dream looks like, in English, in two to four concrete sentences without names: it is painted and hung in their temple, if pictures can be made here'}}, ['dream'], needs='talks'),
+    tool('find_books', 'Find books', 'The books of this person’s library that hold all of these words: their own notes, and what was kept in this world (talks and memory pages only where they let you read their talks). Each with the number that read_book wants.', {'words': {**STR, 'description': 'One to eight words'}}, ['words'], reads=True, needs='books'),
+    tool('read_book', 'Read a book', 'One book of the library: its text, where its links lead, and which books speak of it.', {'id': {**STR, 'description': 'The number, from find_books or from another book'}}, ['id'], reads=True, needs='books'),
 ]
 
 
@@ -85,8 +87,8 @@ class Door:
             put(self.file, dict(sorted({**d, name: round(time.time())}.items(), key=lambda x: -x[1])[:12]))
 
     def tools(self) -> list[dict]:
-        talks = bool(self.house and self.house.settings.get('door', 'talks'))
-        return [{k: v for k, v in t.items() if k != 'talks'} for t in TOOLS if talks or not t['talks']]
+        may = self.house.settings.all()['door'] if self.house else {}
+        return [{k: v for k, v in t.items() if k != 'needs'} for t in TOOLS if not t['needs'] or may.get(t['needs'])]
 
     # ---- what they can do
     def who(self, a: dict, mine: str) -> dict:
@@ -153,6 +155,14 @@ class Door:
                 raise ValueError('there is no task of that id at the door')
             h.store.change_task(t['id'], state='failed' if a.get('failed') else 'done', answer=a['answer'].strip()[:200_000], ended=round(time.time(), 3), worker=by)
             return 'It lies in their world now.'
+        if name == 'find_books':
+            rows = h.library.find(a['words'], not h.settings.get('door', 'talks'))
+            return '\n'.join(f'{i}  {title}  [{h.library.shelf(who)}; {kind}]' + (f' … {piece} …' if piece else '') for i, title, who, kind, piece in rows[:30]) or 'No book holds all of these words.'
+        if name == 'read_book':
+            b = h.library.opened(a['id'].strip(), not h.settings.get('door', 'talks'))
+            more = lambda title, rows: [title + '\n' + '\n'.join(f'- {x[0]}  {x[1]}' for x in rows)] if rows else []
+            return '\n\n'.join([f'{b["title"]}\n{h.library.shelf(b["who"])}, {b["kind"]}, {time.strftime("%Y-%m-%d", time.localtime(b["at"]))}', b['text'][:60_000] + ('\n(it goes on)' if b['cut'] or len(b['text']) > 60_000 else ''),
+                                *more('ITS LINKS LEAD TO', list({x[0]: x for x in b['leads'].values()}.values())), *more('THESE SPEAK OF IT', b['back'][:30])])
         p = self.who(a, mine)
         if name == 'read_talks':
             talks, n, _ = h.dreams.said(p['id'], max(4000, h.settings.get('ai', 'memory_chars')))

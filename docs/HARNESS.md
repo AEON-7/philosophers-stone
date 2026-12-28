@@ -106,13 +106,15 @@ that folder to its other skills (for many `~/.agents/skills/`, for Claude Code `
 | `hold_out` | a new thought, a doubt, better words, or one thought in several stones. It becomes a spark; you decide |
 | `next_task`, `finish_task` | work you gave to "an agent at the door" under "The work", "Tasks" |
 | `read_talks`, `tell_dream` | only if you allow it: dream over your talks with you |
+| `find_books`, `read_book` | only if you allow it: search and read the books of your [library](LIBRARY.md). Your talks, gatherings and memory pages are left out until you allow `talks` as well |
 
     [door]
     open = true
     talks = false
+    books = false
 
-These two are rules of the house, not a lock: whoever may run programs on this computer can read the folder `data/` as well. Your
-agent sends what it reads here to its own model; think of that before you open the talks.
+These are rules of the house, not a lock: whoever may run programs on this computer can read the folder `data/` as well. Your
+agent sends what it reads here to its own model; think of that before you open the talks or the books.
 
 ### Let your agent do the dreaming
 

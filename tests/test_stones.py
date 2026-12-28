@@ -376,7 +376,7 @@ class Papers(unittest.TestCase):
 
     def test_the_skills(self):
         there = {d.parent.name: d.read_text('utf-8') for d in (ROOT / 'skills').glob('*/SKILL.md')}
-        self.assertEqual(set(there), set(re.findall(r'stone-(?:setup|harness|persona|guest|realm)', prompt())))
+        self.assertEqual(set(there), set(re.findall(r'stone-(?:setup|harness|persona|library|guest|realm)', prompt())))
         known = tomllib.loads((ROOT / 'settings.example.toml').read_text('utf-8'))
         commands = re.search(r"nargs='\?', choices=\(([^)]*)\), default='run'", (ROOT / 'run.py').read_text('utf-8')).group(1)
         for name, text in there.items():

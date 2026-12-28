@@ -112,9 +112,13 @@ export function createSummon(ctx) {
   /** The living figure: her own (resident.js) or, where she lives, the one who is there already. Same few verbs as the form of light. */
   function figureBody(c, live, realm, own, again = false) {
     const fig = () => live.figure, walk = walkOf(realm); let n = 0, wasPlanner = null, fade = 1, wish = 1;
-    const planner = minding(createWalkPlanner(walk), () => others(c, realm).map(o => ({ x: o.x, z: o.z, r: 0.42 })), him);
-    if ((!own || again) && live.planner) { wasPlanner = { ...live.planner }; planner.heed?.(() => fig()?.state.y); Object.assign(live.planner, planner); }
+    const planner = minding(createWalkPlanner(walk), () => others(c, realm).map(o => ({ x: o.x, z: o.z, r: c.led && c.band ? 0.62 : 0.42 })), him);      // (whoever leads a group begins among them, and takes his first steps in a bow)
+    if ((!own || again) && live.planner) { wasPlanner = { ...live.planner }; delete wasPlanner.edgeCount; planner.heed?.(() => fig()?.state.y); Object.assign(live.planner, planner); }
     // (between two halves of a place the figure is freed before the next frame here: whoever asks then is told where she last stood)
+    // (one of a group that walks behind somebody keeps to a lane of its own: figure/walk-along.js says which.  From where she is, into it)
+    let lane = null; const ways = live.planner || planner, plan0 = ways.plan;
+    const inLane = (from) => { const l = lane.way; let i = -1, bd = 1.2; for (let k = 1; k < l.length; k++) { const a = l[k - 1], b = l[k], ex = b[0] - a[0], ez = b[1] - a[1], m = ex * ex + ez * ez || 1e-9, q = clamp(((from[0] - a[0]) * ex + (from[1] - a[1]) * ez) / m, 0, 1), d = Math.hypot(a[0] + ex * q - from[0], a[1] + ez * q - from[1]); if (d < bd - 0.02) { bd = d; i = k; } } if (i < 0) return null; if (i < l.length - 1 && Math.hypot(l[i][0] - from[0], l[i][1] - from[1]) < 0.7) i++; return walk.clear([from[0], from[1], st().y], l[i]) === undefined ? null : [[from[0], from[1]], ...l.slice(i)]; };
+    ways.plan = (from, to, q) => (lane && Math.hypot(to[0] - lane.to.x, to[1] - lane.to.z) < 0.02 && inLane(from)) || plan0.call(ways, from, to, q);
     let last = { ...fig().state }; const st = () => { const f = fig(); return f ? (last = f.state) : { x: last.x, z: last.z, y: last.y, yaw: last.yaw, mode: 'idle' }; }, places = () => fig().places, keep = (id) => { const l = places(); for (let i = l.length - 1; i >= 0; i--) if (l[i].id === 'beside' && l[i] !== id) l.splice(i, 1); };
     const home = own ? null : places().find(p => p.home);
     // (an older hall gives her spots no height: from the floor below, the way up to her dais was looked for under it, and there was none)
@@ -130,11 +134,14 @@ export function createSummon(ctx) {
       moving: () => !!st().goal || !!st().pendingGo || !/^(idle|wait|shuffle)$/.test(st().mode),
       /** o.yaw: which way she stands there; o.view: she turns that way first, whoever is near (a thing to look at together). */
       /** now: at once, though it lies behind her (she stops and turns); without it she finishes the stretch she is on. */
+      /** o.lane: [[x, z], ...] the way she is to take there. */
       go(p, look, o = {}) {
-        live.coming = true; live.heed = false; const e = { view: !!o.view, id: 'beside', title: 'beside you', why: 'you asked her to come', pos: [p.x, p.z, p.y], yaw: o.yaw ?? Math.atan2(look.x - p.x, look.z - p.z), home: false, near: o.view ? 0 : 0.85 };      // (called, she may pass him close where there is no other short way; leading, she waits and he makes room)
+        lane = o.lane && o.lane.length > 1 ? { to: { x: p.x, z: p.z }, way: o.lane } : null;
+        live.coming = true; live.heed = false; const e = { view: !!o.view, id: 'beside', title: 'beside you', why: 'you asked her to come', pos: [p.x, p.z, p.y], yaw: o.yaw ?? Math.atan2(look.x - p.x, look.z - p.z), home: false, near: o.along ? 0.72 : o.view ? 0 : 0.85, ...(o.along ? { along: true } : {}) };      // (called, she may pass him close where there is no other short way; leading, she waits and he makes room)
         keep(null); places().push(e); n++;
         if (engine.tier.name === 'still') { B.set(p, e.yaw); return true; }
-        if (o.now) return fig().redirect('beside');
+        // (one of a group is still turning, to him or to the last stop: a way reckoned from here would begin a quarter turn off.  He ends the turn, and goes)
+        if (o.now || (c.band && (c.led || c.march) && /^(turn|blendturn)$/.test(st().mode) && !st().goal)) return fig().redirect('beside');
         return fig().retarget('beside') || (/^(walk|start|flight|step|turn|lead)$/.test(st().mode) && !!st().goal ? false : fig().goTo('beside'));
       },
       set(p, yaw) {                                                        // set down: only where he does not see it, or before she is seen at all
@@ -164,7 +171,7 @@ export function createSummon(ctx) {
       goHome() { live.coming = true; const l = places(); if (!l.includes(home)) l.push(home); return engine.tier.name === 'still' ? fig().goTo(home.id) : fig().redirect(home.id); },
       dispose() {
         live.coming = live.heed = false;
-        if (own) { own.dispose(); return; }
+        ways.plan = plan0; if (own) { own.dispose(); return; }
         if (live.figure) { keep(null); fig().stay(false); if (wasPlanner && live.planner) { Object.assign(live.planner, wasPlanner); live.planner.heed?.(() => fig()?.state.y); } }
       },
     };
@@ -266,7 +273,7 @@ export function createSummon(ctx) {
   /** The still of a persona's own face, as the talk panel shows it: { url, face } or null. */
   async function portraitOf(p) {
     try { const v = await ctx.once('voice:' + p, () => ctx.api.voicePersona(p)), k = v && v.kit; if (k && typeof k.base === 'string' && /^\/facekits\//.test(k.base) && k.frames && typeof k.frames.sil === 'string') return { url: k.base + k.frames.sil, face: k.face }; } catch (e) { /* below */ }
-    return /^[a-z0-9][a-z0-9_-]{0,39}$/.test(p) ? { url: `/facekits/${p}/sil.webp`, face: null } : null;           // (a guest is not told of the voices; the faces are for everybody. None there: the monogram)
+    return null;                                              // the monogram
   }
 
   // ---------------------------------------------------------------- coming

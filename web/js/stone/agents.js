@@ -34,13 +34,13 @@ export function door(state) {
   const which = h('select', { class: 'field plain' }, Object.keys(WAYS).map(k => h('option', { value: k, text: k }))), how = h('div', { class: 'st-start' });
   const show = () => { const [text, note] = WAYS[which.value](url()); how.replaceChildren(code(text), h('p', { class: 'st-mist', text: note ? note[0].toUpperCase() + note.slice(1) + '.' : 'Type it once, then begin a new session there.' })); };
   which.addEventListener('change', show); show();
-  const open = h('input', { type: 'checkbox', checked: state.open }), talks = h('input', { type: 'checkbox', checked: state.talks }), seen = Object.entries(state.seen);
+  const open = h('input', { type: 'checkbox', checked: state.open }), talks = h('input', { type: 'checkbox', checked: state.talks }), books = h('input', { type: 'checkbox', checked: state.books }), seen = Object.entries(state.seen);
   const el = h('div', { class: 'st-form' }, helper(),
     h('p', { class: 'st-lede', text: 'An agent of yours can come into this world from wherever it lives. It sees your stones, holds a thought out to you when your work together brings one up, and does the tasks you leave at the door. You alone decide what is kept.' }),
     h('p', { class: 'st-mist' }, 'The whole way in pictures: ', h('a', { href: 'https://github.com/AEON-7/philosophers-stone/blob/main/docs/HARNESS-GUIDE.md', target: '_blank', rel: 'noopener noreferrer', text: 'Your harness, step by step' })),
     label('Where does your agent live?', which), how,
     h('div', {}, h('p', { class: 'st-mist', text: 'Then say to it:' }), code('Look around in my Philosopher’s Stone, and hold a thought out to me when one deserves it.')),
-    h('div', {}, h('label', { class: 'st-check' }, open, 'The door is open for agents on this computer'), h('label', { class: 'st-check' }, talks, 'They may read my talks too, so that they can dream over them with me')),
+    h('div', {}, h('label', { class: 'st-check' }, open, 'The door is open for agents on this computer'), h('label', { class: 'st-check' }, talks, 'They may read my talks too, so that they can dream over them with me'), h('label', { class: 'st-check' }, books, 'They may search and read the books of my library; talks and memories only with the line above')),
     h('p', { class: 'st-mist', text: seen.length ? 'Here so far: ' + seen.slice(0, 5).map(([n, at]) => `${n}, ${ago(at)}`).join(' · ') + '.' : 'Nobody has come yet.' }));
-  return { el, save: () => ask('/x/door', { open: open.checked, talks: talks.checked }) };
+  return { el, save: () => ask('/x/door', { open: open.checked, talks: talks.checked, books: books.checked }) };
 }

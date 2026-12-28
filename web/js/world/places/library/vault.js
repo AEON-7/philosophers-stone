@@ -1,4 +1,4 @@
-// THE VAULT ON THE SHELVES (docs/LIBRARY.md): every entry of the owner's second brain is a book here.  Only for whoever has the switch `library`; nobody else loads this file.
+// THE VAULT ON THE SHELVES (docs/LIBRARY.md): every note in the vault of this world is a book here, and so is what was kept in it.  Loaded only where the server says so (the switch `library`).
 //   const V = createVault(ctx, engine, { uniforms })      uniforms: those books.js reads the printed spines from (titleUniforms there)
 //   V.touch      the four boxes one can click: they lie before the shelves nearest to one's eyes        V.stops      what the table, the desk and the shelves say now
 //   V.update(t, dt, camera)   V.show('book/<id>')   V.open(id)   V.leave()   V.dispose()
@@ -12,13 +12,13 @@ const CW = 64, CH = 320, NEAR = 11, FONT = '"Cormorant Garamond", "EB Garamond",
 
 export function createVault(ctx, engine, { uniforms, count = 4 }) {
   const api = ctx.api.x.library, ui = ctx.hud.ui, P = cases(), empty = { books: [], byId: new Map(), at: new Map(), cases: [], who: [], version: '' }; Object.assign(uniforms, { cols: COLS, rows: ROWS }); let lib = empty, gone = false, loading = null;
-  const nameOf = w => w === '*' ? 'The vault itself' : w[0] === '*' ? w.slice(1).replace(/[-_]+/g, ' ').replace(/^\p{L}/u, c => c.toUpperCase()) : ui.personaName(w);
+  const nameOf = w => w === '*' ? 'Your notes' : w[0] === '*' ? w.slice(1).replace(/[-_]+/g, ' ').replace(/^\p{L}/u, c => c.toUpperCase()) : ui.personaName(w);
 
   /* ------------------------------------------------------------------ what stands where */
   function take(d) {
     const byId = new Map(), at = new Map(), books = d.books.map(b => ({ id: b[0], title: b[1], who: d.who[b[2]], kind: d.kinds[b[3]], case: b[4], n: b[5], at: b[6], set: b[7] < 0 ? '' : d.sets[b[7]], vol: b[8], part: b[9] }));
     for (const b of books) { byId.set(b.id, b); let c = at.get(b.case); if (!c) at.set(b.case, c = []); c[b.n] = b; }
-    const was = lib; lib = { books, byId, at, cases: d.cases.map(([w, sort]) => ({ who: d.who[w], sort })), who: d.who, version: d.version };
+    const was = lib; lib = { books, byId, at, cases: d.cases.map(([w, sort]) => ({ who: d.who[w], sort })), who: d.who, version: d.version, vault: d.vault };
     for (const s of slots) if (s.c >= 0) s.stale = true; chosen = -1; reader?.fresh();
     if (was !== empty) { const add = books.filter(b => !was.byId.has(b.id)); if (add.length) ctx.hud.toast(add.length === 1 ? `A new book stands in the library: “${add[0].title}”, on the shelves of ${nameOf(add[0].who)}.` : `${add.length} new books stand in the library.`); }
     return lib;
@@ -94,7 +94,7 @@ export function createVault(ctx, engine, { uniforms, count = 4 }) {
   }
   async function open(id) { if (!lib.version) await load().catch(() => 0); if (!gone) read().open(id); }
   const catalogue = async () => { if (!lib.version) await load().catch(() => 0); if (!gone) read().catalogue(); }, lastRead = () => ui.ls.get('empyrean-library-last', '');
-  const ready = load().catch(() => ctx.hud.toast('The vault cannot be read just now; the books stay closed.'));
+  const ready = load().then(() => { if (!gone && !lib.books.length) ctx.hud.toast('No book stands here yet. The first one writes itself when you talk with somebody.'); }).catch(() => ctx.hud.toast('The vault cannot be read just now; the books stay closed.'));
 
   /** Two neighbours on the ground floor, the fullest there are: this is what `shelves` shows. */
   function pair() {
@@ -105,9 +105,9 @@ export function createVault(ctx, engine, { uniforms, count = 4 }) {
   return {
     ready: Promise.race([ready, new Promise(r => setTimeout(r, 2500))]), touch: slots.map(s => s.box), get lib() { return lib; }, get slots() { return slots; }, get reader() { return reader; }, open, catalogue, load,
     get stops() { return {
-      table: { open: catalogue, now: () => ({ note: `The catalogue: ${total()} books, by persona and by kind, with a search through every page.` }), note: 'The catalogue of the library.' },
+      table: { open: catalogue, now: () => ({ note: lib.books.length ? `The catalogue: ${total()} ${lib.books.length === 1 ? 'book' : 'books'}, by shelf and by kind, with a search through every page.` : 'The catalogue is still empty. Open it: it says how the first book comes to be.' }), note: 'The catalogue of the library.' },
       'open-book': { open: () => (lastRead() ? open(lastRead()) : catalogue()), note: 'The book you read last lies open here.' },
-      shelves: { title: 'The shelves of the vault', ...pair(), note: 'Every book with a title on its spine is one entry of the second brain: click it and it opens. Those without a title are not written yet.' },
+      shelves: { title: 'The shelves of your vault', ...pair(), note: lib.books.length ? 'Every book with a title on its spine is one of your notes, or something that was kept in this world: click it and it opens. Those without a title are not written yet.' : 'These shelves wait for your books. Those without a title are not written yet: a talk, a stone or a note of yours will stand here.' },
       'reading-place': { note: 'Sit down; the lamp is lit. The book you open stays with you.' },
     }; },
     show(id) { const m = /^book\/([0-9a-f]{12})$/.exec(id); if (m) { open(m[1]); return true; } if (id === 'catalogue') { catalogue(); return true; } return false; },

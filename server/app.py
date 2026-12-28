@@ -19,10 +19,12 @@ from . import begin, search
 from .connect import Refused, load
 from .art import Art
 from .breath import Breath
+from .circle import Circles, No
 from .door import Door, from_url, session_name
 from .dream import Dreams
 from .figures import Figures
 from .helpers import helpers
+from .library import Library
 from .pack import Personas
 from .prompt import prompt
 from .realms import Realms
@@ -65,6 +67,8 @@ class House:
         self.voice = Voice(self.settings, self.personas)
         self.figures, self.breath = Figures(self.personas), Breath(self.settings)
         self.talks.breath = self.breath
+        self.library = Library(self.settings, self.personas, self.store, self.dreams)
+        self.circles = self.library.graph.circles = Circles(self)
         self._checked, self._check, self._lock = 0.0, None, threading.Lock()
 
     def check(self, fresh=False) -> dict:
@@ -89,13 +93,17 @@ class House:
 
 
     def nights(self) -> None:
-        """Runs beside the server and looks twice a minute whether it is time to dream; never while somebody talks."""
+        """Runs beside the server.  Twice a minute it looks whether it is time to dream, never while somebody talks, and writes what was kept into the memory graph."""
         while True:
             time.sleep(30)
             try:
                 self.dreams.tick(time.time(), bool(self.talks.now) or time.time() - self.spoke < 600)
             except Exception as e:
                 print(f'night: {type(e).__name__}: {e}', flush=True)
+            try:
+                self.library.write()
+            except Exception as e:
+                print(f'library: {type(e).__name__}: {e}', flush=True)
 
 
 class Fault(Exception):
@@ -229,6 +237,8 @@ class Handler(BaseHTTPRequestHandler):
             self.json({'error': str(e)}, 404)
         except (ValueError, TypeError) as e:
             self.json({'error': str(e) if isinstance(e, ValueError) else 'this could not be read'}, 400)
+        except No as e:
+            self.json({'error': e.words, 'why': e.why}, e.code)
         except Busy as e:
             self.json({'error': str(e), 'retry_after': 5}, 429, Retry_After='5')
         except Refused as e:
@@ -280,13 +290,14 @@ class Handler(BaseHTTPRequestHandler):
             '/api/realm/areas': lambda: {'areas': []}, '/api/sparks': lambda: {'sparks': w.quarry(q.get('persona', ''))}, '/api/events': lambda: {'events': []},
             '/api/search': lambda: w.search(q.get('q', '')[:200], q.get('persona', ''), q.get('status', '')),
             '/api/chat/status': lambda: {'enabled': True, 'available': {p: True for p in h.personas.all()}, 'max_len': MAX_WORDS},
-            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'breath': True},
+            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'breath': True, 'library': True, 'circle': True},
                                 'alive': {'line': list(h.personas.all())}, 'caller': 'here'},
             '/x/realms': h.realms.state, '/api/realm/network': lambda: helpers(h), '/x/breath': h.breath.said,
             '/x/overlay': h.art.overlay, '/x/find': lambda: dict(search.NOW), '/x/art': lambda: {**h.art.state(q.get('fresh') == '1'), 'pieces': h.art.all(q.get('persona', ''), q.get('session', ''))[:200]}, '/x/presence': h.dreams.presence, '/x/pulse': w.pulse, '/x/characters': lambda: {'characters': []}, '/x/productions': lambda: {'productions': []},
             '/x/forge': lambda: {'allowed': True, 'configured': bool(h.settings.get('ai', 'base_url')), 'reason': None if h.settings.get('ai', 'base_url') else 'not configured', 'personas': []},
             '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
             '/x/voice': lambda: h.voice.state(q.get('fresh') == '1'), '/x/sparks': lambda: {'sparks': h.sparks.shown(q.get('all') != '1', q.get('persona', ''))}, '/x/dreams': h.dreams.state, '/x/door': self.doorstep,
+            '/x/circle': h.circles.all, '/x/library': h.library.shown, '/x/library/pulse': h.library.pulse, '/x/library/vault': h.library.vault,
             '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
         }
         if path in fixed:
@@ -318,6 +329,12 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r'/x/voice/([a-z0-9][a-z0-9_-]{0,39})/sample', path)
         if m and (f := h.voice.of(m.group(1)).get('sample')):
             return self.send(200, f.read_bytes(), 'audio/wav')
+        m = re.fullmatch(r'/x/circle/(ci-\d{10}-[0-9a-f]{8})', path)
+        if m:
+            return self.json(h.circles.get(m.group(1)))
+        m = re.fullmatch(r'/x/library/(book|pic)/([0-9a-f]{12})', path)
+        if m:
+            return self.json(h.library.opened(m.group(2))) if m.group(1) == 'book' else self.send(200, *h.library.picture(m.group(2)))
         m = re.fullmatch(r'/x/art/(\d{10}-[0-9a-f]{6})(/file)?', path)
         if m:
             return self.piece(*h.art.file(m.group(1))) if m.group(2) else self.json(h.art.one(m.group(1)))
@@ -334,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def doorstep(self) -> dict:
         s, h = self.house.settings.all(), self.house
-        return {'open': s['door']['open'], 'talks': s['door']['talks'], 'hold_out': s['stones']['hold_out'], 'seen': h.door.seen(), 'waiting': len(h.door.waiting()), 'path': '/mcp', 'folder': '' if h.settings.inside else str(ROOT), 'inside': h.settings.inside}
+        return {'open': s['door']['open'], 'talks': s['door']['talks'], 'books': s['door']['books'], 'hold_out': s['stones']['hold_out'], 'seen': h.door.seen(), 'waiting': len(h.door.waiting()), 'path': '/mcp', 'folder': '' if h.settings.inside else str(ROOT), 'inside': h.settings.inside}
 
     def agent(self):
         h = self.house
@@ -393,6 +410,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({**r, **({'stone': {**h.tell(r['stone']), 'strongest': bool(best and best['id'] == r['stone']['id'])}} if r.get('stone') else {})})
         if path == '/x/breath':
             return self.json(h.breath.act(b))
+        if path == '/x/circle/new':
+            return self.json(h.circles.new(b))
+        m = re.fullmatch(r'/x/circle/(ci-\d{10}-[0-9a-f]{8})/(invite|leave|close|stop|heard|say|go)', path)
+        if m:
+            return self.circle(m.group(1), m.group(2), b)
+        if path == '/x/library/find':
+            return self.json({'books': h.library.find(str(b.get('q') or ''))})
+        if path == '/x/library/vault':
+            return self.json(h.library.set(b))
         if path == '/x/realms/look':
             return self.json(h.realms.look(str(b.get('link') or '')[:400]))
         if path == '/x/realms/take':
@@ -417,7 +443,7 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             return self.json({'page': h.dreams.write_page(m.group(1), str(b.get('text') or ''))})
         if path == '/x/door':
-            for part, keys in (('door', ('open', 'talks')), ('stones', ('hold_out',))):
+            for part, keys in (('door', ('open', 'talks', 'books')), ('stones', ('hold_out',))):
                 new = {k: b[k] for k in keys if isinstance(b.get(k), bool)}
                 if new:
                     h.settings.set(part, **new)
@@ -489,6 +515,19 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self.events()
         h.talks.aside(p, name, text, self.emit)
+
+    def circle(self, cid: str, act: str, b: dict):
+        """A talk of several (server/circle.py): `say` and `go` are streams, everything else answers with the record."""
+        got = getattr(self.house.circles, act)(cid, b)
+        if act not in ('say', 'go'):
+            return self.json(got)
+        self.close_connection = True
+        self.events()
+        got(self.emit, self.beat)
+
+    def beat(self):
+        self.wfile.write(b': still here\n\n')
+        self.wfile.flush()
 
     def stream(self, pid: str, sid: str, text):
         text = self.words(text)

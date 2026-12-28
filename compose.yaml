@@ -14,6 +14,7 @@ services:
       - "127.0.0.1:${STONE_PORT:-24780}:${STONE_PORT:-24780}"
     volumes:
       - ./world:/world
+    # - ~/Notes:/notes:ro                  # your own notes as books of the Grand Library, only to be read: docs/LIBRARY.md
     extra_hosts:                           # so that an AI on this computer can be reached from inside
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

@@ -73,7 +73,7 @@ class Settings:
                  'max_tokens': int, 'thinking': str, 'memory_chars': int, 'timeout': (int, float), 'host': str, 'port': int, 'data': str, 'link': str, 'label': str,
                  'session': str, 'hold_out': bool, 'at_night': bool, 'hour': int, 'memory': bool, 'open': bool, 'talks': bool,
                  'speak': bool, 'listen': bool, 'speak_url': str, 'listen_url': str, 'design_url': str, 'speak_model': str, 'listen_model': str, 'language': str,
-                 'make': bool, 'dreams': str, 'url': str, 'film_url': str, 'film_model': str, 'size': str, 'style': str}
+                 'folder': str, 'kept': bool, 'books': bool, 'make': bool, 'dreams': str, 'url': str, 'film_url': str, 'film_model': str, 'size': str, 'style': str}
         out += [f'[minds] {k}: an address that begins with http:// or https://' for k, v in s['minds'].items() if not (isinstance(v, str) and re.match(r'^https?://[^\s/]+', v))]
         for part, values in s.items():
             for k, v in values.items() if part != 'minds' else ():

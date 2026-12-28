@@ -29,12 +29,14 @@ export function createTogetherUi(ctx) {
   const who = (p) => { const r = ui.personas.find(x => x.persona === p); return { name: (r && (r.display_name || r.title)) || null, color: (r && r.palette && r.palette.primary) || null }; };
   const failed = { ok: false, why: 'code', say: 'That does not work just now' };
 
+  /** Who can go ahead of him: she who answers the bell, and in a talk of several whoever is there in person (ui/circle.js). */
+  const mayLead = (p) => ctx.comes(p) || !!(ctx.circle && ctx.circle.leads && ctx.circle.leads(p));
   // ---------------------------------------------------------------- whom he means, when he names nobody
   const living = () => { const r = ctx.realm, l = r && r.living; return l && l.state === 'in' && l.figure && r.avatar ? { persona: r.avatar.persona, at: l.figure.state } : null; };
   const mate = () => { const l = ctx.summon ? ctx.summon.list().filter(c => c.state !== 'leaving') : []; return l.find(c => c.led) || l.find(c => c.follow) || l.find(c => ctx.comes(c.persona)) || l[0] || null; };
   function nearHim() {                                                                 // somebody with a body, close by: { persona, x, y, z }
     const s = nav.state, d = (a) => Math.hypot(a.x - s.x, a.z - s.z) + (Math.abs((a.y || 0) - s.foot) > 1.6 ? 99 : 0); let best = null, bd = NEAR;
-    for (const c of ctx.summon ? ctx.summon.list() : []) if (c.at && ctx.comes(c.persona) && c.state !== 'leaving' && c.state !== 'asked' && d(c.at) < bd) { bd = d(c.at); best = { persona: c.persona, ...c.at }; }
+    for (const c of ctx.summon ? ctx.summon.list() : []) if (c.at && mayLead(c.persona) && c.state !== 'leaving' && c.state !== 'asked' && d(c.at) < bd) { bd = d(c.at); best = { persona: c.persona, ...c.at }; }
     const l = living(); if (l && ctx.comes(l.persona) && d(l.at) < bd) best = { persona: l.persona, x: l.at.x, y: l.at.y, z: l.at.z };
     return best;
   }
@@ -53,7 +55,7 @@ export function createTogetherUi(ctx) {
   const ofCompany = p => !!(p && ctx.circle && ctx.summon && ctx.summon._of && ctx.summon._of(p)?.band);      // (one of a talk of several goes with him anyway, until he sends them home: ui/circle.js)
   function paint() {
     const w = C && C.state;
-    for (const q of pairs) { const p = q.persona(), co = ofCompany(p); if (q.f.hidden !== co) q.f.hidden = co; const none = (!!p && !ctx.comes(p)) || (q.el.classList.contains('tg-near') && !(parseFloat(q.el.style.opacity) > 0)); if (q.el.hidden !== none) q.el.hidden = none; const on = following(p), led = !!(w && w.persona === p); q.f.setAttribute('aria-checked', String(on)); q.l.setAttribute('aria-pressed', String(led)); const t = led ? 'End the walk' : 'Lead the way'; if (q.l.children[0].textContent !== t) q.l.children[0].textContent = t; }
+    for (const q of pairs) { const p = q.persona(), co = ofCompany(p); if (q.f.hidden !== co) q.f.hidden = co; const none = (!!p && !mayLead(p)) || (q.el.classList.contains('tg-near') && !(parseFloat(q.el.style.opacity) > 0)); if (q.el.hidden !== none) q.el.hidden = none; const on = following(p), led = !!(w && w.persona === p); q.f.setAttribute('aria-checked', String(on)); q.l.setAttribute('aria-pressed', String(led)); const t = led ? 'End the walk' : 'Lead the way'; if (q.l.children[0].textContent !== t) q.l.children[0].textContent = t; }
   }
 
   // ---------------------------------------------------------------- the strip of a walk
@@ -116,7 +118,7 @@ export function createTogetherUi(ctx) {
     return at[hand];
   }
   function placeTag(dt) {
-    tagT -= dt; if (tagT <= 0) { tagT = 0.25; const s = nav.state, n = !ctx.shot && s.mode === 'pilgrim' && ui.canChat() && !(ctx.chat && ctx.chat.isOpen) && !(C && C.state) && !document.body.classList.contains('veiled') ? nearHim() : null; if ((n && n.persona) !== tagOf) { tagOf = n ? n.persona : null; mark(); if (n) paint(); } walled = !!n && behindWall(n); if (!tag.hidden && tag.offsetWidth) { tw = tag.offsetWidth; th = tag.offsetHeight; } }
+    tagT -= dt; if (tagT <= 0) { tagT = 0.25; const s = nav.state, n = !ctx.shot && s.mode === 'pilgrim' && ui.canChat() && !(ctx.chat && ctx.chat.isOpen) && !(ctx.circle && ctx.circle.isOpen) && !(C && C.state) && !document.body.classList.contains('veiled') ? nearHim() : null; if ((n && n.persona) !== tagOf) { tagOf = n ? n.persona : null; mark(); if (n) paint(); } walled = !!n && behindWall(n); if (!tag.hidden && tag.offsetWidth) { tw = tag.offsetWidth; th = tag.offsetHeight; } }
     const n = tagOf && nearHim(); let show = false;
     if (n && n.persona === tagOf) {
       const cam = engine.camera, w = window.innerWidth, H = window.innerHeight; v.set(n.x, n.y + 1.98, n.z); const d = v.distanceTo(cam.position); v.project(cam);
@@ -133,8 +135,8 @@ export function createTogetherUi(ctx) {
     if (ev.repeat || typing()) return; const k = ev.key.toLowerCase(), w = C && C.state;
     if (k !== 'f' && k !== 'l') return; if (!ui.canChat()) return;
     if (w && (w.paused || !w.inStep)) { ev.preventDefault(); api.walkOn(); return; }          // one key: in step again
-    const p = meant(); if (!w && ofCompany(p) && (k === 'f' || !ctx.comes(p))) { ev.preventDefault(); ctx.bell.say(k === 'f' ? 'They go with you until you send them home' : 'Nobody here can lead the way yet', 5); return; }
-    if (!p || !ctx.comes(p)) { ctx.bell.say('Nobody is with you. G asks somebody to come', 5); return; }
+    const p = (k === 'l' && ctx.circle && ctx.circle.leader && ctx.circle.leader()) || meant(); if (!w && ofCompany(p) && (k === 'f' || !mayLead(p))) { ev.preventDefault(); ctx.bell.say(k === 'f' ? 'They go with you until you send them home' : 'Nobody here can lead the way yet', 5); return; }
+    if (!p || !mayLead(p)) { ctx.bell.say('Nobody is with you. G asks somebody to come', 5); return; }
     ev.preventDefault(); if (k === 'f') { if (!w) api.follow(p, !following(p)); } else if (!w) api.lead({ persona: p });
   }, true);
 
@@ -169,7 +171,7 @@ export function createTogetherUi(ctx) {
       gone = true; leaving = hash; ctx.go(hash); setTimeout(() => { if (leaving === hash) leaving = null; }, 1500);
     },
     async follow(p, on = true, quiet = false) { p = p || meant(); if (!p || !ctx.comes(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; if (!on && !C && wanted === p) { keep(null); changed(); return { ok: true, say: '' }; } try { const c = await need(); if (on && wanted && wanted !== p) c.follow(wanted, false); const r = c.follow(p, on, who(p)); if (!on && wanted === p) keep(null); if (r.say && !quiet) ctx.bell.say(r.say, on ? 7 : 4, '', on ? 5 : 0); changed(); return r; } catch (e) { return failed; } },
-    async lead(o = {}) { const p = o.persona || meant(); if (!p || !ctx.comes(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; try { const c = await need(), r = c.lead({ ...o, persona: p, who: who(p) }); if (!r.ok && !o.quiet) ctx.bell.say(r.say, 5); changed(); return r; } catch (e) { return failed; } },
+    async lead(o = {}) { const p = o.persona || meant(); if (!p || !mayLead(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; try { const c = await need(), r = c.lead({ ...o, persona: p, who: who(p) }); if (!r.ok && !o.quiet) ctx.bell.say(r.say, 5); changed(); return r; } catch (e) { return failed; } },
     walkOn: () => !!(C && C.walkOn()), stayHere: () => !!(C && C.stayHere()), elsewhere: () => !!(C && C.elsewhere()), end: () => { const n = C && C.state && C.state.name, r = !!(C && C.end()); if (r) ctx.bell.say(`${n} is with you`, 3); return r; },
     /** Esc.  The first press stops her and his view at once; pressed again there, the walk is over. */
     brake() { if (!C || !C.state) return false; if (C.state.paused) { C.end(); return true; } return C.stayHere(); },

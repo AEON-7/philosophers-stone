@@ -5,6 +5,7 @@ The key is read from [ai] key_file for each call and goes to the address in sett
 prices: there a person chooses."""
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import socket
@@ -25,6 +26,32 @@ class Stay(urllib.request.HTTPRedirectHandler):
 
 
 OPEN = urllib.request.build_opener(Stay)
+
+
+def cuttable(on):
+    """The same, but each connection tells `on` how it is hung up: so a stop reaches a model that has not said a word yet."""
+    def line(kind):
+        def make(host, **k):
+            c, plain = kind(host, **k), kind.connect
+
+            def connect():
+                plain(c)
+                sock = c.sock
+                on(lambda: sock.shutdown(socket.SHUT_RDWR))
+            c.connect = connect
+            return c
+        return make
+
+    class Http(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(line(http.client.HTTPConnection), req)
+
+    class Https(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(line(http.client.HTTPSConnection), req, context=self._context)
+    return urllib.request.build_opener(Stay, Http, Https)
+
+
 FIT: dict = {}             # { (address, model): what it did not want to hear }, learned from its own refusals and forgotten with the program
 LOADED: dict = {}          # { address: (when, names) }
 
@@ -70,7 +97,7 @@ class OpenAICompatible(Connector):
         f = f'secrets/{pid}.key'
         return own, f if self.settings.path(f).is_file() else key if urlsplit(own)[:2] == urlsplit(base)[:2] else ''
 
-    def _ask(self, path: str, body=None, timeout=8.0, pid='', more=None):
+    def _ask(self, path: str, body=None, timeout=8.0, pid='', more=None, on=None):
         base, f = self._mind(pid)
         if not re.match(r'^https?://[^\s/]+', base):
             raise Refused('not configured', 'No address of a model is set yet.')
@@ -85,7 +112,7 @@ class OpenAICompatible(Connector):
         if body is not None:
             data, head['Content-Type'] = json.dumps(body).encode('utf-8'), 'application/json'
         try:
-            return OPEN.open(urllib.request.Request(self.settings.reach(base) + path, data=data, headers=head), timeout=timeout)
+            return (cuttable(on) if on else OPEN).open(urllib.request.Request(self.settings.reach(base) + path, data=data, headers=head), timeout=timeout)
         except urllib.error.HTTPError as e:
             with e:
                 said = self._words(e.read(4000))
@@ -187,13 +214,13 @@ class OpenAICompatible(Connector):
         want = (persona or {}).get('model') or ('' if pid and self._mind(pid)[0] != self._mind()[0] else self.settings.get('ai', 'model'))
         return '' if want.strip().lower() == 'auto' else want
 
-    def _speak(self, body: dict, pid: str, more: dict):
+    def _speak(self, body: dict, pid: str, more: dict, on=None):
         """Not every model takes every wish: some want `max_completion_tokens`, some no `temperature`.  What one refuses is left out, and remembered."""
         fit = FIT.setdefault((self._mind(pid)[0], body['model']), set())
         for _ in range(4):
             b = {('max_completion_tokens' if k == 'max_tokens' and k in fit else k): v for k, v in body.items() if k == 'max_tokens' or k not in fit}
             try:
-                return self._ask('/chat/completions', b, timeout=float(self.settings.get('ai', 'timeout')), pid=pid, more=more)
+                return self._ask('/chat/completions', b, timeout=float(self.settings.get('ai', 'timeout')), pid=pid, more=more, on=on)
             except Refused as e:
                 no = next((k for k, said in (('max_tokens', 'max_tokens'), ('temperature', 'temperature'), ('reasoning_effort', 'reasoning')) if k in body and k not in fit and said in e.words and (k != 'max_tokens' or 'max_completion_tokens' in e.words)), '') if e.code in (400, 422) and not re.search(r'too (?:large|long)|context', e.words) else ''
                 if not no:
@@ -219,7 +246,7 @@ class OpenAICompatible(Connector):
         elif session_as:
             more[HARNESS.get(session_as, session_as)] = session
         thoughts, got, end, told = Thoughts(), 0, '', 0.0
-        with self._speak(body, pid, more) as r:
+        with self._speak(body, pid, more, getattr(stopped, 'on', None)) as r:
             try:
                 if 'event-stream' not in (r.headers.get('Content-Type') or ''):         # it does not stream: the whole answer at once
                     c = json.loads(r.read(8_000_000))['choices'][0]

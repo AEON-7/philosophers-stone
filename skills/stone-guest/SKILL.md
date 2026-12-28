@@ -1,6 +1,6 @@
 ---
 name: stone-guest
-description: How to use a person's Philosopher's Stone from day to day through its MCP server "stone" (look_around, find_stones, hold_out, next_task, finish_task, read_talks, tell_dream) - build on what they have already understood, hold out a thought when one deserves it, question their stones honestly, do the tasks left at the door, dream over the day. Use it when these tools are there, when the person speaks of their stones, sparks or dreams, or when a talk brings up an insight worth keeping.
+description: How to use a person's Philosopher's Stone from day to day through its MCP server "stone" (look_around, find_stones, hold_out, next_task, finish_task, read_talks, tell_dream, find_books, read_book) - build on what they have already understood, hold out a thought when one deserves it, question their stones honestly, do the tasks left at the door, dream over the day. Use it when these tools are there, when the person speaks of their stones, sparks or dreams, or when a talk brings up an insight worth keeping.
 license: Apache-2.0
 ---
 
@@ -37,6 +37,11 @@ strongest honest reason, not a quibble. `better` says a stone more truly, `melt`
 `next_task` gives you the oldest one left at the door. Do it, then `finish_task` with the finished work, in a form that can be read there. If you cannot,
 `failed: true` and what stood in the way. Do not leave one taken.
 
+## Their books
+
+Only when `find_books` is there, which means the person allowed it. Talks, gatherings and memory pages are among them only where you may read the talks. Look there before you ask them something they may have written down: `find_books` with one to three words, then
+`read_book` with the number. Say which book it is from. Their notes are theirs: quote little, and hold out only the thought, never the note.
+
 ## Dreaming
 
 Only when `read_talks` is there, which means the person allowed it. For each persona: `read_talks`; if nothing is new, stop. Look for what belongs together
@@ -48,4 +53,4 @@ looked like, without names.
 
 - say that something was kept: say that it waits for them in their world
 - hold out the same thought twice, or one they have let go
-- carry their stones or talks into other places, tools or services
+- carry their stones, talks or books into other places, tools or services

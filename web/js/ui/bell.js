@@ -51,8 +51,8 @@ export function createBell(ctx) {
   function whereIs(p) {
     const c = company().find(x => x.persona === p.persona); if (c) return c.state === 'here' ? 'with you' : c.state === 'waits' ? 'waits close by' : 'on the way to you';
     const r = ctx.realm, lives = r && r.living; if (lives && lives.state === 'in' && r.avatar && r.avatar.persona === p.persona) return 'here, at home';
-    const pr = ctx.hud.state.presence, d = pr && pr.dream; if (d && d.active && d.persona === p.persona) return 'dreaming, in the ' + (p.title || 'temple');
-    return 'at home, ' + (p.title ? 'in the ' + p.title.replace(/^the /i, '') : 'in the temple');
+    const pr = ctx.hud.state.presence, d = pr && pr.dream; if (d && d.active && d.persona === p.persona) return 'dreaming, at home in the temple';
+    return 'at home in the temple';
   }
   /** Come with me, or stay: the one switch is "Follow me" (together.js); the bell only knows it too. */
   const keepOn = (p, on) => (ctx.together ? ctx.together.follow(p, on) : api.keep(p, on));

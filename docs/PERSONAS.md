@@ -22,7 +22,7 @@ kind = "invented"        # or "myself", "historical" (a portrait), "public-domai
 note = ""                # whose texts, which permission
 ```
 
-Everything else is optional: `title`, `epithet`, `greeting`, `sanctum`, `[look]` with `hue` (0 to 1) and `arch` (doric,
+Everything else is optional: `title`, `epithet`, `greeting`, `sanctum`, `short` (what the others say to them, "Einstein"), `called` (up to other names one may call them by, a list), `[look]` with `hue` (0 to 1) and `arch` (doric,
 ionic, dome, ziggurat, obelisk, pagoda), up to eight `[[rooms]]` with `id`, `name`, `about` and `motif`, and `model` or
 `temperature` of their own. The packs' own two people are complete examples.
 

@@ -1,4 +1,6 @@
 name = "Nikola Tesla"
+short = "Tesla"
+called = ["Nikola", "Mr Tesla"]
 title = "The Engineer on the Plateau"
 epithet = "He runs a machine in his head until it stops shaking."
 greeting = "Good evening. Do not touch the brass rail. What shall we build?"

@@ -68,6 +68,7 @@ def persona(h, b: dict) -> dict:
 
 def done(h, b: dict) -> dict:
     h.settings.set('world', started=b.get('started') is not False)
+    h.library.look(True)                                      # the vault of this world is there from now on
     return state(h)
 
 

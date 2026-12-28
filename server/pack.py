@@ -148,7 +148,7 @@ def read(d: Path) -> tuple[dict | None, list[str]]:
 def write(p: dict) -> str:
     """A persona as a file that a person can go on writing."""
     long = lambda s: '"""\n' + s.replace('\\', '\\\\').replace('"""', '""\\"').strip() + '\n"""'
-    out = [f'{k} = {long(p[k]) if k == "words" else toml(p[k])}' for k in ('name', 'title', 'epithet', 'greeting', 'words', 'sanctum', 'model', 'temperature') if p.get(k) not in (None, '')]
+    out = [f'{k} = {long(p[k]) if k == "words" else toml(p[k])}' for k in ('name', 'short', 'called', 'title', 'epithet', 'greeting', 'words', 'sanctum', 'model', 'temperature') if p.get(k) not in (None, '')]
     for part in ('origin', 'look'):
         if p.get(part):
             out += ['', f'[{part}]', *(f'{k} = {toml(v)}' for k, v in p[part].items())]

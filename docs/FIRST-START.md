@@ -1,6 +1,6 @@
 # Setting it up
 
-**For a person.** `python3 run.py`, open the address, answer five questions. The one about voices may stay empty. You can stop
+**For a person.** Copy one block of the [quick start](../README.md#quick-start), open the address, answer the questions. The one about voices may stay empty. You can stop
 at any point and go on later behind the crystal in the corner, "Your world…". Then `python3 run.py try` shows whether everything works.
 
 **Or use your AI agent of choice to set all this up.** `python3 run.py prompt` prints what to say to it; the same prompt stands in the
@@ -20,7 +20,12 @@ Ask these together, in the person's language, and do not guess an answer:
 5. Should they have voices? It takes about 5.5 GB of a graphics card ([VOICE.md](VOICE.md)).
 6. Should they make pictures, when asked and after a dream? Is there a ComfyUI, or a service they pay for? ([ART.md](ART.md))
 7. May you yourself come in as a guest, and may you read the talks? (No is a good answer to the second.)
-8. Should it start with the computer? It has to be running for the dreams at night and for guests.
+8. A **new memory graph** for the library, or **one they have**, for example an Obsidian vault? Every note stands as a book in the Grand Library. A new one begins empty in `data/vault`, and their stones, talks and memories are
+   written there as linked notes; for one they have, ask for the path and write it under `[library] folder`. That one is only read ([LIBRARY.md](LIBRARY.md), skill [stone-library](../skills/stone-library/SKILL.md)).
+   And may you search and read those books at the door? (No is a good answer here, too.)
+9. Should it start with the computer? It has to be running for the dreams at night and for guests.
+
+No model yet? It can come later. `started = true` is right all the same: the world stands and the library works, and the personas answer as soon as there is a model.
 
 A key is written by the person into the file, or by you with permissions 600. Never into `settings.toml`, a talk or your own notes.
 

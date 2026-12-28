@@ -56,17 +56,25 @@
    "from": "d6a4e851ceefa9ff",
    "here": "d6a4e851ceefa9ff"
   },
+  "web/js/alive/lead-words.js": {
+   "from": "6593760724edb3fd",
+   "here": "6593760724edb3fd"
+  },
   "web/js/alive/life.js": {
    "from": "ca473cfe472972bf",
    "here": "ca473cfe472972bf"
+  },
+  "web/js/alive/meet.js": {
+   "from": "5eb37b10972d05c7",
+   "here": "d18b3ee52bc0da89"
   },
   "web/js/alive/mood.js": {
    "from": "46124bb4cf1d8420",
    "here": "46124bb4cf1d8420"
   },
   "web/js/alive/sense.js": {
-   "from": "89d3e3b43a60f983",
-   "here": "e23053a0fe1d950e"
+   "from": "e3a5007121a86365",
+   "here": "022824ce6b6db0d8"
   },
   "web/js/alive/talk.js": {
    "from": "f3f9627f6ac1df4d",
@@ -208,6 +216,14 @@
    "from": "333bd35e02dd67d6",
    "here": "333bd35e02dd67d6"
   },
+  "web/js/figure/circle-rules.js": {
+   "from": "fc1d266b95c5a987",
+   "here": "fc1d266b95c5a987"
+  },
+  "web/js/figure/circle.js": {
+   "from": "338bad48e8373e2f",
+   "here": "f5fa1dc00dca5a26"
+  },
   "web/js/figure/decode.worker.js": {
    "from": "17c2d75718d77dda",
    "here": "17c2d75718d77dda"
@@ -225,8 +241,8 @@
    "here": "5e1c2159a8ba5c86"
   },
   "web/js/figure/figure.js": {
-   "from": "35f32809df330aa8",
-   "here": "329896a04605f522"
+   "from": "093e85086031e981",
+   "here": "3df31c7f19dde154"
   },
   "web/js/figure/hand.js": {
    "from": "b487c3e67c43a343",
@@ -237,8 +253,8 @@
    "here": "8c7dd337d00002c4"
   },
   "web/js/figure/lead-rules.js": {
-   "from": "a487444c3fabcbd0",
-   "here": "a487444c3fabcbd0"
+   "from": "8043c1acb91a3769",
+   "here": "8043c1acb91a3769"
   },
   "web/js/figure/letby.js": {
    "from": "7e1fdb2d9d5f5d31",
@@ -353,12 +369,20 @@
    "here": "aaf748499abbf3a1"
   },
   "web/js/figure/summon.js": {
-   "from": "0e5a107c698b6b5e",
-   "here": "0e5a107c698b6b5e"
+   "from": "fe358e22b734b1ec",
+   "here": "08e0d8d16c788c1c"
   },
   "web/js/figure/together.js": {
-   "from": "dde053fd7f2c166f",
-   "here": "dde053fd7f2c166f"
+   "from": "6f980f825ea5a28e",
+   "here": "6f980f825ea5a28e"
+  },
+  "web/js/figure/walk-along.js": {
+   "from": "1fb09ef9803853b1",
+   "here": "1fb09ef9803853b1"
+  },
+  "web/js/figure/walk-rules.js": {
+   "from": "398b2ae72ceffa8f",
+   "here": "398b2ae72ceffa8f"
   },
   "web/js/lib/board-page.js": {
    "from": "66f2f852e2699b33",
@@ -438,7 +462,7 @@
   },
   "web/js/ui/bell.js": {
    "from": "a84e006308ad54d2",
-   "here": "a84e006308ad54d2"
+   "here": "77de9db80a76a34d"
   },
   "web/js/ui/chat.css": {
    "from": "d6f87f77bdf195de",
@@ -446,7 +470,23 @@
   },
   "web/js/ui/chat.js": {
    "from": "2fecff238f7a1dc8",
-   "here": "0d2d26ee25be70c7"
+   "here": "5712eb333ad9e2d7"
+  },
+  "web/js/ui/circle-voices.js": {
+   "from": "3a87380d782b508c",
+   "here": "3a87380d782b508c"
+  },
+  "web/js/ui/circle-words.js": {
+   "from": "5822cace7ffa5d5c",
+   "here": "ef5004d31b347809"
+  },
+  "web/js/ui/circle.css": {
+   "from": "62f3f894c25689ef",
+   "here": "62f3f894c25689ef"
+  },
+  "web/js/ui/circle.js": {
+   "from": "3fc9a1c9a481c3a1",
+   "here": "ca8e5b07a1346814"
   },
   "web/js/ui/codex.js": {
    "from": "6da9e5cbec23e869",
@@ -459,6 +499,10 @@
   "web/js/ui/compass.js": {
    "from": "a30b04a51c6e722c",
    "here": "a30b04a51c6e722c"
+  },
+  "web/js/ui/entry-text.js": {
+   "from": "cb68d52d96907ae1",
+   "here": "28ec7af2483c413a"
   },
   "web/js/ui/forge-talk.js": {
    "from": "733c78561aa86373",
@@ -476,6 +520,14 @@
    "from": "c406aab39222aed4",
    "here": "3fe3e6c2b9cf0d87"
   },
+  "web/js/ui/reader.css": {
+   "from": "957d58b6ca94483c",
+   "here": "995753d27ece2e91"
+  },
+  "web/js/ui/reader.js": {
+   "from": "2b882ae5e041ddc6",
+   "here": "ef5752d693019e4c"
+  },
   "web/js/ui/summon-words.js": {
    "from": "58cce8fb12a8bb8c",
    "here": "58cce8fb12a8bb8c"
@@ -485,8 +537,8 @@
    "here": "3eca56559a912b70"
   },
   "web/js/ui/together.js": {
-   "from": "1767cf22a2a6ede9",
-   "here": "1767cf22a2a6ede9"
+   "from": "93d8bf5bdf05d41f",
+   "here": "93d8bf5bdf05d41f"
   },
   "web/js/ui/voice/mic.js": {
    "from": "857e13864a6eeb59",
@@ -598,7 +650,7 @@
   },
   "web/js/world/places/cave/hall.js": {
    "from": "94798ddf50d589a9",
-   "here": "94798ddf50d589a9"
+   "here": "449d44bb947e8746"
   },
   "web/js/world/places/cave/index.js": {
    "from": "c31aeb3cc234307e",
@@ -778,7 +830,7 @@
   },
   "web/js/world/places/library/hall.js": {
    "from": "7b380aa1b88d57fe",
-   "here": "7b380aa1b88d57fe"
+   "here": "2edeff1d1857f9de"
   },
   "web/js/world/places/library/index.js": {
    "from": "1d95edb43d6af07a",
@@ -826,7 +878,7 @@
   },
   "web/js/world/places/library/vault.js": {
    "from": "1de494fd9790f833",
-   "here": "1de494fd9790f833"
+   "here": "15380354e2674155"
   },
   "web/js/world/places/masonry.js": {
    "from": "ac8758a9327b52d4",
@@ -849,8 +901,8 @@
    "here": "b20335787f47459a"
   },
   "web/js/world/places/place.js": {
-   "from": "c362dde4586b36c6",
-   "here": "e2258a63fc61dd5b"
+   "from": "f691917104f18b57",
+   "here": "02ed6e5a3d4a6ea8"
   },
   "web/js/world/places/rooms.js": {
    "from": "da832b30d4c018f6",
@@ -1248,5 +1300,5 @@
   "web/js/world/places/built.js": "ce77a4de49a9df9d",
   "web/js/world/places/index.js": "cdb98fb29a52b2cb"
  },
- "tag": "v0.29.0"
+ "tag": "v0.30.0"
 }

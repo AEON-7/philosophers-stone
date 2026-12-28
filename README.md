@@ -18,7 +18,9 @@ We are building it as a force for good, for people who carry the hard questions:
 surviving honest doubt. The alchemists searched for one stone that turns lead into gold. We search for it in ideas.
 
 > This is young, and it has been tried on Linux only. Not tried by us yet: Mac and Windows, pictures with a real ComfyUI or a paid
-> service, and agents or harnesses other than Claude Code. If something breaks there, please say so.
+> service, a gathering with a real model, the memory graph opened in Obsidian itself, and agents or harnesses other than Claude Code. If something breaks there, please say so.
+
+**[Quick start: one block to copy](#quick-start)** · [Let your AI agent set it up](#use-your-ai-agent-of-choice-to-set-all-this-up)
 
 ## Who is waiting for you
 
@@ -41,12 +43,19 @@ Plato, Einstein and Tesla say so themselves when asked. You can bring in anybody
 
 <table>
 <tr><td width="50%"><img src="docs/pictures/einstein-country.webp" alt="A small town at night, a clock tower, mountains in the last light"><br><b>Einstein's Country.</b> A town, a lake, and a long road for thinking. His room and his blackboard are there.</td><td width="50%"><img src="docs/pictures/tesla-laboratory.webp" alt="A hall of coils, lightning under an open iron dome, a ring of fire"><br><b>Tesla's Laboratory.</b> A hall of coils under an open sky, and a ring of fire in the middle.</td></tr>
-<tr><td width="50%"><img src="docs/pictures/cave.webp" alt="Seated figures before a wall with the shadows of a bird, a horse, a vase and a ship"><br><b>Plato's Cave.</b> Watch the shadows for a while. Then take the way up, and breathe in the circle before the entrance.</td><td width="50%"><img src="docs/pictures/library.webp" alt="The Grand Library"><br><b>The Grand Library.</b> What your personas have read, and what your talks have written.</td></tr>
+<tr><td width="50%"><img src="docs/pictures/cave.webp" alt="Seated figures before a wall with the shadows of a bird, a horse, a vase and a ship"><br><b>Plato's Cave.</b> Watch the shadows for a while. Then take the way up, and breathe in the circle before the entrance.</td><td width="50%"><img src="docs/pictures/library.webp" alt="The Grand Library"><br><b>The Grand Library.</b> Your own notes as books, beside what your talks have written.</td></tr>
 <tr><td width="50%"><img src="docs/pictures/forge.webp" alt="The Forge"><br><b>The Forge.</b> See the models at work.</td><td width="50%"><img src="docs/pictures/dojo.webp" alt="The Dojo on the Snow Mountain"><br><b>The Dojo on the Snow Mountain.</b> See what is open in your house, and what is shut.</td></tr>
 </table>
 
 Take the ones you like. Or begin on **open land**, with a light for every persona and a standing stone for every talk, and build the rest yourself. Both ways the ground
 grows out of your own talks, and you can change over at any time.
+
+## Several minds at once, and your own books
+
+<table>
+<tr><td width="50%"><img src="docs/pictures/gathering.webp" alt="Celina, Tesla and Einstein in Einstein's room, and the talk of all three beside them"></td><td width="50%"><img src="docs/pictures/library-book.webp" alt="An open book beside the shelves of the Grand Library"></td></tr>
+<tr><td><b>Call them together.</b> Up to eight of them in one talk. They answer each other, hand each other the word, and let you break in. Say "Celina, lead the way", and you walk on together. One small model at home is enough: they think one after the other. <a href="docs/GATHERINGS.md">Gatherings</a></td><td><b>Read what you know.</b> Begin with a new, empty memory graph, or use the one you have, for example an Obsidian vault: every note is a book on a shelf, and a link in it opens the next one. Yours is only read, never changed, and it stays with you. No notes yet? Your talks and stones write the first books. <a href="docs/LIBRARY.md">Your library</a></td></tr>
+</table>
 
 ## How a thought becomes a precious stone
 
@@ -58,28 +67,57 @@ grows out of your own talks, and you can change over at any time.
 <tr><td width="46%"><img src="docs/pictures/stone-great.webp" alt="A ring of crystals around one light"></td><td><b>Find the one in the middle.</b><br>The strongest stone of your world stands at its centre, in the light.</td></tr>
 </table>
 
-## Start
+## Quick start
 
-You need Python 3.11 or newer and a browser with WebGL 2. Get it, and start it; nothing else is installed or downloaded. It is about 200 MB, most of it the four figures.
+Copy one block, whole, into a terminal. It gets the files (about 200 MB, most of it the four figures), goes into their folder and starts your world. Then open
+**http://127.0.0.1:24780** in your browser.
 
-    git clone https://github.com/AEON-7/philosophers-stone
-    cd philosophers-stone
-    python3 run.py
+**With Docker:**
 
-Or with Docker, and without Python:
+```bash
+git clone --depth 1 https://github.com/AEON-7/philosophers-stone
+cd philosophers-stone
+docker compose up -d --build
+```
 
-    docker compose up -d
+**Without Docker,** with Python 3.11 or newer; nothing else is installed:
 
-Your world then stands at http://127.0.0.1:24780, and all it keeps lies in the folder `world`: [docs/DOCKER.md](docs/DOCKER.md).
+```bash
+git clone --depth 1 https://github.com/AEON-7/philosophers-stone
+cd philosophers-stone
+python3 run.py
+```
 
-Open the address. A short path asks for a name for your world, the AI your personas think with, whether they
-should have voices, somebody to talk with, and what their temple looks like. Then see whether everything works with your model:
+**On a fresh Ubuntu,** 24.04 or newer, with neither Git nor Docker on it yet:
 
-    python3 run.py try
+```bash
+sudo apt update && sudo apt install -y git docker.io docker-compose-v2 &&
+git clone --depth 1 https://github.com/AEON-7/philosophers-stone &&
+cd philosophers-stone &&
+sudo docker compose up -d --build
+```
 
-To look around without a model, start the stand-in in a second window and give the first start its address:
+**On a Mac or on Windows,** install [Git](https://git-scm.com/downloads) and Docker Desktop ([Mac](https://docs.docker.com/desktop/setup/install/mac-install/),
+[Windows](https://docs.docker.com/desktop/setup/install/windows-install/)) first, start Docker Desktop, and take the first block. On another Linux, [Docker's own page](https://docs.docker.com/engine/install/) says how to get it.
 
-    python3 tests/standin_model.py
+**On the page,** a short path asks for a name for your world, the AI your personas think with, whether they should have voices, your notes, somebody to talk with, and what
+their temple looks like. No AI at hand? Press "Later" there and look around first; you can add one on any day.
+
+### Afterwards
+
+Run these in the folder `philosophers-stone`. After the Ubuntu block, put `sudo` before `docker` here as well.
+
+| | with Docker | without |
+|---|---|---|
+| Does every part work with my model? | `docker compose run --rm world try` | `python3 run.py try` |
+| Stop | `docker compose down` | Ctrl+C |
+| Start again | `docker compose up -d` | `python3 run.py` |
+| Get a newer version | `git pull`, then `docker compose up -d --build` | `git pull`, then `python3 run.py` |
+| Where your world lies | in the folder `world` | in `settings.toml`, `data` and `secrets` |
+
+- **A model on this same computer, and your world in Docker?** Write its address as always, `http://127.0.0.1:<port>/v1`. On Linux the model has to listen for more than its own computer: [docs/DOCKER.md](docs/DOCKER.md).
+- **Your world runs on another computer?** It answers only there, because there is no sign-in yet. Run `ssh -L 24780:127.0.0.1:24780 you@that-computer` where you sit, keep it open, and
+  use the same address as above.
 
 ## Use your AI agent of choice to set all this up
 
@@ -93,22 +131,23 @@ Help me set up my Philosopher's Stone, completely, and connect yourself to it.
 It is an open-source world that runs on my own computer. In it I talk with personas, keep the thoughts that matter as stones, and have them questioned until one of them holds.
 If it is not on my computer yet: it lives at https://github.com/AEON-7/philosophers-stone. Ask me where to put it, and get it from there.
 
-1. Read AGENTS.md in its folder, then skills/stone-setup/SKILL.md, and follow that. The skills beside it are for the steps in between: stone-harness connects you or another harness, stone-persona makes somebody worth talking with, stone-guest tells you how to use this world with me from day to day, and stone-realm builds new places in it.
+1. Read AGENTS.md in its folder, then skills/stone-setup/SKILL.md, and follow that. The skills beside it are for the steps in between: stone-harness connects you or another harness, stone-persona makes somebody worth talking with, stone-library gives me a new memory graph or takes the notes I have, stone-guest tells you how to use this world with me from day to day, and stone-realm builds new places in it.
 2. Look at what is there. Then ask me everything you need to know in one message, and say what you recommend for my computer, and why.
-3. Set up what I choose: the model, the personas, their memory, the stones and the dreams at night; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
+3. Set up what I choose: the model, the personas, their memory, my memory graph, the stones and the dreams at night; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
 4. Prove it with "run.py check" and "run.py try", and mend what does not work. Do not tell me that it is ready before they do.
 5. Then tell me what you set, what you left out, what you could not test, and how my first evening begins.
 
 Ask me before you install or download anything else, look through my home network, spend money, or change the settings of another program. Keys belong in the secrets folder: never show or repeat them. Do not read my talks unless I allow it. And never keep a stone for me: you may hold a thought out, I decide.
 ```
 
-It leads your agent to [AGENTS.md](AGENTS.md) and to five [skills](skills), in the open format that most agents know:
+It leads your agent to [AGENTS.md](AGENTS.md) and to six [skills](skills), in the open format that most agents know:
 
 | | |
 |---|---|
 | [stone-setup](skills/stone-setup/SKILL.md) | from nothing to the first evening |
 | [stone-harness](skills/stone-harness/SKILL.md) | connects your harness, as the mind of your personas or as a guest |
 | [stone-persona](skills/stone-persona/SKILL.md) | makes somebody worth talking with |
+| [stone-library](skills/stone-library/SKILL.md) | your memory graph: a new one, or the notes you have |
 | [stone-guest](skills/stone-guest/SKILL.md) | how your agent uses this world with you from day to day |
 | [stone-realm](skills/stone-realm/SKILL.md) | builds a new place to walk through, and prepares it for sharing |
 
@@ -143,9 +182,13 @@ decide what is kept. The lines for Hermes, OpenClaw, Codex, Gemini CLI, Goose, O
 ## Voices
 
 Your personas can say their answers aloud, each in a voice of their own, and you can speak to them. Describe a voice in a
-sentence and listen to it, or bring a recording of your own. It is optional, and it runs on your own graphics card:
+sentence and listen to it, or bring a recording of your own. It is optional, and it runs on your own NVIDIA card. In the folder `philosophers-stone`:
 
-    docker compose --profile voice up -d
+```bash
+docker compose --profile voice up -d --build
+```
+
+What it needs beforehand: [docs/VOICE.md](docs/VOICE.md).
 
 | | memory of the card |
 |---|---|
@@ -186,24 +229,27 @@ will travels on: say where it came from, show the realms you build, and send bac
 | | |
 |---|---|
 | `settings.toml` | the one settings file, made at the first start; every line is explained in `settings.example.toml` |
-| `data/` | everything your world keeps: talks, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Back it up, never publish it |
+| `data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Back it up, never publish it |
 | `packs/` | world packs. `starter` holds two invented people |
 | `server/` | the small server, standard library only; `server/connect/` holds the connectors |
 | `web/` | the world itself: three.js and plain JavaScript modules, no build step |
 | `voice/` | the voice stack, a program of its own: speaking, listening, designing voices |
 | `compose.yaml` | the same world in a container; `Dockerfile` and `docker/` belong to it |
 | `skills/`, `AGENTS.md` | for your AI agent: how to set this up, connect a harness, make a persona, be a good guest |
-| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
+| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [gatherings](docs/GATHERINGS.md), [your library](docs/LIBRARY.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
 
 ## Safety
 
 The server answers on this computer only. There is no sign-in yet, so it refuses to listen on a network. A key for a
-model lies in a file only you can read and goes to the address you gave and nowhere else.
+model lies in a file only you can read and goes to the address you gave and nowhere else. Your notes are only read, and no agent and no realm
+gets to them unless you allow it.
 
 ## Tests
 
     python3 tests/test_world.py        # an empty folder, the first start, a talk, a stone, a restart
     python3 tests/test_stones.py       # sparks, dreams, memory, a harness, agents at the door
+    python3 tests/test_library.py      # an invented vault: what is read, and what is never touched
+    python3 tests/test_circle.py       # several in one talk, with a model that answers one at a time
     python3 tests/test_voice.py        # speaking and listening, with a hum instead of a model
     python3 tests/test_container.py    # the container, really built and started (needs Docker)
     python3 tools/check_leaks.py       # nothing private in any file or in the history

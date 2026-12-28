@@ -41,11 +41,16 @@ def check(home: Path) -> int:
     s = h.settings.all()
     print('stones   ' + ('they may hold a thought out to you in a talk' if s['stones']['hold_out'] else 'nobody holds a thought out; only you keep one by hand ([stones] hold_out = false)'))
     print('dreams   ' + (f'at night, after {s["dream"]["hour"]}:00' if s['dream']['at_night'] else 'not at night ([dream] at_night = false); you can let them dream in "The work"') + (', with a memory page' if s['dream']['memory'] else ', without a memory page'))
+    h.library.writes = False                              # a world may be running beside this one: only that one writes
+    b = h.library.vault()
+    print('books    ' + (f'{b["notes"]} notes in {b["path"]}, ' + ('the memory graph of this world' if b['own'] else f'which is only read; {b["mine"]} in {b["graph"]}, the memory graph of this world') + f', and {b["kept"]} it has written there itself' if b['there'] else f'not yet: {b["path"]}. {b["words"]}'))
+    if b['links'] or b['loose']:
+        print(f'links    {b["links"]} lead from one note to another, {b["loose"]} to a note that is not written yet')
     seen, port = h.door.seen(), h.settings.inside and os.environ.get('STONE_PORT') or s['server']['port']
     print('door     ' + ('shut' if not s['door']['open'] else f'open for agents at http://127.0.0.1:{port}/mcp' + (', who may read your talks' if s['door']['talks'] else '') + (f'; here last: {next(iter(seen))}' if seen else '; nobody has come yet')))
     print(f'kept     {sum(len(h.store.talks(p)) for p in people)} talks, {len(h.store.stones())} stones, {len(h.sparks.all())} sparks that wait for you, {len(h.store.tasks())} tasks in {h.settings.data}')
     todo = [w for w, open_ in (('name the world: [world] name', not s['world']['name']), ('connect a model: [ai] base_url and model', not c['ok']), ('make a persona: data/personas/<id>/persona.toml, or packs = ["starter"]', not people),
-                               ('say that the first start is done: [world] started = true', not s['world']['started'])) if open_]
+                               ('point to the folder of notes that is there, or to none for a new one: [library] folder', not b['there']), ('say that the first start is done: [world] started = true', not s['world']['started'])) if open_]
     print('\n'.join('to do    ' + t for t in todo) if todo else 'All is ready.')
     return 1 if bad else 0
 

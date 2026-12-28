@@ -103,7 +103,7 @@ Until you say yes, nothing of it runs. "Take it out" removes it again. If the ma
 | ask your world to go to another place or to begin a talk with somebody, while you are in it | see that talk, or anything outside its room |
 
 That room is a frame without an origin, with rules that the browser keeps ([server/realms.py](../server/realms.py), `room_rules`). You can see for
-yourself that they hold: `python3 tests/try_room.py` lets in a realm with bad manners that tries 22 ways out and writes on its wall what became of each.
+yourself that they hold: `python3 tests/try_room.py` lets in a realm with bad manners that tries 27 ways out and writes on its wall what became of each.
 It was tried in a browser of the Chromium family; not yet in Firefox and Safari. A browser without Trusted Types is turned away.
 
 What no room can prevent: a realm can be ugly, loud, or so heavy that the page stands still. Then reload the page at `#/hall` and take it out.

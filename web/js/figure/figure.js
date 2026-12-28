@@ -1430,6 +1430,8 @@ export function createFigure(opts) {
   }
   function visitorOnWay(dt) {
     if (crossedYet()) return false;
+    // (they walk along together, she behind him, and he goes ahead the same way: he is not in it.  When he stands she stops behind him as ever)
+    if (st.goal && st.goal.along && visitor.vx * Math.sin(st.yaw) + visitor.vz * Math.cos(st.yaw) > 0.3) { if (st.hold && st.hold.kind === 'visitor') { st.hold = null; st.waitFor = null; } return false; }
     if (st.hold && st.hold.kind === 'visitor') return false;            // already stopping short of them
     const rr = spaceR() + 0.45 - 0.02;
     const along = visitorAlong(4.5, rr);
@@ -1750,7 +1752,7 @@ export function createFigure(opts) {
       // she goes on only when the way has been clear (with room to spare) for a whole second: never start, stop, start
       const way = st.path || [[st.x, st.z], g.pos];
       // (a visitor crossing: clear once a metre off her way and walking on away from it)
-      const clear = !visitor.near || (st.crossing && crossClearS(1) === 0) || !planner.blocked(way, st.path ? st.seg : 0, [st.x, st.z], 6, visitorAvoid(spaceR() + 0.3));
+      const clear = !visitor.near || (st.crossing && crossClearS(1) === 0) || !planner.blocked(way, st.path ? st.seg : 0, [st.x, st.z], 6, visitorAvoid(spaceR() + (g.along ? 0.08 : 0.3)));      // (one of several who walk along: in a doorway he and the others would wait for each other for ever)
       st.clearT = clear ? st.clearT + dt : 0;
       // (a visitor who crossed and walks on: a moment of clear way is enough)
       const moving = st.crossing && visitor.speed > 0.3;

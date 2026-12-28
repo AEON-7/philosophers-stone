@@ -83,10 +83,32 @@ In a talk, a picture that was asked for comes as an event of its own, `art`, wit
 | `GET /x/breath`, `POST /x/breath` `{do: "keep", "tell" or "forget"}` | the breathing circle before the cave: seconds by day, on this computer only |
 | `POST /x/alive/<persona>/send` `{text}` | one answer outside every talk, as events; nothing is written down |
 
+## The library
+
+What it is: [LIBRARY.md](LIBRARY.md). Realms by others and other web pages are refused here.
+
+| | |
+|---|---|
+| `GET /x/library`, `GET /x/library/pulse` | every book: number, title, whose, kind, date, its place; whether something changed |
+| `GET /x/library/book/<number>` | one book: `{title, text, leads, back, …}`: where its links go, and what speaks of it |
+| `POST /x/library/find` `{q}` | the books that hold all of these words |
+| `GET /x/library/vault`, `POST /x/library/vault` `{folder?, kept?}` | which folder it is, and how many notes are yours (`notes`, `mine`) and written by the world (`kept`); names another. `""` is the new one, `data/vault` |
+
+## Gatherings
+
+What they are: [GATHERINGS.md](GATHERINGS.md).
+
+| | |
+|---|---|
+| `GET /x/circle`, `GET /x/circle/<id>` | who can join, and the gatherings that rest; one with its lines |
+| `POST /x/circle/new` `{with: [ids]}`, `/x/circle/<id>/invite` `{who}`, `/leave` `{who}`, `/close` | calls them together; one more; one goes home; all of them do |
+| `POST /x/circle/<id>/say` `{text, to?}`, `/go` `{mode: "talk", "work" or "page", task?}` | a stream of events, one speaker after the other: `next`, `word`, `tool`, `end`, `page`, `close` |
+| `POST /x/circle/<id>/stop` | everybody stops |
+
 ## The door
 
 `POST /mcp` speaks the Model Context Protocol, one JSON-RPC message at a time: [HARNESS.md](HARNESS.md). `GET /x/door` tells whether it is open, who was here
-and how many tasks wait; `POST /x/door` `{open?, talks?, hold_out?}` changes it.
+and how many tasks wait; `POST /x/door` `{open?, talks?, books?, hold_out?}` changes it.
 
 ## Voices
 

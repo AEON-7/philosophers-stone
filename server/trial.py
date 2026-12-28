@@ -115,7 +115,7 @@ def trial(home: Path, who='') -> int:
         ask = lambda method, **params: h.door.handle({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params}, 'the trial', pid)[1]
         names = [t['name'] for t in ask('tools/list')['result']['tools']]
         r = ask('tools/call', name='hold_out', arguments={'thought': 'A door that is tried once is a door one can trust a little.'})
-        tell('look_around' in names and not r['result']['isError'], 'the door for agents', f'{sum(not t["talks"] for t in TOOLS)} things they can do, and {sum(t["talks"] for t in TOOLS)} more if you let them read your talks')
+        tell('look_around' in names and not r['result']['isError'], 'the door for agents', f'{sum(not t["needs"] for t in TOOLS)} things they can do, and {sum(bool(t["needs"]) for t in TOOLS)} more if you let them read your talks and your books')
     except (Refused, NotFound, ValueError) as e:
         tell(False, 'the trial', getattr(e, 'words', '') or str(e))
     except KeyboardInterrupt:

@@ -140,7 +140,7 @@ export async function createPlace(ctx, params, def) {
     get scene() { return active.scene; }, get look() { return active.look; }, get walk() { return active.walk; }, get interactables() { return active.interactables; }, get occluders() { return active.occluders; },
     get pois() { return active.pois; }, get oracle() { return active.oracle || false; }, get arrival() { return active.arrival; }, get triggers() { return crossing || arm > 0 ? [] : active.triggers; },
     async afterPlace() { const seen = views(active); await settle(active); await seen; hang(active); arm = 0; if (!her) moveIn(); },
-    lives: (rows.find(r => !r.silent) || {}).persona || null,                                                                       // (known before she is here: summon.js never makes a second one)
+    get lives() { const r = rows.find(r => !r.silent); return (r && r.spots[name] && r.persona) || null; },                          // (known before she is here: summon.js never makes a second one.  In a half without a spot of hers she comes along like everybody else)
     get living() { return her ? her.live : null; }, get folk() { return folk.map(p => p.live); }, get avatar() { return her && !her.silent ? her.avatar : null; },     // the living figure who lives here, for whoever meets her (no avatar: nobody to speak with)
     /** Somebody who stands here and can be spoken with, by name: { live, avatar } (figure/resident.js), or null; and all who are in, whether they speak or not. */
     person(p) { const f = folk.find(f => f.persona === p); return f && f.speaks ? f : null; }, get people() { return folk.filter(f => f.live.state === 'in').map(f => f.persona); },

@@ -26,6 +26,8 @@ if __name__ == '__main__':
     H.do_POST = lambda self: (print('ARRIVED OUTSIDE:', self.path, flush=True), self.say(b'x'))
     s = serve(home / 'world', int(sys.argv[1]) if len(sys.argv) > 1 else 0)
     s.house.settings.set('world', started=True)
+    s.house.library.look(True)
+    (s.house.library.own() / 'Something private.md').write_text('Nobody else reads this.', 'utf-8')
     r = s.house.realms
     rid = r.take(r.look('https://github.com/somebody/tries')['look'])['id']
     say = H.say

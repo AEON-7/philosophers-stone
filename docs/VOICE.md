@@ -18,9 +18,9 @@ world is whole without them.
 
 ## Beside your world
 
-You need an NVIDIA card of the RTX series with a recent driver (580 or newer), Docker, and NVIDIA's container toolkit (on Windows, Docker Desktop with WSL 2 brings it along).
+You need an NVIDIA card of the RTX series with a recent driver (580 or newer), Docker, and NVIDIA's container toolkit (on Windows, Docker Desktop with WSL 2 brings it along). In the folder `philosophers-stone`:
 
-    docker compose --profile voice up -d
+    docker compose --profile voice up -d --build
 
 This starts the voice stack next to your world, on this computer only. It works as well when the world itself runs without Docker
 (`python3 run.py`): start only the voices then, with `docker compose --profile voice up -d voice`. The first start builds a program

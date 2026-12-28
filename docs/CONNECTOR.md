@@ -15,11 +15,12 @@ The class to start from, with the exact words of each verb, is [`server/connect/
 
 Set `remembers = True` if your harness keeps the talk itself: then `messages` holds who the persona is (role `system`: their words, the memory
 page, the stones, the fitting passages, and how a thought is held out) and the new words. Otherwise the whole talk stands between the two. Pass the first message
-on in any case: without it there are no stones. `session` is the name of the talk; `task-…` is a task, `dream-…` a dream.
+on in any case: without it there are no stones. `session` is the name of the talk; `task-…` is a task, `dream-…` a dream,
+`circle-…` one persona's side of a talk of several.
 
 When something goes wrong raise `Refused(why, words)`. `why` is one of: `not configured`, `unreachable`, `refused`, `busy`,
 `too long`, `cut short`, `bad answer`; `words` is a sentence for the person. Look at `stopped()` between pieces: it turns true when
-the person has left. Keys belong into the file named by `[ai] key_file`, never into an error.
+the person has left, or has stopped them. While you wait for the first word you cannot look: `stopped.on(function)`, where it is there, calls you at that moment, so that you can hang up. Keys belong into the file named by `[ai] key_file`, never into an error.
 
 A harness that would rather come from its own side comes through the door, by MCP: [HARNESS.md](HARNESS.md).
 

@@ -32,9 +32,14 @@ at_night = false                # true: whoever you talked with turns the day ov
 hour = 3                        # after which hour, by the clock of this computer
 memory = true                   # true: a dream writes a page of what to remember (data/memory/<persona>.md), and they know it in every talk
 
+[library]                       # the memory graph; each of its notes is a book in the Grand Library: docs/LIBRARY.md
+folder = ""                     # "": a new one, data/vault, which begins empty.  Or the path of one you have, for example an Obsidian vault; that one is only read
+kept = true                     # true: your stones, talks, gatherings and memories are written into data/vault as linked notes
+
 [door]                          # agents that come from outside, by MCP at http://127.0.0.1:24780/mcp: docs/HARNESS.md
 open = true                     # true: they may see your stones, hold thoughts out to you and take tasks you gave to the door
 talks = false                   # true: they may also read your talks, to dream over them with you
+books = false                   # true: they may also search and read the books of your library (talks and memories only with talks = true)
 
 [voice]                         # speaking and listening, both optional: docs/VOICE.md
 speak = false                   # true: your personas say aloud what they answer        (about 3.5 GB of a graphics card's memory)

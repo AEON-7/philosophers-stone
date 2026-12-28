@@ -4,6 +4,7 @@ import { h, ask, sheet, button, label, during } from './ui.js';
 import { voices } from './voice.js';
 import { door, helper } from './agents.js';
 import { artist } from './art.js';
+import { holds, vault } from './books.js';
 import { realmsPage } from './realms.js';
 import { finder, keyHelp, meant, programs } from './find.js';
 
@@ -19,7 +20,7 @@ export async function begin({ again = false, at = '' } = {}) {                  
   let state = await ask('/x/begin'), step = 0, made = null, busy = false;
   const s = sheet(again ? 'Your world' : 'Philosopher’s Stone', { wide: true, stay: !again });
   const draft = { name: '', title: '', words: '', greeting: '', origin: 'invented', note: '', hue: 0.6, arch: 'dome', corpus: [] };
-  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => show(steps.indexOf(page) + 1);
+  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], [books, 'Books'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => { const n = steps.indexOf(page) + 1; show(n + (!again && steps[n] === books && !state.world.realms.includes('library'))); };       // (no library, no question about its books)
   const nav = (next, text = 'Go on', skip) => h('div', { class: 'st-nav' }, step > 0 && button('Back', () => show(step - 1), 'quiet'), h('span', { class: 'grow' }), skip && button(skip, () => (steps[step] === persona ? enter() : show(step + 1)), 'quiet'), h('button', { type: 'submit', class: 'btn primary', text }), next);
   function show(n) {
     step = n; s.say(''); s.body.textContent = '';
@@ -89,6 +90,12 @@ export async function begin({ again = false, at = '' } = {}) {                  
       if (!was && !again) f.querySelector('.st-nav:last-child').prepend(button('Without voices', () => after(voice), 'quiet'));
       box.replaceWith(f);
     }).catch(e => s.say(e.message, true));
+    return box;
+  }
+
+  function books() {
+    const box = h('div', {}, h('p', { class: 'st-lede', text: 'One moment…' }));
+    ask('/x/library/vault').then(v => { const page = vault(s, v); box.replaceWith(form(async () => { const now = await page.save(); if (!again || now.own) { after(books); if (!now.own) s.say(holds(now), !now.notes); } else s.say(`It is kept. ${now.notes ? 'Its books stand on the shelves now.' : 'No note was found there yet.'}`, !now.notes); }, page.el, nav(again && h('button', { type: 'button', class: 'btn', text: 'Go on', onclick: () => after(books) }), again ? 'Save' : 'Go on'))); }).catch(e => s.say(e.message, true));
     return box;
   }
 

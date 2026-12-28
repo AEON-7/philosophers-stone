@@ -1,16 +1,32 @@
 # With Docker
 
-    docker compose up -d            # start; then open http://127.0.0.1:24780
+The whole way, from nothing to the first evening. Then open http://127.0.0.1:24780:
+
+```bash
+git clone --depth 1 https://github.com/AEON-7/philosophers-stone
+cd philosophers-stone
+docker compose up -d --build
+```
+
+No Docker yet? The [README](../README.md#quick-start) has a block for a fresh Ubuntu, and the links for Mac, Windows and other Linux. Afterwards, always in the folder `philosophers-stone`:
+
+    docker compose up -d            # start again
     docker compose run --rm world check       # what is still missing, in plain words
     docker compose run --rm world try         # does every part work with your model?
     docker compose logs             # what the server says
     docker compose down             # stop; everything is kept
-    docker compose up -d --build    # after an update of the project
+    git pull                        # a newer version of the project; then:
+    docker compose up -d --build
+
+"Permission denied" from Docker on Linux? Put `sudo` before `docker`, or [let your account use it](https://docs.docker.com/engine/install/linux-postinstall/).
 
 The first start builds the image. It downloads Python's own image once and nothing else.
 
 **What your world keeps** stands beside `compose.yaml` in `world/`: `settings.toml`, `data/` and `secrets/`, plain files that belong
 to you. Copy that folder to back it up. To take a world you began with `python3 run.py` along, copy those three into `world/`.
+
+**Your memory graph:** the new one is `world/data/vault`. A folder you have already, for example an Obsidian vault, comes in through one line of `compose.yaml`:
+[LIBRARY.md](LIBRARY.md).
 
 **Another port:** write `STONE_PORT=8080` into a file `.env` beside `compose.yaml`. The port in `settings.toml` does not count here.
 

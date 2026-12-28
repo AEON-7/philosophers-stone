@@ -18,6 +18,7 @@ export const COMFORT = {
   back: 4,                                      // s after he turned his own head before the view comes back
   pass: 1.85,                                   // m he stands off her way when she waits for him to let her by (figure.js: her personal space, and air)
   behind: 3.3, side: 0.75, apart: 1.1,          // m behind her along her trail, m to the side, and never nearer than this (middle to middle)
+  // round: several walk along (figure/walk-along.js): held up by one of them, he goes round that one
 };
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -126,7 +127,7 @@ export function createRig({ walk, persons = () => [], rules = COMFORT, check = t
     } else if (!walk.stand(him.x, him.z, him.y, 0.03)) { const m = walk.move(him.x, him.z, him.y, 0, 0); if (free(m.x, m.z, m.y, him)) { x = m.x; z = m.z; y = m.y; } }     // (set down in a wall: softly out of it)
     // (held fast by something the way did not know of: the way is looked for anew)
     stuck = speed > 0.3 && Math.hypot(x - him.x, z - him.z) < 0.12 * dt ? stuck + dt : 0; blockedT = stuck;
-    if (stuck > 1.2) { stuck = 0; trail = wayTo([x, z, y], o.stand ? at3(o.stand) : at3(her), by) || trail; }
+    if (stuck > 1.2) { stuck = 0; trail = wayTo([x, z, y], o.stand ? at3(o.stand) : at3(her), by || (rules.round ? persons().filter(p => Math.abs((p.y || 0) - y) < 1.8 && Math.hypot(p.x - her.x, p.z - her.z) > 0.1) : null)) || trail; }
     return turned({ x, z, y, rest, arrived: !!o.stand && rest < 0.4 && Math.hypot(v.x, v.z) < 0.25, noRoom: !!o.room && room === false }, dt, him, her, o);
   }
   function turned(out, dt, him, her, o) {

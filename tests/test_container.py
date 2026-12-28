@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import invented_vault  # noqa: E402
 import standin_model  # noqa: E402
 
 
@@ -38,7 +39,8 @@ class Container(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix='stone-container-'))
         cls.home, cls.port, cls.name = cls.tmp / 'world', free_port(), f'stone-test-{os.getpid()}'
-        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world"]\n    restart: "no"\n')
+        cls.notes = invented_vault.make(cls.tmp / 'notes', 5)   # as docs/LIBRARY.md says: somebody's own notes, only to be read
+        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.notes}:/notes:ro"]\n    restart: "no"\n')
         cls.env = {**os.environ, 'STONE_PORT': str(cls.port)}
         cls.good('build')
         cls.good('up', '-d', '--wait')                          # waits for the health check: it is part of the test
@@ -124,10 +126,84 @@ class Container(unittest.TestCase):
         r = docker('run', '--rm', '-e', 'TZ=Asia/Tokyo', '--entrypoint', 'python3', 'philosophers-stone', '-c', 'import time; print(time.strftime("%z"))')
         self.assertEqual(r.stdout.strip(), '+0900')
 
+    def test_5c_their_own_notes_become_books(self):
+        v = json.loads(self.ask('GET', '/x/library/vault')[1])
+        self.assertEqual((v['own'], v['there'], v['inside'], (self.home / 'data/vault').is_dir()), (True, True, True, True))
+        code, d = self.ask('POST', '/x/library/vault', {'folder': '/nowhere'})
+        self.assertEqual(code, 400)
+        self.assertIn('docs/LIBRARY.md', d)
+        self.assertGreater(json.loads(self.ask('POST', '/x/library/vault', {'folder': '/notes'})[1])['notes'], 10)
+        self.assertIn('The garden, in one page', self.ask('GET', '/x/library')[1])
+        self.assertNotEqual(self.compose('exec', '-T', 'world', 'touch', '/notes/x').returncode, 0)
+
     def test_6_a_folder_of_somebody_else_stays_theirs(self):
         r = docker('run', '--rm', '--tmpfs', '/world:uid=1234,gid=1235', '--entrypoint', 'sh', 'philosophers-stone', '-c',
                    'python3 /stone/docker/start.py check; stat -c "%u:%g" /world/settings.toml')
         self.assertIn('1234:1235', r.stdout, r.stderr)
+
+
+@unittest.skipUnless(shutil.which('docker') and shutil.which('git') and shutil.which('bash') and docker('compose', 'version').returncode == 0, 'Docker, git and bash are needed for this')
+class QuickStart(unittest.TestCase):
+    """The blocks of the README, copied out of it word for word and run in an empty folder.  Only the address of the project leads to the files here instead of GitHub,
+    and the figures are left out."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='stone-start-'))
+        cls.blocks = re.findall(r'```bash\n(.*?)```', (ROOT / 'README.md').read_text('utf-8').split('## Quick start')[1].split('\n## ')[0], re.S)
+        origin = cls.tmp / 'origin'
+        mine = {'data', 'secrets', 'world', '.git', 'settings.toml'}                                  # a person's own things stay out of it
+        shutil.copytree(ROOT, origin, ignore=lambda d, names: [n for n in names if Path(d) == ROOT and n in mine or n == '__pycache__' or n.endswith('.glb')])       # the figures are 170 MB, and nothing here needs them
+        for a in (('init', '-q'), ('add', '-A'), ('-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-q', '-m', 'x')):
+            subprocess.run(['git', *a], cwd=origin, check=True, capture_output=True)
+        cls.env = {**os.environ, 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': f'url.{origin.as_uri()}.insteadOf', 'GIT_CONFIG_VALUE_0': 'https://github.com/AEON-7/philosophers-stone'}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def answers(self, port, tries=60):
+        for _ in range(tries):
+            try:
+                c = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+                c.request('GET', '/x/begin')
+                r = c.getresponse()
+                d = json.loads(r.read())
+                c.close()
+                return r.status, d['started']
+            except (OSError, http.client.HTTPException, ValueError):
+                time.sleep(0.5)
+        return None
+
+    def test_with_docker(self):
+        here, port = self.tmp / 'docker', free_port()
+        here.mkdir()
+        env = {**self.env, 'STONE_PORT': str(port), 'COMPOSE_PROJECT_NAME': f'stone-start-{os.getpid()}'}
+        try:
+            r = subprocess.run(['bash', '-c', self.blocks[0]], cwd=here, env=env, capture_output=True, text=True, timeout=110)
+            self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+            self.assertEqual(self.answers(port), (200, False))
+            self.assertTrue((here / 'philosophers-stone/world/settings.toml').is_file())
+        finally:
+            if (here / 'philosophers-stone').is_dir():
+                docker('compose', 'down', '--timeout', '3', cwd=here / 'philosophers-stone', env=env)
+
+    def test_without_docker(self):
+        here, port = self.tmp / 'python', free_port()
+        here.mkdir()
+        self.assertTrue(self.blocks[1].endswith('python3 run.py\n'))
+        p = subprocess.Popen(['bash', '-c', self.blocks[1].strip().replace('python3 run.py', f'exec {sys.executable} run.py --port {port}')], cwd=here, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        try:
+            self.assertEqual(self.answers(port), (200, False))
+        finally:
+            p.terminate()
+            p.communicate(timeout=20)
+
+    def test_the_one_for_a_fresh_ubuntu_is_the_first_one_and_what_it_needs(self):
+        lines = [x.removesuffix(' &&').removeprefix('sudo ') for x in self.blocks[2].strip().split('\n')]
+        self.assertEqual(lines[1:], self.blocks[0].strip().split('\n'))
+        self.assertIn('apt install -y git docker.io docker-compose-v2', lines[0])
+        self.assertEqual((ROOT / 'docs/DOCKER.md').read_text('utf-8').split('```bash\n')[1].split('```')[0], self.blocks[0])
 
 
 if __name__ == '__main__':

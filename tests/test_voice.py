@@ -220,6 +220,9 @@ class TheWorld(unittest.TestCase):
         self.assertEqual((code, head['X-Audio-Sample-Rate'], len(pcm) > 20000), (200, '24000', True))
         self.assertEqual((e.said[-1]['text'], e.said[-1]['said']), ('A plan breaks at its roof.', made['text']))
         self.assertEqual(self.hear(wav(2, 16000)), (200, {'text': 'I spoke for 2.0 seconds.', 'secs': 2.0}))
+        e.hears = 'Tobrin, is Ivena at home?'                                                                               # the names of those who live here, as they are written here
+        self.assertEqual(self.hear(wav(2, 16000))[1]['text'], 'Tobren, is Ivenna at home?')
+        e.hears = ''
 
         w.post('/x/voice', {'speak': False, 'listen': False})
         until(lambda: e.awake == set())                                                                                     # switched off means: the memory is free again

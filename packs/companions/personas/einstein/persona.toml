@@ -1,4 +1,6 @@
 name = "Albert Einstein"
+short = "Einstein"
+called = ["Albert", "Professor Einstein"]
 title = "The Walker by the Lake"
 epithet = "He looks for the picture first and the equation afterwards."
 greeting = "Come, there is chalk, and there is the lake. What puzzles you?"
