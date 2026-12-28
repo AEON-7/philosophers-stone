@@ -15,20 +15,20 @@ export function bookWall(S, { pitch = 0.8, width = 0.17 } = {}) {
   m.customProgramCacheKey = () => 'library-books';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uNoiseA: S.uniforms.uNoiseA, uNoiseN: S.uniforms.uNoiseN, uShelf: { value: new THREE.Vector2(pitch, width) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBook; varying vec3 vB; varying vec3 vTan;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBook; varying vec3 vB; varying vec3 vTan; flat varying float vShelf;')
       .replace('#include <project_vertex>', `#include <project_vertex>
         vB = aBook; vec3 tg = normalize( cross( vec3( 0.0, 1.0, 0.0 ), normal ) );
         #ifdef USE_INSTANCING
           vB.z += instanceMatrix[3][0] * 1.37 + instanceMatrix[3][2] * 0.71 + instanceMatrix[3][1]; tg = mat3( instanceMatrix ) * tg;
         #endif
-        vTan = normalize( normalMatrix * tg );`);
+        vShelf = floor( vB.z * 3.0 + 0.01 ); vTan = normalize( normalMatrix * tg );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vB; varying vec3 vTan; uniform vec2 uShelf; ${NOISE_PARS}
+      varying vec3 vB; varying vec3 vTan; flat varying float vShelf; uniform vec2 uShelf; ${NOISE_PARS}
       vec3 binding( float h ){ ${pal.map((p, i) => i < pal.length - 1 ? `if ( h < ${((i + 1) / pal.length).toFixed(4)} ) return ${p};` : `return ${p};`).join(' ')} }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float bAO = 1.0;
       {
-        float row = floor( vB.y / uShelf.x ), fy = fract( vB.y / uShelf.x ) * uShelf.x, seed = floor( vB.z * 3.0 ) + row * 17.0;
+        float row = floor( vB.y / uShelf.x ), fy = fract( vB.y / uShelf.x ) * uShelf.x, seed = vShelf + row * 17.0;
         float u = vB.x / uShelf.y + hash12( vec2( seed, 2.0 ) ) * 9.0, px = fwidth( u ), far = smoothstep( 0.30, 0.85, px ), py = fwidth( vB.y );
         float i = floor( u ); float a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); if ( u < a ) { i -= 1.0; a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); }
         float b = i + 1.0 + 0.55 * ( hash12( vec2( i + 1.0, seed ) ) - 0.5 ), x = clamp( ( u - a ) / ( b - a ), 0.0, 1.0 );

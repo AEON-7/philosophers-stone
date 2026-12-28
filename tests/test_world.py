@@ -151,6 +151,14 @@ class Pieces(unittest.TestCase):
                 if to and not to.startswith(('http://', 'https://', 'mailto:')):
                     self.assertTrue((f.parent / to).exists(), f'{f.name} points at {to}, which is not there')
 
+    def test_the_shelves_stand_still(self):
+        """The number of a shelf is rounded at the corners and handed over flat; rounded in the picture, two sets of books flicker on some graphics cards."""
+        for f in ('library/books.js', 'library-parts.js'):
+            s = (ROOT / 'web/js/world/places' / f).read_text('utf-8')
+            self.assertEqual(s.count('flat varying float vShelf;'), 2, f)
+            self.assertIn('vShelf = floor( vB.z * 3.0 + 0.01 );', s); self.assertIn('seed = vShelf + row * 17.0;', s)
+            self.assertNotIn('floor( vB.z * 3.0 )', s)
+
     def test_thoughts_are_left_out(self):
         for cut in range(1, 9):
             t, text = Thoughts(), '<think>a < b </think>\n\nHello <b>x</b>'

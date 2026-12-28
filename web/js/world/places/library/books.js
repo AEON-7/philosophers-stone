@@ -1,7 +1,9 @@
 // WALLS OF BOOKS.  One material draws a hundred thousand closed, blank books on flat panels, and they hold at arm's length: the shader looks INTO the
 // shelf.  A ray from the eye goes in over the edge of the board, meets a rounded spine, or the top of a book, or the dark behind it, so the
 // shelf has depth when one walks past, without one triangle more.  From afar only the sets keep their colour.
-// The panels carry aBook = ( metres along the shelf, metres above its foot, seed ), as in library-parts.js.
+// The panels carry aBook = ( metres along the shelf, metres above its foot, seed ), as in library-parts.js.  The seed is a whole number for most of
+// them: it is rounded once a corner and handed over flat (vShelf).  Interpolated and rounded in the picture, some graphics cards end a hair below
+// it, and every shelf flickers between two sets of books.
 import { THREE } from '../common.js';
 import { NOISE_PARS } from '../../../core/glsl.js';
 import { BINDINGS } from '../library-parts.js';
@@ -9,25 +11,26 @@ import { BINDINGS } from '../library-parts.js';
 export function bookWall(S, { pitch = 0.8, width = 0.17 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }); m.name = 'books';
   const pal = BINDINGS.map(c => { const k = new THREE.Color(c); return `vec3( ${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)} )`; });
-  m.customProgramCacheKey = () => 'library-books-deep';
+  m.customProgramCacheKey = () => 'library-books-deep-2';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uNoiseA: S.uniforms.uNoiseA, uNoiseN: S.uniforms.uNoiseN, uShelf: { value: new THREE.Vector2(pitch, width) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBook; varying vec3 vB; varying vec3 vBw; varying vec3 vBn;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aBook; varying vec3 vB; varying vec3 vBw; varying vec3 vBn; flat varying float vShelf;')
       .replace('#include <project_vertex>', `#include <project_vertex>
         { vB = aBook; vec4 q = vec4( transformed, 1.0 ); vec3 n = normal;
         #ifdef USE_INSTANCING
           vB.z += instanceMatrix[3][0] * 1.37 + instanceMatrix[3][2] * 0.71 + instanceMatrix[3][1]; n = mat3( instanceMatrix ) * n; q = instanceMatrix * q;
         #endif
+        vShelf = floor( vB.z * 3.0 + 0.01 );
         vBw = ( modelMatrix * q ).xyz; vBn = mat3( modelMatrix ) * n; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vB, vBw, vBn; uniform vec2 uShelf; ${NOISE_PARS}
+      varying vec3 vB, vBw, vBn; flat varying float vShelf; uniform vec2 uShelf; ${NOISE_PARS}
       vec3 binding( float h ){ ${pal.map((p, i) => i < pal.length - 1 ? `if ( h < ${((i + 1) / pal.length).toFixed(4)} ) return ${p};` : `return ${p};`).join(' ')} }
       // the book at u: its left and right edge and its number
       vec3 bookAt( float u, float seed ){ float i = floor( u ), a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); if ( u < a ) { i -= 1.0; a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); } return vec3( a, i + 1.0 + 0.55 * ( hash12( vec2( i + 1.0, seed ) ) - 0.5 ), i ); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float bAO = 1.0;
       {
-        float row = floor( vB.y / uShelf.x ), fy = vB.y - row * uShelf.x, seed = floor( vB.z * 3.0 ) + row * 17.0;
+        float row = floor( vB.y / uShelf.x ), fy = vB.y - row * uShelf.x, seed = vShelf + row * 17.0;
         float u0 = vB.x / uShelf.y + hash12( vec2( seed, 2.0 ) ) * 9.0, px = fwidth( u0 ), far = smoothstep( 0.30, 0.85, px ), py = fwidth( vB.y );
         // the ray in the shelf's own frame: x along it, y up, z into it
         vec3 Nw = normalize( vBn ), Tw = normalize( cross( vec3( 0.0, 1.0, 0.0 ), Nw ) ), dX = dFdx( vBw ), dY = dFdy( vBw ), E = vBw - cameraPosition; float sg = sign( dot( dX, Tw ) * dFdx( vB.x ) + dot( dY, Tw ) * dFdy( vB.x ) + 1e-9 );
