@@ -354,6 +354,18 @@ export function makeStone(ctx, stone, { scale = 1, kind, hue = null, sigil = tru
     l.raycast = noRay; l.renderOrder = 6; group.add(l); dyn.push({ kind: 'sigil', obj: l, w: 0.06 + 0.05 * sg.intensity });
   }
 
+  // in doubt (ctx.doubts: ui/dreams.js, the owner's alone): a small dark moon goes round it until he has decided
+  let moon = null, looked = 0;
+  function doubted(t) {
+    const on = !!(ctx && ctx.doubts && k !== 'spark' && ctx.doubts.has(Number(stone.id)));
+    if (on === !!moon) return;
+    if (!on) { group.remove(moon.obj); for (const o of moon.own) o.dispose(); moon = null; return; }
+    const g = new THREE.IcosahedronGeometry(r * 0.17, 2), m = new THREE.MeshStandardMaterial({ color: 0x05060f, roughness: 0.22, metalness: 0.5, emissive: 0x2b3478, emissiveIntensity: 0.35 });
+    const lm = addMat(new THREE.Color(0x7f8de0), 0.34), o = new THREE.Group(), path = new THREE.Mesh(ringGeo(), lm), ball = new THREE.Mesh(g, m);
+    path.scale.setScalar(r * 1.62); path.rotation.x = Math.PI / 2; o.rotation.set(0.42, 0, 0.2); o.add(path, ball); for (const x of [path, ball]) x.raycast = noRay;
+    group.add(o); moon = { obj: o, ball, own: [g, m, lm] };
+  }
+
   const spin = 0.12 + 0.2 * (1 - (Number(val.value) || 0)) * 0.5, bobPh = (seed % 628) / 100;
   const title = firstWords(stone.claim) || (k === 'spark' ? 'A spark' : 'A stone');
   const interact = { kind: 'stone', id: stone.id, title, sub: (P.stage + (typeof val.value === 'number' ? ' · ' + val.value.toFixed(2) : '')) + (k === 'spark' ? ' · spark' : ''), data: publicStone(stone) };
@@ -367,6 +379,8 @@ export function makeStone(ctx, stone, { scale = 1, kind, hue = null, sigil = tru
       time.value = t;
       mesh.rotation.y += dt * spin;
       if (bob) body.position.y = Math.sin(t * 0.9 + bobPh) * 0.06 * r;
+      if (t - looked > 1 || t < looked) { looked = t; doubted(t); }
+      if (moon) { const a = t * 0.55 + bobPh; moon.ball.position.set(Math.cos(a) * r * 1.62, 0, Math.sin(a) * r * 1.62); }
       for (const d of dyn) {
         if (d.kind === 'ring' || d.kind === 'halo') d.obj.rotation.z += dt * d.w;
         else if (d.kind === 'sigil') d.obj.rotation.y += dt * d.w;
@@ -385,7 +399,7 @@ export function makeStone(ctx, stone, { scale = 1, kind, hue = null, sigil = tru
         }
       }
     },
-    dispose() { for (const o of own) { try { o.dispose(); } catch (e) { /* already freed */ } } own.length = 0; },
+    dispose() { for (const o of [...own, ...(moon ? moon.own : [])]) { try { o.dispose(); } catch (e) { /* already freed */ } } own.length = 0; moon = null; },
   };
 }
 

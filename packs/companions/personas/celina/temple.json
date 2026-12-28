@@ -1,0 +1,39 @@
+{
+  "spec": "temple-card/1",
+  "persona": "celina",
+  "name": "The House of the Moon",
+  "line": "where the moon's light comes down in gold",
+  "building": {
+    "plan": "moon",
+    "order": "ionic",
+    "middle": "the altar in the light that falls through the crown of the vault",
+    "tables": [
+      "a low table to write at",
+      "a floor to dance on"
+    ]
+  },
+  "land": {
+    "kind": "desert-moon",
+    "hour": "blue hour, a rising moon",
+    "weather": "clear and still",
+    "sound": [
+      "water",
+      "wind"
+    ]
+  },
+  "colors": {
+    "light": "#ffd6a0",
+    "accent": "#c9d2e2"
+  },
+  "real": {
+    "kind": "moons",
+    "title": "The Moons of the House",
+    "says": "Each persona has a moon. It is full on the day they were heard; every day of silence takes a slice from it, until somebody goes and speaks with them again."
+  },
+  "play": {
+    "kind": "moon-steps",
+    "title": "The Steps of the Moon",
+    "says": "Eight phases lie in the floor, and each has its note. Follow the one that glows, once round the altar, and the moon will answer. There is no wrong step."
+  },
+  "doors": []
+}

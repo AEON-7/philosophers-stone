@@ -9,7 +9,7 @@ import { pile, gate, fence, bench, path, basin, bows, pines, tuft, archer, raise
 
 export const F = 1.25, DECK = { x0: -22.4, z0: 36.6, x1: -16.8, z1: 40.9, y: 1.1 }, RX = 38, RZ = 9, RY = 0.88, LOOK = [21, -32.4];
 /** The three ways out of the forecourt: [where, turned, whither, hue of the veil]. */
-export const WAYS = [[[0, 0, 61.6], Math.PI, HOME, 0.62], [[-13, 0, 53.6], Math.PI / 2, 'workshop', 0.72], [[13, 0, 53.6], -Math.PI / 2, 'theatre', 0.94]];
+export const WAYS = [[[0, 0, 61.6], Math.PI, HOME, 0.62], [[-13, 0, 53.6], Math.PI / 2, 'tesla', 0.72], [[13, 0, 53.6], -Math.PI / 2, 'theatre', 0.94]];
 
 /** The paper walls light the boards of the veranda beside them, and behind the hall the steps and the snow too. */
 const PAPER = `if ( abs( P.x ) < 24.0 && P.z < -4.0 && P.z > -40.0 ) { vec3 W = vec3( 1.0, 0.479, 0.188 ) * uFire.y;

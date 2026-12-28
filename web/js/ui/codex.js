@@ -110,8 +110,9 @@ export function createCodex(ctx, ui) {
       side: h('span', { class: 'row-side', text: d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km' }), onclick: () => { close(); ui.goPoi(q); } }))));
   }
 
+  const art = h('div');                                       // below what they dreamed about the stones (./dreams.js), which draws itself and may hold words he is typing
   function renderDreams() {
-    const p = panes.dreams; p.textContent = '';
+    const p = art; p.textContent = ''; if (!art.isConnected) panes.dreams.append(art); if (ctx.dreams && !ctx.dreams.el.isConnected) panes.dreams.prepend(ctx.dreams.el);
     const d = presence && presence.dream;
     if (d && d.active && d.persona) {
       p.append(h('div', { class: 'dream-now' }, h('i', { class: 'pulse' }), h('div', {},
@@ -121,7 +122,7 @@ export function createCodex(ctx, ui) {
     }
     const recent = ((presence && presence.recent) || []).filter(Boolean);
     if (!recent.length) {
-      if (!(d && d.active)) p.append(empty('moon', 'No one is dreaming', presence ? 'The realm is still. When a persona dreams, its painting, song or shape will appear here and in its temple.' : 'Listening for dreams…'));
+      if (!(d && d.active) && !ctx.dreams) p.append(empty('moon', 'No one is dreaming', presence ? 'The realm is still. When a persona dreams, its painting, song or shape will appear here and in its temple.' : 'Listening for dreams…'));
     } else {
       p.append(h('div', { class: 'section-h', text: 'Recent dreams' }),
         h('ul', { class: 'rows' }, recent.slice(0, 24).map(r => {
@@ -215,6 +216,7 @@ export function createCodex(ctx, ui) {
     RENDER[id]();
     bodyEl.scrollTop = 0;
     if (focusTab) tabs[id].focus({ preventScroll: true });
+    if (id === 'dreams') ctx.dreams?.load();
     if (id === 'dreams' && !presence) ctx.api.x.presence().then(pr => { if (!presence) { presence = pr || {}; if (active === 'dreams') renderDreams(); } });
   }
 

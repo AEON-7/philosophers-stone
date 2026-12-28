@@ -37,6 +37,7 @@ export function door(state) {
   const open = h('input', { type: 'checkbox', checked: state.open }), talks = h('input', { type: 'checkbox', checked: state.talks }), seen = Object.entries(state.seen);
   const el = h('div', { class: 'st-form' }, helper(),
     h('p', { class: 'st-lede', text: 'An agent of yours can come into this world from wherever it lives. It sees your stones, holds a thought out to you when your work together brings one up, and does the tasks you leave at the door. You alone decide what is kept.' }),
+    h('p', { class: 'st-mist' }, 'The whole way in pictures: ', h('a', { href: 'https://github.com/AEON-7/philosophers-stone/blob/main/docs/HARNESS-GUIDE.md', target: '_blank', rel: 'noopener noreferrer', text: 'Your harness, step by step' })),
     label('Where does your agent live?', which), how,
     h('div', {}, h('p', { class: 'st-mist', text: 'Then say to it:' }), code('Look around in my Philosopher’s Stone, and hold a thought out to me when one deserves it.')),
     h('div', {}, h('label', { class: 'st-check' }, open, 'The door is open for agents on this computer'), h('label', { class: 'st-check' }, talks, 'They may read my talks too, so that they can dream over them with me')),

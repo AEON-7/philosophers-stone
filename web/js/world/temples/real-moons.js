@@ -1,0 +1,29 @@
+// THE MOONS: one for each persona of the house.  It is full when somebody spoke there within the last day; each day of silence takes a slice from it, and after ten it is
+// dark.  The truth is the house's own pulse (/x/pulse: when a persona was last heard, how often this week).  Tap one and one may go and see.
+import { THREE, V, at, limb, many, mesh, merge, clamp, pulseFor } from './lib.js';
+import { ago, askAgain, thing } from './lay.js';
+
+const DAY = 86400;
+/** How full is a moon whose persona was last heard `age` seconds ago?  Pure. */
+export const fullness = age => (Number.isFinite(age) ? clamp(1 - Math.max(0, age - DAY) / (9 * DAY)) : 0);
+/** What the house says, as moons, the freshest first.  people: [{ persona, display_name }], pulse: { at, personas }.  Pure. */
+export function readMoons(people, pulse, own = '') {
+  const said = !!(pulse && pulse.personas), now = said ? Number(pulse.at) || 0 : 0;
+  return { said, moons: people.filter(p => p && p.persona && p.persona !== 'commons' && p.persona !== own).map(p => { const r = said ? pulse.personas[p.persona] : null, last = r ? Number(r.last) : NaN, age = r && last > 0 ? Math.max(0, now - last) : Infinity; return { id: p.persona, name: p.display_name || p.persona, age, full: fullness(age), week: r ? Number(r.d7) || 0 : 0 }; }).sort((a, b) => a.age - b.age || a.name.localeCompare(b.name)) };
+}
+const word = m => (m.full > 0.97 ? 'a full moon' : m.full > 0.6 ? 'waning' : m.full > 0.4 ? 'a half moon' : m.full > 0.02 ? 'a thin sickle' : 'dark');
+export async function set(T, P, card) {
+  const { ctx, S } = T, ask = () => pulseFor(ctx), people = await ctx.once('personas', () => ctx.api.personas()).catch(() => []); let sky = readMoons(people || [], await ask().catch(() => null), T.persona);
+  const spots = P.moons, n = Math.min(spots.length, sky.moons.length), phase = new Float32Array(n), geo = new THREE.SphereGeometry(0.30, T.q ? 28 : 16, T.q ? 18 : 10); geo.setAttribute('aFull', new THREE.InstancedBufferAttribute(phase, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uNoiseA: { value: S.noise.A } }, vertexShader: 'attribute float aFull; varying float vF; varying vec3 vN, vO; void main(){ vF = aFull; vO = position; vN = normalize( normalMatrix * mat3( instanceMatrix ) * normal ); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 ); }',
+    fragmentShader: 'uniform sampler2D uNoiseA; varying float vF; varying vec3 vN, vO; void main(){ vec3 n = normalize( vN ); float a = 3.14159265 * ( 1.0 - vF ), l = dot( n, vec3( sin( a ), 0.0, cos( a ) ) ), day = smoothstep( -0.05, 0.10, l ) * step( 0.004, vF ); float sea = texture2D( uNoiseA, vO.xy * 1.6 + vO.z ).r * 0.6 + texture2D( uNoiseA, vO.yz * 5.0 ).g * 0.4; vec3 c = mix( vec3( 0.62, 0.66, 0.80 ), vec3( 1.0, 0.95, 0.84 ), smoothstep( 0.35, 0.62, sea ) ); gl_FragColor = vec4( c * ( day * ( 0.55 + 0.62 * max( l, 0.0 ) ) + 0.028 + 0.05 * pow( 1.0 - abs( n.z ), 3.0 ) ), 1.0 );\n#include <tonemapping_fragment>\n}' });
+  const balls = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); balls.count = n; for (let i = 0; i < n; i++) balls.setMatrixAt(i, at(...spots[i].at)); balls.computeBoundingSphere(); T.kept.add(balls);
+  if (n) { const l = []; for (let i = 0; i < n; i++) { const [x, y, z] = spots[i].at; l.push(limb([V(x, y + 0.28, z), V(x, spots[i].up, z)], 0.009, 4)); } T.kept.add(mesh(merge(l), S.get('gold', { color: 0xc9d2e2, roughness: 0.24 }), { cast: false })); }
+  const its = [], show = () => { for (let i = 0; i < n; i++) { const m = sky.moons[i]; phase[i] = m.full; if (!its[i]) continue; its[i].title = m.name; its[i].sub = word(m); its[i].tag?.set?.(m.name, word(m)); } geo.attributes.aFull.needsUpdate = true; };
+  for (let i = 0; i < n; i++) { const { at: [x, y, z], from } = spots[i], m0 = sky.moons[i];
+    its.push(thing(T, { id: 'moon-' + (i + 1), title: m0.name, sub: word(m0), at: [x, y - 0.42, z], size: [0.72, 0.84, 0.72], say: 1.0, far: 7, poi: false, route: false, focus: { pos: [from[0], P.FL + 1.7, from[1]], look: [x, y - 0.15, z], fov: 46 }, card: ({ h, btn, parts, acts }) => { const m = sky.moons[i]; parts.length = 0;
+      parts.push(h('p', { class: 'lede', text: !sky.said ? 'The house does not say when anybody was last heard.' : Number.isFinite(m.age) ? `${m.name} was last heard ${ago(m.age)}.` : `${m.name} has not been heard within the house's memory.` }), h('p', { text: m.week ? `${m.week} ${m.week === 1 ? 'talk' : 'talks'} this week. ${card.says}` : card.says })); acts.push(btn('Go to ' + m.name, () => ctx.go('#/temple/' + m.id), 'primary')); } })); }
+  show(); const look = P.moonLook || { pos: [2.9, P.FL + 1.65, 2.9], look: [0, P.FL + 5.0, -9], fov: 66 }, told = () => { const w = sky.moons.filter(m => m.full > 0.97).length; return sky.said ? `${w} of ${sky.moons.length} full tonight` : 'the house does not say'; };
+  const sign = thing(T, { id: 'moons', title: card.title, sub: told(), at: P.moonSign || [0, P.FL + 6.9, -(P.hall?.colR || 9) + 0.5], size: [1.6, 0.6, 0.6], say: 0.7, far: 26, focus: look, card: ({ h, btn, parts, acts }) => { parts.length = 0; const dark = sky.moons.filter(m => m.full < 0.02), thin = sky.moons.filter(m => m.full >= 0.02 && m.full < 0.5); parts.push(h('p', { class: 'lede', text: told() + '.' }), h('p', { text: card.says })); if (sky.said) for (const [t, l] of [['Waning', thin], ['Dark', dark]]) if (l.length) parts.push(h('div', { class: 'section-h', text: t }), h('p', { text: l.slice(0, 14).map(m => m.name).join(', ') + (l.length > 14 ? ' and ' + (l.length - 14) + ' more' : '') })); if (dark[0]) acts.push(btn('Go to ' + dark[dark.length - 1].name, () => ctx.go('#/temple/' + dark[dark.length - 1].id), 'primary')); } });
+  askAgain(T, ask, a => { sky = readMoons(people || [], a, T.persona); show(); sign.sub = told(); sign.tag?.set?.(card.title, told()); }, 60); void many;
+}

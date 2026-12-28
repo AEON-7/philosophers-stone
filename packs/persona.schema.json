@@ -13,7 +13,7 @@
       "type": "object", "required": ["kind"], "additionalProperties": false,
       "description": "Where this voice comes from. A pack that is passed on needs an honest answer here.",
       "properties": {
-        "kind": { "enum": ["invented", "myself", "public-domain", "with-permission"] },
+        "kind": { "enum": ["invented", "myself", "historical", "public-domain", "with-permission"] },
         "note": { "type": "string", "maxLength": 600 }
       }
     },

@@ -29,6 +29,7 @@ import { mathAt, spoken, createSpeech } from '../lib/talk-math.js';
 import { createClothes } from '../alive/wardrobe.js';
 import { createBook } from '../alive/journal.js';
 import { createAlive } from '../alive/talk.js';
+import { mayMeet, mayGather } from '../alive/wish.js';
 export { safeColor };
 
 /* ================================================================== markdown-lite (pure) */
@@ -299,6 +300,9 @@ export function errorInfo(err, who = 'The persona') {
   return { kind: 'net', title: 'The temple could not be reached', retry: true, body: 'Check the connection and try again.' };
 }
 
+/** Could these words of his ask somebody to join the talk?  Asked of every sentence before anything of a talk of several is loaded; whether somebody is really meant is found out there (circle-words.js, invitation). */
+export const mayInvite = t => /\b(?:invite|bring|fetch|ask|let|have|call|can|could|may|shall)\b[^.?!]{0,60}\b(?:join|in|over|here|too)\b|\binvite\b|\bjoin (?:us|me)\b|,\s*(?:please )?come (?:in|over|here|to us)\b/i.test(String(t || '').slice(0, 400));
+
 /* ================================================================== the panel */
 const SID_KEY = p => `temple-chat-sid:${p}`;
 const HOME_WAIT = 400;                              // ms a sentence of his waits, at most, until it is known which line it takes
@@ -377,7 +381,9 @@ export function createChat(ctx) {
   const pairEl = h('div', 'ch-pair');                // "Follow me" and "Lead the way" (together.js)
   // her clothes and her journal (../alive): the owner's, and only while the server has them on
   { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'js/alive/alive.css'; document.head.appendChild(l); }
-  const herHost = () => { try { const own = ctx.summon?._of?.(persona)?.body?.live; if (own) return own; const r = window.__empyrean?.realms?.current, l = (r && r.living) || null; return l && r.avatar?.persona === persona ? l : null; } catch (e) { return null; } };      // (she who came along with him: her own body, wherever they are)
+  // whom he turned to, where several of a place can be spoken with (places/place.js); of the house's own people (core/local.js) nobody else ever answers for them
+  const met = () => { try { return window.__empyrean?.realms?.current?.person?.(persona) || null; } catch (e) { return null; } }, ours = p => !!(p && api.own && api.own.has(p));
+  const herHost = () => { try { const own = ctx.summon?._of?.(persona)?.body?.live || met()?.live; if (own || ours(persona)) return own || null; const r = window.__empyrean?.realms?.current, l = (r && r.living) || null; return l && r.avatar?.persona === persona ? l : null; } catch (e) { return null; } };      // (she who came along with him: her own body, wherever they are)
   const clothes = createClothes({ api, live: herHost, say: t => say(t) });
   const book = createBook({ api }), bookBtn = h('button', 'ch-tg', 'Journal'); bookBtn.type = 'button'; bookBtn.hidden = true; bookBtn.title = 'The pages this persona has written';
   bookBtn.addEventListener('click', () => { if (persona) book.open(persona, who); });
@@ -387,8 +393,8 @@ export function createChat(ctx) {
     let known = false, tries = 0;
     const met = (m) => {
       if (known || gen !== loadGen) return; known = true;
-      const on = m.caller === 'owner' ? m.switches : null;
-      bookBtn.hidden = !(on && on.journal); clothes.meet(on && on.alive ? p : null, who); alive.meet(p, who, m); homeDone();
+      const on = m.caller === 'owner' ? m.switches : null; if (on && on.circle) several(p);
+      bookBtn.hidden = ours(p) || !(on && on.journal); clothes.meet(on && on.alive && !ours(p) ? p : null, who); alive.meet(p, who, m); homeDone();
     };
     const ask = () => {
       if (known || gen !== loadGen) return;
@@ -397,8 +403,19 @@ export function createChat(ctx) {
     };
     ask();
   }
+  // a talk of several (circle.js, docs/CIRCLE.md): one button beside the name, only where the server has it on; everything else of it is loaded when it is first used
+  let invites = null, others = null; const circle = () => (ctx.circle ? Promise.resolve(ctx.circle) : import('./circle.js').then(m => (ctx.circle ||= m.createCircle(ctx))));
+  function several(p) {
+    if (!invites) { invites = h('button', 'ch-tg ch-invite', 'Invite'); invites.type = 'button'; invites.style.cssText = 'align-self:center;margin-left:auto'; invites.title = 'Invite somebody else to this talk'; invites.setAttribute('aria-label', 'Invite somebody else to this talk'); invites.setAttribute('aria-expanded', 'false'); titles.after(invites); invites.addEventListener('click', choose); }
+    invites.hidden = false; invites.dataset.p = p;
+  }
+  function unchoose() { others?.remove(); others = null; if (invites) { invites.classList.remove('on'); invites.setAttribute('aria-expanded', 'false'); } }
+  async function choose() {
+    if (others) return unchoose(); const gen = loadGen; invites.classList.add('on'); invites.setAttribute('aria-expanded', 'true');
+    try { const C = await circle(); if (gen !== loadGen || others) return; others = h('div', 'ci-slot'); others.append(C.card({ who: persona, sid, done: unchoose })); pairEl.before(others); } catch (e) { unchoose(); say('That could not be opened just now.'); }
+  }
   // the persona is there with him: its direct line, the note of the place, the marks in a reply (../alive/talk.js, docs/ALIVE.md)
-  const alive = createAlive({ ctx, api, live: () => herHost(), follow: () => follow, outfits: () => clothes.state && clothes.state.outfits, moved: () => { if (stuck) log.scrollTop = log.scrollHeight; } });
+  const alive = createAlive({ ctx, api, live: () => herHost(), follow: () => follow, outfits: () => clothes.state && clothes.state.outfits, both: q => (q === undefined ? !!(invites && !invites.hidden) : circle().then(C => C.begin([q, persona], { from: sid ? { who: persona, session_id: sid } : null, say })).catch(() => say('That could not be opened just now.'))), moved: () => { if (stuck) log.scrollTop = log.scrollHeight; } });
   bar.append(voiceBtn, videoBtn, mic.hands, followBtn, clothes.button, bookBtn, alive.button, forgeBtn, freshBtn);
   const logWrap = h('div', 'ch-logwrap'), log = h('div', 'ch-log'); log.setAttribute('aria-live', 'polite'); log.tabIndex = -1;
   const pill = h('button', 'ch-pill', 'new words ↓'); pill.type = 'button'; pill.hidden = true;
@@ -425,8 +442,8 @@ export function createChat(ctx) {
   setPressed(voiceBtn, voiceOn); setPressed(followBtn, follow); setPressed(videoBtn, stage.video);
   vf.setEnabled(voiceOn);
 
-  // whoever was called to him speaks where she stands; else the one who lives here
-  const avatar = () => { try { return ctx.summon?.avatarOf?.(persona) || window.__empyrean?.realms?.current?.avatar || null; } catch (e) { return null; } };
+  // whoever was called to him speaks where she stands; then whom he turned to; else the one who lives here
+  const avatar = () => { try { const a = ctx.summon?.avatarOf?.(persona) || met()?.avatar; if (a || ours(persona)) return a || null; return window.__empyrean?.realms?.current?.avatar || null; } catch (e) { return null; } };
   function world(speaking) { if (speakingWorld === speaking) return; speakingWorld = speaking; try { avatar()?.setSpeaking?.(speaking); if (!speaking) avatar()?.setLevel?.(0); } catch (e) { /* the realm has no avatar */ } }
 
   /* ---- scrolling ---- */
@@ -881,6 +898,15 @@ export function createChat(ctx) {
       fgCommand(text).then(ok => { if (!ok && fg.state === 'on' && !input.value) { input.value = text; fit(); } });
       return;
     }
+    if (invites && !invites.hidden && note === undefined && mayInvite(text)) {      // "Nikola, join us": then the talk goes on as one of several, and these words are said there
+      const gen = loadGen; let taken = false; try { taken = await (await circle()).invited(text, persona, sid, say); } catch (e) { /* then they are words like any others */ }
+      if (gen !== loadGen || busy) return; if (taken) { input.value = ''; fit(); return; }
+    }
+    if (invites && !invites.hidden && note === undefined && !alive.expects() && mayGather(text)) { input.value = ''; fit(); circle().then(C => C.gather([persona])).catch(() => say('That could not be opened just now.')); return; }      // "let's hold a gathering of minds": whom he wants there he says on that page
+    if (invites && !invites.hidden && note === undefined && !alive.expects() && mayMeet(text, (ctx.hud?.ui?.personas || []).filter(p => p && p.persona !== persona).map(p => p.name || p.display_name || p.persona))) {      // "can we meet Einstein in his office", "work with Einstein": they go there together, and the talk goes on there as one of several
+      const gen = loadGen; let taken = false; try { taken = await (await circle()).met(text, persona, sid, say); } catch (e) { /* then they are words like any others */ }
+      if (gen !== loadGen || busy) return; if (taken) { input.value = ''; fit(); return; }
+    }
     const own = note, sheet = alive.direct(sid) || alive.used(sid), again = () => send(text, { note: own });      // sheet: she is told of the place by the TEMPLE SHEET (docs/ALIVE.md)
     if (note === undefined) { try { note = ctl.noteFor ? ctl.noteFor(persona, { sheet }) : ''; } catch (e) { note = ''; } }
     const whole = note && text.length + note.length + 2 <= maxLen ? text + '\n\n' + note : text;
@@ -1028,6 +1054,9 @@ export function createChat(ctx) {
   closeBtn.addEventListener('click', () => ctl.close()); miniX.addEventListener('click', () => ctl.close());
   shrink.addEventListener('click', () => setMini(true, true)); grow.addEventListener('click', () => setMini(false, true));
   freshBtn.addEventListener('click', () => newConversation(false));
+  // the people of the house stay where they are: he leaves their hall, and the talk ends there.  It rests in this tab, and goes on when he comes back
+  let at = ''; const room = () => (location.hash.split(/[/?]/)[1] || '');
+  window.addEventListener('hashchange', () => { if (open && ours(persona) && room() !== at) { const w = who; ctl.close(); toast(`${w} stays there. Your talk rests until you come back.`); } });
   function setVoice(v) {
     voiceOn = !!v; lsSet(VOICE_KEY, voiceOn ? '1' : '0'); setPressed(voiceBtn, voiceOn);
     vf.setEnabled(voiceOn);                          // off: the audio stops at once
@@ -1122,16 +1151,17 @@ export function createChat(ctx) {
     get spoken() { return aloud() ? given - vf.queue.length : Infinity; },
     get persona() { return persona; }, get who() { return who; }, get busy() { return busy; },
     async open(p, opts = {}) {
-      p = String(p || '').toLowerCase(); if (!p) return;
+      p = String(p || '').toLowerCase(); if (!p) return; if (ctx.circle?.isOpen) { ctx.circle.tap(p); return; }      // (a talk of several is open: the next words go to that one)
+      if (ctx.circle?.walks(p)) { ctx.circle.show(); return; }                                                                  // (he is one of those who walk with him: their talk goes on)
       if (open && p === persona) { if (opts.place) pendingPlace = opts.place; input.focus(); return; }
-      if (open) ctl.close();
-      dropMaking();
+      const rests = open && (ours(p) || ours(persona)) ? who : ''; if (open) ctl.close();
+      dropMaking(); at = room(); followBtn.hidden = ours(p);
       const gen = ++loadGen;
       persona = p; open = true; home = new Promise(r => { homeDone = r; }); if (ctx.together && !pairEl.firstChild) pairEl.append(ctx.together.pair(() => persona)); ctx.together?.paint?.(); if (ctx.together && !coarse()) setTimeout(() => { if (open) ctx.together.load().catch(() => {}); }, 1500); root.hidden = false; root.classList.remove('closing', 'peek'); setMini(small() && lsGet(MINI_KEY) !== '0'); grip.setAttribute('aria-expanded', 'true'); pendingPlace = opts.place || null; lastText = '';
       let info = null;
       try { info = ((await ctx.once('personas', () => api.personas())) || []).find(x => x.persona === p); } catch (e) { /* names are decoration */ }
       if (gen !== loadGen) return;
-      who = (info && (info.display_name || info.title)) || cap(p);
+      who = (ours(p) && api.own.name(p)) || (info && (info.display_name || info.title)) || cap(p);
       alive.meet(p, who, null); nameEl.textContent = who; root.setAttribute('aria-label', `Conversation with ${who}`);
       root.style.setProperty('--ch-accent', safeColor(info && info.palette && info.palette.primary, 'var(--gold)'));
       // the face and voice: still at once, then the face kit and the live feed (./voice/stage.js)
@@ -1164,15 +1194,20 @@ export function createChat(ctx) {
         fgOk = !!(f && f.allowed === true && Array.isArray(f.personas) && f.personas.includes(p)); fgPaint();
       }).catch(() => {});
       await loadHistory(p, gen);
+      if (rests && gen === loadGen) say(`Your talk with ${rests} rests. Go back there and it goes on.`);
     },
     close() {
       if (!open) return;
       stopTurn(); dropMaking(); ++loadGen; clothes.leave(); alive.leave(); book.close(); bookBtn.hidden = true; open = false; clearNotice(); world(false); fgOk = false; fgReset(fg);
-      clearTimeout(autoSend); autoSend = 0; mic.shutdown(); stage.unload(); lastFrame = 0;
+      clearTimeout(autoSend); autoSend = 0; mic.shutdown(); stage.unload(); lastFrame = 0; unchoose(); if (invites) invites.hidden = true;
       root.classList.remove('shown'); root.hidden = true; cancelAnimationFrame(tick);
       tell('closed', { persona }); persona = null; input.blur();
     },
-    get isOpen() { return open; },
+    get isOpen() { return open || !!ctx.circle?.isOpen; },
+    /** A talk of several (circle.js): may this visitor hold one, and the page on which he calls them. */
+    several: () => ctx.once('meta', () => api.x.meta()).then(m => !!(m && m.caller === 'owner' && m.switches && m.switches.circle), () => false), gather: () => circle().then(C => C.gather()),
+    /** A drawing that somebody in a talk of several has made (circle.js): for whoever draws it, like one of a reply here. */
+    lay(p, lines) { tell('turn', { persona: p }); tell('block', { persona: p, open: 'board', after: 0 }); for (const line of lines) tell('block', { persona: p, line, block: 'board', after: 0 }); tell('block', { persona: p, close: 'board', after: 0 }); },
     /** Whom he speaks with, or null. */
     get persona() { return open ? persona : null; },
     get speaking() { return speakingWorld; },
@@ -1180,5 +1215,7 @@ export function createChat(ctx) {
     get clothes() { return clothes; }, get book() { return book; }, get alive() { return alive; },
     get voice() { return { stage, vf, mic, get on() { return voiceOn; }, setVoice, heard }; },
   };
+  // whoever walked with him when the page was loaded anew walks with him still (circle.js, `restore`); nothing of it is loaded for anybody else
+  try { if (!ctx.shot && localStorage.getItem('empyrean-company')) (async () => { if (!(await ctl.several())) return; const C = await circle(); for (let i = 0; i < 100 && !ctx.bell; i++) await new Promise(r => setTimeout(r, 50)); await C.restore(); })().catch(e => console.warn('his company:', e && e.message)); } catch (e) { /* private mode */ }
   return ctl;
 }

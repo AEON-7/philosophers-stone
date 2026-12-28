@@ -1,0 +1,95 @@
+{
+ "spec": "temple/figure@1",
+ "persona": "celina",
+ "version": "1",
+ "maker": "AEON-7",
+ "link": "https://github.com/AEON-7/philosophers-stone",
+ "licence": "Apache-2.0",
+ "may_be_changed": true,
+ "may_be_sold": true,
+ "likeness": "Nobody. She is invented.",
+ "credits": [
+  {
+   "what": "Her walks are made from recorded walks, his from measurements of them: laid on another body, feet planted again, led into loops, softened.",
+   "work": "The 100STYLE Dataset",
+   "by": "Ian Mason",
+   "link": "https://www.ianxmason.com/100style/",
+   "licence": "CC BY 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+   "files": [
+    "motion.glb"
+   ]
+  },
+  {
+   "what": "The head began as the light template of this face model and was shaped by our own code.",
+   "work": "ICT-FaceKit",
+   "by": "USC Institute for Creative Technologies",
+   "link": "https://github.com/ICT-VGL/ICT-FaceKit",
+   "licence": "MIT",
+   "files": [
+    "figure.glb"
+   ]
+  }
+ ],
+ "reach": "may walk along",
+ "living": true,
+ "wears": "gown",
+ "outfits": {
+  "gown": {
+   "title": "Temple gown: pearl silk, broad collar, girdle of the sun",
+   "near": "gown.glb",
+   "far": "gown_far.glb"
+  },
+  "linen": {
+   "title": "Linen dress: washed flax, woven bands of indigo and ochre",
+   "near": "linen.glb",
+   "far": "linen_far.glb"
+  }
+ },
+ "files": {
+  "contact.json": {
+   "bytes": 12542,
+   "sha256": "54dfa46f98dc02957f51965c6718a48ab96d88f4f05f01d57158ee8afa76c29a"
+  },
+  "figure.glb": {
+   "bytes": 24668212,
+   "sha256": "e692fa3e7c6c55d454925487ff4b7ca9b63b1c38b6df8c9a9354c55c42ba89b5"
+  },
+  "gown.glb": {
+   "bytes": 3800760,
+   "sha256": "503a90e1d8a4e7f551b9fb6f3b3b1ace72e500281f260d5b4890e5211d389e40"
+  },
+  "gown_far.glb": {
+   "bytes": 781572,
+   "sha256": "978c237558a3cbf19cd2d7e07a984ccdcd1a04d1aeb4932aac39eaa268011393"
+  },
+  "hair.bin": {
+   "bytes": 14907376,
+   "sha256": "f730e85e7020921d44b06745a589db6a11b5fa1d8760ece0316c65941f1a2e17"
+  },
+  "linen.glb": {
+   "bytes": 3505944,
+   "sha256": "30c31de60289cf4b92e41395cdb24a1815d902f8533e566fe925989e5612a86d"
+  },
+  "linen_far.glb": {
+   "bytes": 487180,
+   "sha256": "a1ea5ef4fd0c6912931097bba016895379e05790c3ed4f2a5e39bd61d00ea45e"
+  },
+  "living.bin": {
+   "bytes": 5079712,
+   "sha256": "5465bac7d2c763c44c89b23e61995b546a66d0567275de5cd4df9d19b2111fdb"
+  },
+  "living.json": {
+   "bytes": 12242,
+   "sha256": "9f875462b5233a95d65d89ba44bf78b2d6d3153829825093ca09cc5eb274cf7d"
+  },
+  "look.json": {
+   "bytes": 1570,
+   "sha256": "5d6bfc84c3bad0f7e742baf700fd353395667344ce8989941ce99e859e7b3005"
+  },
+  "motion.glb": {
+   "bytes": 4607148,
+   "sha256": "bd23fca18c43d26cbf047bad832c4bd2168188d7349b412a1ad1cdd1dc46b3eb"
+  }
+ }
+}

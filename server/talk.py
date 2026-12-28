@@ -96,7 +96,7 @@ class Talks:
     def __init__(self, settings, personas, store, sparks, dreams=None):
         self.settings, self.personas, self.store, self.sparks, self.dreams = settings, personas, store, sparks, dreams
         self.library, self.lock, self.now = Library(), threading.Lock(), set()
-        self.art = None                                                 # server/art.py; app.py ties it in
+        self.art = self.breath = None                                   # server/art.py, server/breath.py; app.py ties them in
 
     def system(self, p: dict, question: str, hold=True, session='') -> str:
         """Who the persona is, what they remember, their stones, how a thought is held out, and what of their texts fits."""
@@ -122,6 +122,8 @@ class Talks:
                 text += f'\n\n{OUT}\n' + '\n'.join('- ' + w for w in done)
         if hold and self.art and (can := self.art.told(session)):
             text += f'\n\n{can}'
+        if hold and self.breath and (line := self.breath.told()):
+            text += f'\n\n{line}'
         found = self.library.find(p['corpus'], question, total // 4)
         if found:
             text += f'\n\n{READ}\n\n' + '\n\n'.join(f'[{name}]\n{piece}' for name, piece in found)
@@ -229,6 +231,44 @@ class Talks:
             with self.lock:
                 self.now.discard(session)
             tell('done', {'content': answer, 'outcome': 'completed' if ok else 'error', 'streamed': True, 'secs': round(time.time() - t0, 2)})
+
+    def begin_aside(self, pid: str) -> tuple[dict, str]:
+        p, name = self._who(pid), 'aside-' + pid
+        with self.lock:
+            if name in self.now or len(self.now) >= 4:
+                raise Busy('still answering; try again in a moment')
+            self.now.add(name)
+        return p, name
+
+    def aside(self, p: dict, name: str, text: str, emit) -> None:
+        """One answer outside of every talk.  Nothing of it is kept, and no thought is held out."""
+        gone, said, ok = False, [], False
+        try:
+            for kind, what in load(self.settings).send(p, f'task-aside-{time.time_ns()}', [{'role': 'system', 'content': self.system(p, text, hold=False)}, {'role': 'user', 'content': text}], lambda: gone):
+                if kind == 'text':
+                    said.append(str(what))
+                    emit('delta', {'text': str(what)})
+            ok = bool(''.join(said).strip())
+        except OSError:
+            gone = True
+        except Refused as e:
+            said.clear()
+            self._quiet(emit, 'error', {'message': e.words, 'why': e.why, 'retry_after': e.retry_after})
+        except Exception as e:
+            print(f'connector: {type(e).__name__}: {e}', flush=True)
+            self._quiet(emit, 'error', {'message': f'The connector failed ({type(e).__name__}).', 'why': 'bad answer'})
+        finally:
+            with self.lock:
+                self.now.discard(name)
+            if not gone:
+                self._quiet(emit, 'done', {'content': ''.join(said).strip(), 'outcome': 'completed' if ok else 'error', 'streamed': True})
+
+    @staticmethod
+    def _quiet(emit, name, data) -> None:
+        try:
+            emit(name, data)
+        except OSError:
+            pass
 
     # ---- a task: the same, without anybody waiting
     def hand_over(self, pid: str, words: str, by='') -> dict:

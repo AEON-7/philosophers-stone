@@ -2,13 +2,14 @@
 
 - Begin with the skill, or the page in `docs/`, for what you are asked to do; what this project is, `README.md` tells.
   `skills/stone-setup/SKILL.md` to set up, repair or move a world; `skills/stone-harness/SKILL.md` to connect a harness, yours or another;
-  `skills/stone-persona/SKILL.md` to make a persona; `skills/stone-guest/SKILL.md` to use somebody's world with them from day to day.
+  `skills/stone-persona/SKILL.md` to make a persona; `skills/stone-realm/SKILL.md` to build, try and share a realm; `skills/stone-guest/SKILL.md` to use
+  somebody's world with them from day to day.
 - Setting up a world for somebody: `docs/FIRST-START.md`, from the questions to the first evening. `python3 run.py check` names every fault and the next step;
   `python3 run.py try` proves with their model that talks, stones, sparks, dreams, memory and the door work.
 - `python3 run.py find` (and `find voice`, `find art`) lists what answers on this computer and in the home network: ask the person before you run it, it knocks at the
   doors of their other computers; `--in here` stays on this one. Addresses, keys and the model "auto": `docs/MIND.md`.
 - Pictures and films, and which ComfyUI workflow would do: `docs/ART.md`.
-- What all of it is for: `docs/STONES.md`. Joining a harness, as the mind of the personas or as a guest: `docs/HARNESS.md`.
+- What all of it is for: `docs/STONES.md`. Joining a harness, as the mind of the personas or as a guest: `docs/HARNESS.md`; the same in pictures, to show to a person: `docs/HARNESS-GUIDE.md`.
 - A person's world is `settings.toml`, `data/` and `secrets/`. Never commit them, never copy them elsewhere, never print
   what is in `secrets/`. Do not read talks, dreams or memory pages unless you were asked to. Never keep a stone
   yourself: hold the thought out, the person decides.

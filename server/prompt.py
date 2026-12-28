@@ -10,6 +10,16 @@ HOME = 'https://github.com/AEON-7/philosophers-stone'
 AWAY = f'If it is not on my computer yet: it lives at {HOME}. Ask me where to put it, and get it from there.'
 
 
+def short(p: Path) -> str:
+    """~/stone instead of the whole path: whoever shows their prompt to others does not show the name of their account with it."""
+    p = p.resolve()
+    try:
+        inside = p.relative_to(Path.home().resolve())
+    except (ValueError, RuntimeError):                                # not in the home folder, or there is none
+        return str(p)
+    return '~/' + inside.as_posix() if inside.parts else '~'
+
+
 def prompt(settings=None, at='') -> str:
     """Without settings: for somebody who has nothing yet.  With them: it says where this world is, and at which address it runs."""
     text = (Path(__file__).with_name('prompt.txt')).read_text('utf-8').strip()
@@ -18,5 +28,6 @@ def prompt(settings=None, at='') -> str:
     runs = f' It runs at {at}.' if at else ''
     if settings.inside:
         return text.replace('{where}', f'It is on my computer already, in Docker.{runs} Its folder is the one with its compose.yaml; ask me if you do not find it.')
-    kept = '' if settings.home.resolve() == ROOT.resolve() else f' What it keeps is in {settings.home.resolve()}.'
-    return text.replace('{where}', f'It is on my computer already, in the folder {ROOT.resolve()}.{kept}{runs}')
+    kept = '' if settings.home.resolve() == ROOT.resolve() else f' What it keeps is in {short(settings.home)}.'
+    tilde = ' (~ is my home folder.)' if '~' in short(ROOT) + kept else ''
+    return text.replace('{where}', f'It is on my computer already, in the folder {short(ROOT)}.{kept}{tilde}{runs}')

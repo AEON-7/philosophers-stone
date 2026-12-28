@@ -1,5 +1,7 @@
 # Connect your harness
 
+**The same with pictures, step by step: [HARNESS-GUIDE.md](HARNESS-GUIDE.md).** This page is the full table.
+
 A harness is the program your agents live in: Hermes, OpenClaw, Claude Code, Codex, Goose and others. There are two ways to join
 one to this world, and you can use both.
 

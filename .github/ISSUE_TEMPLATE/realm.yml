@@ -1,0 +1,49 @@
+name: Submit a realm
+description: You have built a realm and want it on the shared list
+title: "Realm: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for building something. What is taken and what is not: [realms/README.md](https://github.com/AEON-7/philosophers-stone/blob/main/realms/README.md)
+  - type: input
+    id: link
+    attributes:
+      label: Its link, with the version
+      description: The page of your realm at one commit
+      placeholder: https://github.com/you/my-realm/tree/0123456789abcdef0123456789abcdef01234567
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: Its line for the list
+      description: "Printed by: python3 run.py realm data/realms/my-realm <link>"
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What does one see there, and what can one do?
+      description: Pictures are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: others
+    attributes:
+      label: What in it is by others?
+      description: Models, pictures, sounds, code; from whom, and under which licence. "Nothing" is a good answer too.
+    validations:
+      required: true
+  - type: checkboxes
+    id: yes
+    attributes:
+      label: Before you send it
+      options:
+        - label: I let it into my own world by its link, and it works in the closed room.
+          required: true
+        - label: I made it or may pass it on, and its licence lies beside it.
+          required: true
+        - label: It shows no living person without their written yes.
+          required: true

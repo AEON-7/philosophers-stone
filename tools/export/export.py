@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / 'manifest.json'
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|new URL\(\s*)(['"`])(\.{1,2}/[^'"`$]+)\1""")
-# Parts the platform asks for only when somebody has them (a living figure, the bell, the great table of missions).  Each asks first and does without.
-LATER = {'web/js/figure/host.js', 'web/js/figure/resident.js', 'web/js/figure/summon.js', 'web/js/figure/together.js', 'web/js/ui/bell.js', 'web/js/ui/together.js',
-         'web/js/ui/warroom-page.js', 'web/js/world/places/proof/sample.js'}
+# Parts the platform asks for only where the server has them switched on, which this edition's does not (talks of several, the workshop, the great table of missions).  Each asks first and does without.
+LATER = {'web/js/ui/circle.js', 'web/js/ui/dreams.js', 'web/js/ui/reader.js', 'web/js/ui/study.js', 'web/js/ui/workshop.js', 'web/js/ui/warroom-page.js', 'web/js/figure/circle.js', 'web/js/figure/circle-rules.js',
+         'web/js/world/places/proof/sample.js'}
 
 
 def die(msg):

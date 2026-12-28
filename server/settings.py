@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / 'settings.example.toml'
-REALMS = ('library', 'forge', 'dojo')
+REALMS = ('library', 'forge', 'dojo', 'einstein', 'tesla', 'cave')
 HARNESS = {'hermes': 'X-Hermes-Session-Id', 'openclaw': 'x-openclaw-session-key'}      # [ai] session: the header in which each of them wants the name of a talk
 LOCAL = ('127.0.0.1', 'localhost', '::1')
 LOCK = threading.RLock()

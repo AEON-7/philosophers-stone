@@ -1,0 +1,11 @@
+/* Inside the room of a fetched realm (apart-inside.js): only the card of what one clicks on. */
+#card { position: fixed; left: 50%; bottom: max(76px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(201, 164, 94, 0.35);
+  background: rgba(10, 11, 24, 0.86); color: #f1e9da; font: 400 18px/1.45 'Cormorant Garamond', Georgia, serif; }
+#card b { display: block; font: 400 15px/1.4 Cinzel, Georgia, serif; letter-spacing: 0.08em; color: #e6cd96; }
+#card i { color: #c9c2b4; }
+#card p { margin: 8px 0 0; }
+#card[hidden] { display: none; }
+#stick { position: fixed; left: 22px; bottom: calc(26px + env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; touch-action: none; display: grid; place-items: center; border: 1px solid rgba(231, 201, 122, 0.3); background: rgba(8, 9, 21, 0.35); }
+#stick[hidden] { display: none; }
+#stick i { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(231, 201, 122, 0.5); background: radial-gradient(circle at 40% 35%, rgba(231, 201, 122, 0.3), rgba(8, 9, 21, 0.7)); }
+@media (pointer: coarse) { #card { bottom: calc(156px + env(safe-area-inset-bottom)); } }

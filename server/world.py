@@ -4,14 +4,12 @@ from __future__ import annotations
 import colorsys
 import re
 import time
-import tomllib
 
 from . import places
 from .store import Store
 
 ONE_ROOM = {'id': 'first', 'name': 'The First Chapel', 'about': 'Where the stones of this persona stand until they have rooms of their own.', 'motif': 'library'}
 GOLD = 0.12
-REALM_ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,39}$')
 
 
 def _hex(h, s, v) -> str:
@@ -31,28 +29,13 @@ def public(s: dict | None) -> dict | None:
 
 
 class World:
-    def __init__(self, settings, personas, store: Store, sparks):
-        self.settings, self.people, self.store, self.sparks = settings, personas, store, sparks
-
-    # ---- realms of one's own
-    def realms(self) -> list[dict]:
-        """data/realms/<id>/realm.toml (title, sub, hue) beside index.js; docs/REALMS.md."""
-        base, out = self.settings.data / 'realms', []
-        for d in sorted(base.iterdir()) if base.is_dir() else ():
-            if not REALM_ID.match(d.name) or not (d / 'index.js').is_file():
-                continue
-            try:
-                t = tomllib.loads((d / 'realm.toml').read_text('utf-8')) if (d / 'realm.toml').is_file() else {}
-            except (OSError, ValueError):
-                t = {}
-            hue = t.get('hue')
-            out.append({'id': d.name, 'title': str(t.get('title') or d.name.replace('-', ' ').title())[:60], 'sub': str(t.get('sub') or '')[:140], 'hue': hue if isinstance(hue, (int, float)) and 0 <= hue <= 1 else 0.55})
-        return out
+    def __init__(self, settings, personas, store: Store, sparks, realms):
+        self.settings, self.people, self.store, self.sparks, self.realms = settings, personas, store, sparks, realms
 
     def record(self) -> dict:
         """What index.html carries (web/js/stone/world.js reads it)."""
         w, s = self.settings.all()['world'], self.settings.all()['support']
-        return {'name': w['name'], 'framework': w['framework'], 'realms': w['realms'], 'own': self.realms(), 'started': bool(w['started']), 'support': {'link': s['link'], 'label': s['label']} if s['link'].startswith('https://') else {}}
+        return {'name': w['name'], 'framework': w['framework'], 'realms': w['realms'], 'own': self.realms.rows(), 'started': bool(w['started']), 'support': {'link': s['link'], 'label': s['label']} if s['link'].startswith('https://') else {}}
 
     def quarry(self, pid='') -> list[dict]:
         """The sparks that wait for the person, in the form the browser knows; they lie in the quarry of the temple."""

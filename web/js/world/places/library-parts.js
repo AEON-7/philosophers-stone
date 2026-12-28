@@ -28,7 +28,8 @@ export function bookWall(S, { pitch = 0.8, width = 0.17 } = {}) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float bAO = 1.0;
       {
-        float row = floor( vB.y / uShelf.x ), fy = fract( vB.y / uShelf.x ) * uShelf.x, seed = vShelf + row * 17.0;
+        float row = floor( vB.y / uShelf.x ), fy = fract( vB.y / uShelf.x ) * uShelf.x, seed = vShelf + row * 17.0;       // flat, see library/books.js
+       
         float u = vB.x / uShelf.y + hash12( vec2( seed, 2.0 ) ) * 9.0, px = fwidth( u ), far = smoothstep( 0.30, 0.85, px ), py = fwidth( vB.y );
         float i = floor( u ); float a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); if ( u < a ) { i -= 1.0; a = i + 0.55 * ( hash12( vec2( i, seed ) ) - 0.5 ); }
         float b = i + 1.0 + 0.55 * ( hash12( vec2( i + 1.0, seed ) ) - 0.5 ), x = clamp( ( u - a ) / ( b - a ), 0.0, 1.0 );

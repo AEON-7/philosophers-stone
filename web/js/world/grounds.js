@@ -7,7 +7,8 @@
 //   const g = await buildGrounds(ctx, persona, { clear: 46 })
 //   → { object, colliders, occluders, interactables, pois, ground(x,z), bounds, update(t,dt,camera), dispose(), onRoute(sub) }
 //
-// Options: clear (46), horizon (true: two K.range ridges), mistColor. Place labels hide while the visitor is focused
+// Options: clear (46), horizon (true: two K.range ridges), mistColor; bare (false): only the places, their walks and lanterns, on a land somebody
+// else lays (web/js/world/temples/): no promenade, groves, woods, tufts, meadow, ridges or mist; lights: at most so many. Place labels hide while the visitor is focused
 // on a place or keepsake here; behind walls they hide by line of sight (`occluders`, core/sight.js).
 // Everything stays outside radius `clear` (the temple stands inside).  Repeated pieces are instanced
 // once across all places (one InstancedMesh per piece and material) with a near / far detail swap;
@@ -157,9 +158,9 @@ export async function buildGrounds(ctx, persona, opts = {}) {
   }
   const discOf = (p, pad) => ({ x: p.pos[0], z: p.pos[1], r: (p.r || 8) + pad });
   // the ring promenade (closed)
-  { const pts = []; const n = 220; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push([Math.cos(a) * ringR, Math.sin(a) * ringR]); } paths.push({ pts, w: ringW, closed: true, kind: 'ring' }); }
+  if (!opts.bare) { const pts = []; const n = 220; for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push([Math.cos(a) * ringR, Math.sin(a) * ringR]); } paths.push({ pts, w: ringW, closed: true, kind: 'ring' }); }
   // two short links from the forecourt, flanking the axis (the return gate stands between them)
-  for (const s of [-1, 1]) { const a = Math.PI / 2 + s * 0.24; paths.push({ pts: [[Math.cos(a) * (clear + 0.3), Math.sin(a) * (clear + 0.3)], [Math.cos(a) * (ringR - ringW / 2 + 0.2), Math.sin(a) * (ringR - ringW / 2 + 0.2)]], w: 3.0, kind: 'fore' }); }
+  if (!opts.bare) for (const s of [-1, 1]) { const a = Math.PI / 2 + s * 0.24; paths.push({ pts: [[Math.cos(a) * (clear + 0.3), Math.sin(a) * (clear + 0.3)], [Math.cos(a) * (ringR - ringW / 2 + 0.2), Math.sin(a) * (ringR - ringW / 2 + 0.2)]], w: 3.0, kind: 'fore' }); }
   const roots = places.filter(p => p.parent === 'temple' || !byId.has(p.parent));
   for (const p of roots) {
     const a = Math.atan2(p.pos[1], p.pos[0]);
@@ -822,7 +823,7 @@ export async function buildGrounds(ctx, persona, opts = {}) {
   const seedW = hashStr(persona || 'grounds');
   const nA = valueNoise(seedW), nB = valueNoise(seedW + 17), nC = valueNoise(seedW + 41);
   const groveField = (x, z) => nA(x * 0.016, z * 0.016) * 0.7 + nB(x * 0.05, z * 0.05) * 0.3;
-  {
+  if (!opts.bare) {
     const rnd = mulberry32(seedW ^ 0x51ed), CY = TP.cypress(), OL = TP.olive();
     const leafC = { leaf: new THREE.Color(0.95, 1.0, 0.92), stone: WHITE }, oliveC = { leaf: OLIVE_TINT.clone(), stone: WHITE };
     const cell = 6.2;
@@ -869,7 +870,7 @@ export async function buildGrounds(ctx, persona, opts = {}) {
   }
 
   // ------------------------------------------------------------------ grass tufts along the walks and round the places (near detail only)
-  {
+  if (!opts.bare) {
     const TF = TP.tuft(), rnd = mulberry32(seedW ^ 0x7f4a);
     const green = new THREE.Color(0.9, 1.1, 0.78), dryC = new THREE.Color(1.3, 1.18, 0.74);
     const tuftAt = (x, z) => {
@@ -897,7 +898,7 @@ export async function buildGrounds(ctx, persona, opts = {}) {
   }
 
   // ------------------------------------------------------------------ the meadow: one broad ground with tone variation
-  {
+  if (!opts.bare) {
     const rings = [clear - 1.5]; while (rings[rings.length - 1] < 1650) { const r = rings[rings.length - 1]; rings.push(r + Math.max(2.4, r * 0.04)); }
     const na = tierDetail >= 2 ? 256 : tierDetail >= 1 ? 192 : 144, pos = [], nor = [], occ = [], colr = [], idx = [];
     const cA = new THREE.Color(), lush = new THREE.Color(0.86, 1.16, 0.8), dry = new THREE.Color(1.1, 1.05, 0.7), dark = new THREE.Color(0.62, 0.74, 0.62), worn = new THREE.Color(1.2, 1.12, 0.92);
@@ -926,11 +927,11 @@ export async function buildGrounds(ctx, persona, opts = {}) {
     const ground = new THREE.Mesh(g, gm); ground.receiveShadow = shadows; ground.matrixAutoUpdate = false; ground.updateMatrix(); ground.name = 'meadow';
     root.add(ground);
   }
-  if (opts.horizon !== false) {
+  if (opts.horizon !== false && !opts.bare) {
     const r1 = K.range({ radius: 1380, height: 290, seed: 5 + (seedW % 5) }), r2 = K.range({ radius: 840, height: 115, seed: 11 + (seedW % 3) });
     root.add(r1.object, r2.object);
   }
-  const mist = F.mist({ inner: clear + 4, outer: meadowR + 160, y: 0.32, layers: 3, color: new THREE.Color(opts.mistColor ?? 0x8c86aa), opacity: 0.075 });
+  const mist = opts.bare ? new THREE.Group() : F.mist({ inner: clear + 4, outer: meadowR + 160, y: 0.32, layers: 3, color: new THREE.Color(opts.mistColor ?? 0x8c86aa), opacity: 0.075 });
   root.add(mist);
   const mistBase = []; mist.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uOp) mistBase.push([o.material.uniforms.uOp, o.material.uniforms.uOp.value]); });
 
@@ -1034,7 +1035,7 @@ export async function buildGrounds(ctx, persona, opts = {}) {
 
   // ------------------------------------------------------------------ practicals: the nearest few places get real light
   // every point light costs every lit fragment on screen (three.js does not cull lights per fragment)
-  const nLights = tier.name === 'still' ? 0 : tier.name === 'low' ? 2 : tier.name === 'med' ? 3 : 4;
+  const nLights = Math.min(opts.lights ?? 4, tier.name === 'still' ? 0 : tier.name === 'low' ? 2 : tier.name === 'med' ? 3 : 4);
   const lights = [];
   for (let k = 0; k < nLights; k++) { const L = new THREE.PointLight(0xffc890, 0, 26, 1.5); L.position.set(0, -50, 0); root.add(L); lights.push({ L, want: 0, anchor: null }); }
   // A fixed pool: the lights are created once above and never added, removed, hidden or given shadows (any of

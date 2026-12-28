@@ -1,0 +1,4 @@
+# A description only.  The first time you give this persona a voice, the designer starts from these words (docs/VOICE.md).
+# It describes a character of this world.  It is not meant to imitate a recording of the real person: please do not use one.
+kind = "described"
+words = "An elderly man with a soft, slightly husky tenor and a light German accent, slow and amused, who seems to look at the thing while he describes it."

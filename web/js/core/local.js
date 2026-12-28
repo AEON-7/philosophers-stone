@@ -39,3 +39,21 @@ export function demoSwitch(name, query, loc = globalThis.location) {
   if (!onLocalHost(loc)) return null;
   try { return (query || new URLSearchParams(loc.search)).get(name); } catch (e) { return null; }
 }
+
+// ---- Whom this house serves by itself, and the addresses their talks go to (server/talks.py, docs/ALIVE.md "People of the house").  The server says who (places/homes.js asks it, for the owner alone);
+// nobody is named here.  For everybody else an address comes back as it went in, letter for letter: their talks go the way they always did.
+//
+//   own.set([[id, name], …])   own.has(id)   own.name(id)        road('/api/chat/<id>/send') -> '/x/talk/<id>/send' for one of them
+const folk = new Map();
+const TALK = /^\/(?:api\/chat|api\/voice|x\/alive)\/([a-z0-9][a-z0-9_-]{0,39})\/(new|history|send|speak|listen|here)$/, VOICE = /^\/api\/voice\/persona\/([a-z0-9][a-z0-9_-]{0,39})$/;
+
+export const own = {
+  /** Who can be spoken with now; whoever is not in the list cannot. */
+  set(people) { folk.clear(); for (const [p, name] of people) folk.set(p, String(name)); },
+  has: p => folk.has(p), name: p => folk.get(p) || '',
+};
+export function road(path) {
+  if (!folk.size || typeof path !== 'string') return path;
+  let m = TALK.exec(path); if (m) return folk.has(m[1]) ? `/x/talk/${m[1]}/${m[2]}` : path;
+  m = VOICE.exec(path); return m && folk.has(m[1]) ? '/x/talk/' + m[1] : path;
+}

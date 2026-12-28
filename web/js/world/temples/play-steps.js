@@ -1,0 +1,26 @@
+// THE STEPS OF THE MOON: eight phases lie in the floor round the altar.  One of them glows; set your foot on it (or tap it) and it sounds, and the next one glows.  Once
+// round is a dance, and the moon answers.  There is no wrong step: every phase has its note.
+import { THREE, TAU, at, many, mesh, merge, prep } from './lib.js';
+import { thing } from './lay.js';
+
+const NOTES = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33], NAMES = ['new moon', 'waxing sickle', 'first quarter', 'waxing moon', 'full moon', 'waning moon', 'last quarter', 'waning sickle'];
+/** The lit part of a disc of radius r at phase k of 8 (0 new, 4 full), as an outline.  Pure. */
+export function phaseLine(k, r = 1, n = 24) { const f = k / 8, p = [], side = f < 0.5 ? 1 : -1, w = Math.cos(f * TAU) * side; for (let i = 0; i <= n; i++) { const a = Math.PI / 2 - i / n * Math.PI; p.push([Math.cos(a) * r * side, Math.sin(a) * r]); } for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; p.push([Math.cos(a) * r * w, Math.sin(a) * r]); } return p; }
+export function set(T, P, card) {
+  const D = P.dance, { S } = T, r0 = 0.74, spot = k => { const a = Math.PI / 2 + (k + 0.5) / 8 * TAU; return [D.x + Math.cos(a) * D.r, D.z + Math.sin(a) * D.r, a]; }, sil = [], ring = [], M = [];
+  for (let k = 0; k < 8; k++) { const [x, z, a] = spot(k), y = D.y + 0.016; M.push(at(x, y + 0.004, z, -a + Math.PI / 2)); const g = prep(new THREE.RingGeometry(r0, r0 + 0.05, 48).rotateX(-Math.PI / 2)); g.translate(x, y, z); ring.push(g); if (!k) continue; const s = new THREE.Shape(phaseLine(k, r0 - 0.06).map(p => new THREE.Vector2(...p))), f = prep(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2)); f.rotateY(-a + Math.PI / 2); f.translate(x, y, z); sil.push(f); }
+  T.kept.add(mesh(merge(ring), S.get('gold', {}), { cast: false }), mesh(merge(sil), S.get('gold', { color: 0xc9d2e2, roughness: 0.24 }), { cast: false }));
+  const glow = new THREE.InstancedMesh(new THREE.CircleGeometry(1.15, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3, vertexShader: 'varying vec2 vQ; varying vec3 vC; void main(){ vQ = position.xz; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 ); }', fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float d = length( vQ ), f = smoothstep( 1.15, 0.2, d ) * 0.45 + smoothstep( 0.10, 0.0, abs( d - 0.79 ) ); gl_FragColor = vec4( vC * f, 1.0 );\n#include <tonemapping_fragment>\n}' }), 8);
+  M.forEach((m, i) => { glow.setMatrixAt(i, m); glow.setColorAt(i, new THREE.Color(0)); }); glow.renderOrder = 3; glow.frustumCulled = false; T.kept.add(glow);
+  const st = { next: 0, lit: new Array(8).fill(0), on: -1, rounds: 0, sweep: -1 }, c = new THREE.Color(), step = (k, tap) => { st.lit[k] = 1; T.sounds.bell?.tone(NOTES[k], 0.075, 2.6); if (k !== st.next) return false; st.next = (k + 1) % 8; if (st.next === 0) { st.rounds++; st.sweep = 0; } void tap; return true; };
+  T.steps = { state: st, step };
+  for (let k = 0; k < 8; k++) { const [x, z] = spot(k); thing(T, { id: 'step-' + k, title: NAMES[k][0].toUpperCase() + NAMES[k].slice(1), sub: 'a step of the dance', at: [x, D.y, z], size: [1.3, 0.16, 1.3], poi: false, label: false, route: false, act: () => step(k, true), focus: null }); }
+  const focus = { pos: [D.x + 0.6, D.y + 2.6, D.z + D.r + 4.4], look: [D.x, D.y + 0.2, D.z + 0.6], fov: 60 }; T.routes.dance = () => T.ctx.nav.focus(focus, T.interactables.map(o => o.userData.interact).find(i => i.id === 'dance'));
+  { const [x, z] = spot(0); void x; void z; thing(T, { id: 'dance', title: card.title, sub: 'follow the light', at: [D.x + 1.3, D.y, D.z + D.r + 0.9], size: [0.7, 1.2, 0.7], say: 1.5, far: 6.5, focus, route: false, card: ({ h, parts, acts, btn }) => { parts.length = 0; parts.push(h('p', { class: 'lede', text: st.rounds ? `Danced round ${st.rounds} ${st.rounds === 1 ? 'time' : 'times'} on this visit.` : 'One phase glows: step on it, and the next one will.' }), h('p', { text: card.says })); acts.push(btn('Show me the round', () => { let k = 0; const go = () => { if (k < 8 && T.alive !== false) { step(k++, true); setTimeout(go, 430); } }; st.next = 0; go(); }, 'primary')); } }); }
+  T.disposers.push(() => { T.alive = false; });
+  T.updaters.push((t, dt, cam) => {
+    const x = cam.position.x, z = cam.position.z, low = cam.position.y - D.y < 2.6; let on = -1; if (low) for (let k = 0; k < 8; k++) { const [a, b] = spot(k); if (Math.hypot(a - x, b - z) < r0) on = k; } if (on !== st.on) { st.on = on; if (on >= 0 && t > 0.5) step(on); }
+    if (st.sweep >= 0) { st.sweep += dt; const k = Math.floor(st.sweep / 0.16); if (k < 8) { if (st.lit[k] < 0.9) { st.lit[k] = 1; if (k % 2 === 0) T.sounds.bell?.tone(NOTES[k] * 2, 0.045, 3.4); } } else st.sweep = -1; }
+    for (let k = 0; k < 8; k++) { st.lit[k] = Math.max(0, st.lit[k] - dt * 0.55); const v = st.lit[k] * 1.5 + (k === st.next ? 0.28 + 0.14 * Math.sin(t * 2.2) : 0); glow.setColorAt(k, c.setRGB(0.86, 0.80, 1.0).lerp(T.light, st.lit[k]).multiplyScalar(v)); } glow.instanceColor.needsUpdate = true;
+  }); void many;
+}

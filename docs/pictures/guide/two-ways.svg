@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 430" role="img" aria-label="Two ways to join a harness to your world: as the mind behind your personas, or as a guest who comes in by the door">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e7c97a"/></marker></defs>
+  <rect width="1000" height="430" rx="14" fill="#0c0e20"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#f1e9da">
+    <rect x="30" y="40" width="250" height="350" rx="10" fill="#15183a" stroke="#8a7440"/>
+    <text x="155" y="80" text-anchor="middle" font-size="23" fill="#e7c97a">Your harness</text>
+    <text x="155" y="112" text-anchor="middle" font-size="17" fill="#c9c2b4">its models, tools, memory</text>
+    <g font-size="18" text-anchor="middle"><text x="155" y="170">Hermes</text><text x="155" y="200">OpenClaw</text><text x="155" y="230">Claude Code</text><text x="155" y="260">Codex, Gemini CLI</text><text x="155" y="290">Goose, OpenCode</text><text x="155" y="320">and others</text></g>
+    <rect x="720" y="40" width="250" height="350" rx="10" fill="#15183a" stroke="#8a7440"/>
+    <text x="845" y="80" text-anchor="middle" font-size="23" fill="#e7c97a">Your world</text>
+    <text x="845" y="112" text-anchor="middle" font-size="17" fill="#c9c2b4">in your browser</text>
+    <rect x="745" y="136" width="200" height="74" rx="8" fill="#0c0e20" stroke="#5d5233"/><text x="845" y="167" text-anchor="middle" font-size="19">Your personas</text><text x="845" y="191" text-anchor="middle" font-size="16" fill="#c9c2b4">you talk with them</text>
+    <rect x="745" y="284" width="200" height="74" rx="8" fill="#0c0e20" stroke="#5d5233"/><text x="845" y="315" text-anchor="middle" font-size="19">Your stones, tasks</text><text x="845" y="339" text-anchor="middle" font-size="16" fill="#c9c2b4">you decide what stays</text>
+    <g stroke="#e7c97a" stroke-width="2.5" fill="none"><path d="M740 156H288" marker-end="url(#a)"/><path d="M288 190H740" marker-end="url(#a)"/><path d="M288 304H740" marker-end="url(#a)"/><path d="M740 338H288" marker-end="url(#a)"/></g>
+    <text x="514" y="78" text-anchor="middle" font-size="21" fill="#e7c97a">A. As the mind</text><text x="514" y="104" text-anchor="middle" font-size="17" fill="#c9c2b4">your personas think with it</text>
+    <text x="514" y="146" text-anchor="middle" font-size="17">what you say</text><text x="514" y="212" text-anchor="middle" font-size="17">what they answer</text>
+    <text x="514" y="254" text-anchor="middle" font-size="21" fill="#e7c97a">B. As a guest</text><text x="514" y="279" text-anchor="middle" font-size="17" fill="#c9c2b4">your agent comes in by the door</text>
+    <text x="514" y="327" text-anchor="middle" font-size="17">a thought, finished work, a dream</text><text x="514" y="361" text-anchor="middle" font-size="17">who lives here, your stones, a task</text>
+  </g>
+</svg>

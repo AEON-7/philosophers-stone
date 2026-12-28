@@ -1,0 +1,95 @@
+{
+ "spec": "temple/figure@1",
+ "persona": "tesla",
+ "version": "1",
+ "maker": "AEON-7",
+ "link": "https://github.com/AEON-7/philosophers-stone",
+ "licence": "Apache-2.0",
+ "may_be_changed": true,
+ "may_be_sold": true,
+ "likeness": "Imagined after Nikola Tesla (1856 to 1943). Not connected with any company of that name.",
+ "credits": [
+  {
+   "what": "Her walks are made from recorded walks, his from measurements of them: laid on another body, feet planted again, led into loops, softened.",
+   "work": "The 100STYLE Dataset",
+   "by": "Ian Mason",
+   "link": "https://www.ianxmason.com/100style/",
+   "licence": "CC BY 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+   "files": [
+    "motion.glb"
+   ]
+  },
+  {
+   "what": "The head began as the light template of this face model and was shaped by our own code.",
+   "work": "ICT-FaceKit",
+   "by": "USC Institute for Creative Technologies",
+   "link": "https://github.com/ICT-VGL/ICT-FaceKit",
+   "licence": "MIT",
+   "files": [
+    "figure.glb"
+   ]
+  }
+ ],
+ "reach": "stays at home",
+ "living": true,
+ "wears": "evening",
+ "outfits": {
+  "evening": {
+   "title": "Evening suit of black worsted, white wing collar, dark silk cravat",
+   "near": "evening.glb",
+   "far": "evening_far.glb"
+  },
+  "laboratory": {
+   "title": "Laboratory coat of natural linen over the waistcoat",
+   "near": "laboratory.glb",
+   "far": "laboratory_far.glb"
+  }
+ },
+ "files": {
+  "contact.json": {
+   "bytes": 12113,
+   "sha256": "7c96e6c90fea8388a3f7e545785486cc262be211cefbf2292e4fda2db03548ae"
+  },
+  "evening.glb": {
+   "bytes": 2090716,
+   "sha256": "0c3c1277b740a31617213852bd2b63e8d434adf8f8a9ef8755f4427155a33409"
+  },
+  "evening_far.glb": {
+   "bytes": 680100,
+   "sha256": "6542af2dd9da64f1500ca1e614891d3661cc96adbc3ee6f0b8bb92becac768d5"
+  },
+  "figure.glb": {
+   "bytes": 12970236,
+   "sha256": "3ac3470da13a1945a35a2fb8e3a11980a96d8c63860689e4b0beb3776458bbc1"
+  },
+  "hair.bin": {
+   "bytes": 10195856,
+   "sha256": "325781ceefbf95215aff2d58ed56ac75dc44a5d41c935ce984892c06a651e37f"
+  },
+  "laboratory.glb": {
+   "bytes": 2280532,
+   "sha256": "3fbf0de3ceff5be6cd32a0195c34666b6289ae9b87662da0aa50b0673213399f"
+  },
+  "laboratory_far.glb": {
+   "bytes": 742816,
+   "sha256": "9adf496e844134d024ee2527f33c29b92e910227935e5f9d3e1aec6fce0de8c4"
+  },
+  "living.bin": {
+   "bytes": 677336,
+   "sha256": "4cbfdd44e467bc8a4b8dc51653d6cdb14a86812b5394183ac444d4f042877982"
+  },
+  "living.json": {
+   "bytes": 4120,
+   "sha256": "0c727c271271df07cf9d0d166d1a3316fdae88f06862d98bab45c564a933d11e"
+  },
+  "look.json": {
+   "bytes": 1005,
+   "sha256": "0c0f1191def683266d3fc905cf8efc7a7f00302869b68d003981a75effc8458b"
+  },
+  "motion.glb": {
+   "bytes": 8102108,
+   "sha256": "9a45c79ff146e11bf43d439e1e73407ce1c860a6e64d38c54027a825f0627c01"
+  }
+ }
+}

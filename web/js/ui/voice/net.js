@@ -3,6 +3,9 @@
 // Tokens come from ctx.api.tokens (sessionStorage); they are only ever headers, never part of a URL.
 import { cleanView, newViewId } from './modes.js';
 import { toWav } from '../../stone/wav.js';
+import * as local from '../../core/local.js';
+
+const road = local.road || (url => url);      // (a page that was opened just as a release came may have local.js in its old form: then every address stays as it is)
 
 const VIEW_KEY = 'temple-live-view';
 let memView = '';
@@ -31,5 +34,5 @@ export function voiceHeaders(api) {
 export async function voiceFetch(url, opts = {}) {
   if (/\/listen$/.test(url) && opts.body instanceof Blob)                       // a recording leaves the browser as a plain WAV, whatever it was made in
     opts = { ...opts, body: await toWav(opts.body).catch(() => { throw Object.assign(new Error('this recording could not be read'), { soft: true }); }), headers: { ...opts.headers, 'Content-Type': 'audio/wav' } };
-  return fetch(url, { credentials: 'same-origin', ...opts });
+  return fetch(road(url), { credentials: 'same-origin', ...opts });
 }

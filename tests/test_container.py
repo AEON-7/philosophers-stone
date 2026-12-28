@@ -87,7 +87,7 @@ class Container(unittest.TestCase):
 
     def test_3_nothing_private_comes_into_the_image(self):
         got = docker('run', '--rm', '--entrypoint', 'ls', 'philosophers-stone', '-A', '/stone').stdout.split()
-        self.assertEqual(sorted(got), ['LICENSE', 'NOTICE', 'THIRD-PARTY.md', 'docker', 'packs', 'run.py', 'server', 'settings.example.toml', 'web'])
+        self.assertEqual(sorted(got), ['LICENSE', 'NOTICE', 'THIRD-PARTY.md', 'docker', 'packs', 'realms', 'run.py', 'server', 'settings.example.toml', 'web'])
 
     def test_4_a_talk_with_a_model_on_this_computer_survives_a_new_container(self):
         gate = docker('network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}').stdout.strip()

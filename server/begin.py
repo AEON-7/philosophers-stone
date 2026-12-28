@@ -71,8 +71,8 @@ def done(h, b: dict) -> dict:
     return state(h)
 
 
-def credits(settings) -> str:
-    """The page /credits, made out of NOTICE, THIRD-PARTY.md and the one support line of the settings."""
+def credits(settings, figures=()) -> str:
+    """The page /credits, made out of NOTICE, THIRD-PARTY.md, the labels of the figures that live here and the one support line of the settings."""
     link = lambda t: re.sub(r'(https://[^\s&<]+)', r'<a href="\1" rel="noopener noreferrer">\1</a>', t)
     title, _, rest = (ROOT / 'NOTICE').read_text('utf-8').strip().partition('\n')          # whoever builds on this may add paragraphs of their own there
     out = [f'<h1>Built with {html.escape(title.strip())}</h1>', *(f'<p>{link(html.escape(" ".join(t.split())))}</p>' for t in re.split(r'\n\s*\n', rest) if t.strip()),
@@ -80,6 +80,7 @@ def credits(settings) -> str:
     for block in re.split(r'\n\s*\n', (ROOT / 'THIRD-PARTY.md').read_text('utf-8')):
         t = html.escape(block.strip())
         t = re.sub(r'&lt;(https://[^\s&]+)&gt;', r'<a href="\1" rel="noopener noreferrer">\1</a>', t)
+        t = re.sub(r'\[([^\]]+)\]\((?!https://)[^)]*\)', r'\1', re.sub(r'\[([^\]]+)\]\((https://[^\s)]+)\)', r'<a href="\2" rel="noopener noreferrer">\1</a>', t))
         t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', re.sub(r'`([^`]+)`', r'<code>\1</code>', t), flags=re.S)
         if t.startswith('#'):
             n = len(t) - len(t.lstrip('#'))
@@ -88,6 +89,14 @@ def credits(settings) -> str:
             out.append('<ul>' + ''.join(f'<li>{" ".join(x.split())}</li>' for x in re.split(r'^- ', t, flags=re.M) if x.strip()) + '</ul>')
         elif t:
             out.append(f'<p>{t}</p>')
+    rows = []
+    for name, t in figures:
+        w = lambda k, d=t: html.escape(' '.join(str(d.get(k) or '').split()))[:300]
+        rights = ', '.join(('may' if t.get(k) else 'may not') + ' be ' + v for k, v in (('may_be_changed', 'changed'), ('may_be_sold', 'used for something one sells')))
+        others = '; '.join(f'{w("work", c)} by {w("by", c)}, {w("licence", c)}' for c in (t.get('credits') or [])[:20] if isinstance(c, dict))
+        rows.append(f'<li><b>{html.escape(name)}</b>: made by {w("maker") or "nobody said whom"}, {w("licence") or "no licence named"}; {rights}. Whose likeness: {w("likeness") or "not said"}{"" if w("likeness").endswith(".") else "."}{" In it: " + others + "." if others else ""}</li>')
+    if rows:
+        out.append('<h2>The figures who live here</h2><ul>' + ''.join(rows) + '</ul>')
     s = settings.all()['support']
     if s['link'].startswith('https://'):
         out.append(f'<p class="support"><a href="{html.escape(s["link"], quote=True)}" rel="noopener noreferrer">{html.escape(s["label"] or s["link"])}</a></p>')

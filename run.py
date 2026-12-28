@@ -52,8 +52,9 @@ def check(home: Path) -> int:
 
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument('do', nargs='?', choices=('run', 'check', 'find', 'try', 'mcp', 'prompt'), default='run')
-    a.add_argument('what', nargs='?', choices=('mind', 'voice', 'art'), default='mind', help='find: what to look for')
+    a.add_argument('do', nargs='?', choices=('run', 'check', 'find', 'try', 'mcp', 'prompt', 'realm'), default='run')
+    a.add_argument('what', nargs='?', default='mind', help='find: mind, voice or art; realm: the folder of a realm')
+    a.add_argument('link', nargs='?', default='', help='realm: its link on GitHub, for its line in the shared list')
     a.add_argument('--in', dest='place', default='', metavar='WHERE', help='find: only there: here, network, a computer, or a network such as 192.168.x.0/24')
     a.add_argument('--home', type=Path, default=Path(__file__).resolve().parent, help='the folder with settings.toml and the data (default: this one)')
     a.add_argument('--port', type=int, help='another port than the one in settings.toml')
@@ -63,7 +64,12 @@ def main() -> int:
     o = a.parse_intermixed_args()
     if o.do == 'check':
         return check(o.home)
+    if o.do == 'realm':
+        from server.realms import tell
+        return tell(o.what, o.link)
     if o.do == 'find':
+        if o.what not in ('mind', 'voice', 'art'):
+            a.error('find: mind, voice or art')
         from server.search import tell
         return tell(Settings(o.home), o.what, o.place)
     if o.do == 'prompt':

@@ -12,10 +12,10 @@ The rest of this page is for that agent, together with the skill [stone-setup](.
 
 Ask these together, in the person's language, and do not guess an answer:
 
-1. What should the world be called? And what should stand there: our realms (a hall, temples, gates to the Grand Library, the Forge and the Dojo), or open land?
+1. What should the world be called? And what should stand there: our realms (a hall, temples, and gates to the Grand Library, the Forge, the Dojo, Einstein's Country, Tesla's Laboratory and Plato's Cave), or open land?
 2. What should the personas think with: a model on this computer, a service, or the harness you live in? Which address, which model, is a key needed?
    If they do not know: may you look? `python3 run.py find --in here` asks this computer only, `python3 run.py find` their home network too ([MIND.md](MIND.md)).
-3. Who should live there: the two invented people who come with it, somebody new, or both? For somebody new: who are they, how do they speak, are there texts of theirs?
+3. Who should live there: Celina, Plato, Einstein and Tesla (the pack `companions`, in person), the two invented people of the pack `starter`, somebody new, or all of them? For somebody new: who are they, how do they speak, are there texts of theirs?
 4. May they dream at night? It asks the model twice for every persona that was talked with that day.
 5. Should they have voices? It takes about 5.5 GB of a graphics card ([VOICE.md](VOICE.md)).
 6. Should they make pictures, when asked and after a dream? Is there a ComfyUI, or a service they pay for? ([ART.md](ART.md))

@@ -112,7 +112,7 @@ class Pieces(unittest.TestCase):
         for d in found:
             p, bad = pack.read(d)
             self.assertEqual(bad, [], d)
-            self.assertTrue(p['corpus'])
+            self.assertEqual(bool(p['corpus']), d.parts[-3] == 'starter', 'the companions come without texts: theirs are for you to choose')
             self.assertEqual(pack.faults(tomllib.loads(pack.write({k: v for k, v in p.items() if k not in ('id', 'folder', 'corpus')})), pack.SCHEMA), [])
 
     def test_schema_speaks_plainly(self):
@@ -185,7 +185,7 @@ class WholeWay(unittest.TestCase):
         self.assertFalse((self.home / 'data').exists())
         b = self.w.get('/x/begin')
         self.assertFalse(b['started'])
-        self.assertEqual({p['id'] for p in b['personas']}, {'tobren', 'ivenna'})
+        self.assertEqual({p['id'] for p in b['personas']}, {'tobren', 'ivenna', 'celina', 'plato', 'einstein', 'tesla'})
         self.assertEqual(b['check']['why'], 'not configured')
         self.assertEqual(self.w.get('/x/stones')['stones'], [])
         self.assertEqual(self.w.get('/api/world/tobren')['places'], [])
@@ -254,6 +254,8 @@ class WholeWay(unittest.TestCase):
         self.assertIn(html.escape(notice.split('\n')[0]), page)
         for link in links:
             self.assertIn(f'href="{link}"', page)
+        for text in (' '.join(notice.split()), page):
+            self.assertIn('fictional depictions of well-known historic figures, or entirely fictional characters', text, 'what the figures are travels with every copy')
             self.assertIn(f"'{link}'", (ROOT / 'web/js/ui/codex.js').read_text('utf-8'), 'the codex does not say what this is and who made it')
         self.assertIn('three.js', page)
         self.assertIn('END OF TERMS AND CONDITIONS', self.w.ask('GET', '/license', raw=True)[1].decode())

@@ -8,6 +8,11 @@ Everything here that others made, under its own licence. The licence texts lie b
 
 **Not part of this project**, but fetched when somebody switches the voices on (`voice/`): [faster-qwen3-tts](https://github.com/andimarafioti/faster-qwen3-tts) (MIT), PyTorch (BSD) with NVIDIA's CUDA libraries (their own terms), Transformers (Apache 2.0), and the models Qwen3-TTS and Qwen3-ASR by the Qwen team (Apache 2.0).
 
-The server uses Python's standard library only. No voices, music, models or 3D figures are shipped. The people of the starter pack and their texts were written for it.
+**In the figures** of the pack `companions`, under licences of their own that travel with them ([packs/companions/README.md](packs/companions/README.md)):
 
-The pictures in `docs/pictures` were made for this project, under its own licence: the library, the forge and the dojo were photographed in this edition; the temple at the top of the README and the five stones are stills from the project's film.
+- **The 100STYLE Dataset** by Ian Mason. CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>. <https://www.ianxmason.com/100style/> Celina's walks are made from recorded walks of it, those of the others were shaped by measurements of them; changed: laid on another body, feet planted again, led into loops, softened. Files: `packs/companions/personas/*/figure/motion.glb`.
+- **ICT-FaceKit**. MIT licence, copyright 2020 USC Institute for Creative Technologies. <https://github.com/ICT-VGL/ICT-FaceKit> The heads began as its light template and were shaped by our own code. Files: `packs/companions/personas/*/figure/figure.glb`, licence `packs/companions/LICENSE-ict-facekit.txt`.
+
+The server uses Python's standard library only. No voices, music or AI models are shipped. The people of the two packs and their texts were written for them; Plato, Albert Einstein and Nikola Tesla are portraits, and nobody has endorsed them.
+
+The pictures in `docs/pictures` and `web/assets/previews` were made for this project, under its own licence. Most were photographed in this edition; the temple at the top of the README and the five stones are stills from the project's film, and the previews show places that are not part of this edition.

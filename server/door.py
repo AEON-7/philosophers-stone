@@ -56,6 +56,10 @@ TOOLS = [
 ]
 
 
+def many(n: int, what: str) -> str:
+    return f'{n} {what}{"" if n == 1 else "s"}'
+
+
 class Door:
     """`house` None: the world is not running; then the door still says what it is and what could be done here."""
 
@@ -117,9 +121,9 @@ class Door:
         stones = sorted(h.store.stones(), key=lambda s: -s['value']['value'])
         if name == 'look_around':
             people = h.personas.all()
-            return '\n'.join([f'{h.settings.get("world", "name") or "Philosopher’s Stone"}', '', 'Who lives here:', *(f'- {p["id"]}: {p["name"]}' + (f', {p["title"]}' if p.get('title') else '') + f'; {sum(s["persona"] == i for s in stones)} stones' for i, p in people.items()),
-                              *([f'You came as {people[mine]["name"]}.'] if mine in people else []), '', f'{len(stones)} stones stand' + ('. The strongest:' if stones else ' yet: the search has just begun.'), *(self.line(s) for s in stones[:7]),
-                              '', f'{len(h.sparks.all())} sparks wait for the person. {len(self.waiting(mine))} tasks wait at the door' + (': next_task gives you one.' if self.waiting(mine) else '.'),
+            return '\n'.join([f'{h.settings.get("world", "name") or "Philosopher’s Stone"}', '', 'Who lives here:', *(f'- {p["id"]}: {p["name"]}' + (f', {p["title"]}' if p.get('title') else '') + f'; {many(sum(s["persona"] == i for s in stones), "stone")}' for i, p in people.items()),
+                              *([f'You came as {people[mine]["name"]}.'] if mine in people else []), '', f'{many(len(stones), "stone")} {"stands" if len(stones) == 1 else "stand"}' + ('. The strongest:' if stones else ' yet: the search has just begun.'), *(self.line(s) for s in stones[:7]),
+                              '', f'Waiting for the person: {many(len(h.sparks.all()), "spark")}. Waiting at the door: {many(len(self.waiting(mine)), "task")}' + (': next_task gives you one.' if self.waiting(mine) else '.'),
                               *(['The person lets you read their talks. ' + DREAMING] if h.settings.get('door', 'talks') else [])])
         if name == 'find_stones':
             if a.get('number'):
@@ -156,7 +160,7 @@ class Door:
             return '\n\n'.join([f'{p["name"]}, {n} {"talk" if n == 1 else "talks"} since the last dream.', 'THE MEMORY PAGE\n' + (h.dreams.read_page(p['id']) or '(nothing yet)'), 'THE STONES\n' + ('\n'.join(self.line(s) for s in own) or '(none yet)'),
                                 *(['HELD OUT ALREADY\n' + '\n'.join('- ' + s['claim'] for s in sparks)] if sparks else []), 'WHAT WAS SAID\n' + (talks or '(nothing new)')])
         x = h.dreams.told(p['id'], a['dream'], a.get('memory'), by, a.get('picture') or '')
-        return f'The dream is written down, with {len(x["sparks"])} sparks you held out in the last hour.' + (' The memory page is new.' if 'memory_was' in x else '')
+        return f'The dream is written down, with {many(len(x["sparks"]), "spark")} you held out in the last hour.' + (' The memory page is new.' if 'memory_was' in x else '')
 
     # ---- the protocol
     def handle(self, m, by='', mine='', head=None) -> tuple[int, dict | None, str]:

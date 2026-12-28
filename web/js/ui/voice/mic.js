@@ -2,7 +2,7 @@
 // The recording, voice-activity detection, echo gate and upload are the old client's Listener (lib/listen.js, unchanged);
 // this is the glue and the words.
 //
-//   const mic = createMic(ctx, { persona(), who(), listen(), isSpeaking(), hush(), onStart(), onText(text, meta), onToken() });
+//   const mic = createMic(ctx, { persona(), who(), listen(), isSpeaking(), hush(), onStart(how), onText(text, meta), onToken() });
 //   mic.button  mic.hands  mic.bar        elements to place in the panel
 //   mic.refresh()  mic.shutdown()  mic.cancel()  mic.phase  mic.toggleHands()
 //
@@ -149,7 +149,7 @@ export function createMic(ctx, o) {
     const ph = phase();
     if (blocked(ph)) return;
     setErr(null);
-    o.onStart?.();
+    o.onStart?.('hands');
     const Ln = getListener();
     asking = !Ln.open; refresh();
     try { await Ln.arm(); if (L !== Ln) { retire(Ln); return; } } catch (x) { if (L === Ln) fail(x); } finally { if (L === Ln) { asking = false; refresh(); } }

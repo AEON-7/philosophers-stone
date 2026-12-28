@@ -1,8 +1,7 @@
 // Inside the great hall: where one can walk in it and round it, the low table under the light and the places about it.
 import { THREE } from '../common.js';
 import { box, cyl, lathe } from '../../../core/geo.js';
-import { prep, merge, place, seated } from '../dojo-lib.js';
-import { hat } from './carpentry.js';
+import { prep, merge, place } from '../dojo-lib.js';
 import { STEPS } from './dojo-hall.js';
 import { HALL } from './court.js';
 import { sight } from './glass.js';
@@ -68,15 +67,14 @@ export function fires(P, glow, q, walk) {
   for (const [x, y, z] of BOWL) for (const sx of [-1, 1]) for (const k of [-1, 1]) { P.add('gold', lathe([[0.10, 0], [0.17, 0.03], [0.27, 0.14], [0.29, 0.2], [0.26, 0.19], [0.14, 0.08], [0.001, 0.07]], 20).translate(sx * x, y, HZ + k * z)); P.add('flame', place(cyl(0.02, 0.13, 0.2, 8), [sx * x, y + 0.12, HZ + k * z])); glow.push({ at: [sx * x, y + 0.24, HZ + k * z], size: 0.9, color: 0xffa552, k: 0.55 }); }
   for (const sx of [-1, 1]) { const x = sx * 8.9, z = HZ + 6.9; P.add('lamp', place(box(0.34, 0.62, 0.34), [x, F + 0.16, z])); for (const a of [-1, 1]) for (const b of [-1, 1]) P.add('dark', place(box(0.035, 0.92, 0.035), [x + a * 0.18, F, z + b * 0.18])); for (const y of [0.13, 0.76]) for (const a of [-1, 1]) P.add('dark', place(box(0.4, 0.03, 0.03), [x, F + y, z + a * 0.18]), place(box(0.03, 0.03, 0.4), [x + a * 0.18, F + y, z])); glow.push({ at: [x, F + 0.46, z], size: 1.5, color: 0xff9a48, k: 0.26 }); walk.box({ x, z, w: 0.44, d: 0.44, y0: 1, y1: F + 1 }); }
 }
-/** The one who sits at the table, veiled, looking at the mountain; and where no glass hangs the folding screens, gold flowers on lapis. */
+/** Where no glass hangs the folding screens, gold flowers on lapis; and a cushion at the table. */
 export function company(K, S, M, mats, room, P, q, walk, glass) {
   if (!glass) { const fig = S.get('lapis', { roughness: 0.3, scale: 3.2, figure: { kind: 'flower', size: 0.62, line: 0.03, u: [1, 0, 0], v: [0, 1, 0] } }); for (const sx of [-1, 1]) {
     const g = [], e = []; for (let i = 0; i < 6; i++) { const a = (i % 2 ? 1 : -1) * 0.42, X = i * 1.09 - 2.7, m = place(box(1.18, 2.36, 0.05), [0, 0.05, 0], a); m.translate(X, 0, 0); g.push(m); for (const y of [0.0, 2.38]) { const f = place(box(1.2, 0.08, 0.08), [0, y, 0], a); f.translate(X, 0, 0); e.push(f); } for (const k of [-0.58, 0.58]) { const f = place(place(box(0.06, 2.42, 0.08), [k, 0, 0]), [0, 0, 0], a); f.translate(X, 0, 0); e.push(f); } }
     const grp = new THREE.Group(); grp.add(K.mesh(merge(g), fig, { name: 'screens' }), K.mesh(merge(e), mats.gold, { name: 'screen-frames' })); grp.position.set(sx * 9.6, F, HZ - 4.6); grp.rotation.y = -sx * 0.5; room.add(grp);
     const c = Math.cos(-sx * 0.5), n = Math.sin(-sx * 0.5), at = x => [sx * 9.6 + x * c, HZ - 4.6 - x * n]; walk.wall(at(-3.25), at(3.3), { t: 0.32, y0: 1, y1: F + 2.5 });
   } }
-  room.add(K.mesh(place(seated({ seed: 4, veil: 0.2, segs: q > 1 ? 96 : 40, rows: q > 1 ? 80 : 34 }), [0, F + 0.09, HZ + 2.75], Math.PI), M.get('alabaster', { color: 0xa79db6, roughness: 0.8 }), { name: 'sitter' })); P.add('cane', hat().translate(0.01, F + 0.09 + 1.045, HZ + 2.73)); walk.post({ x: 0, z: HZ + 2.7, r: 0.5, y0: 1, y1: F + 1.2 });
-  P.add('cushion', place(box(0.78, 0.09, 0.78), [1.72, F, HZ + 2.3], 0.64));                                     // the place beside him is free
+  P.add('cushion', place(box(0.78, 0.09, 0.78), [1.72, F, HZ + 2.3], 0.64));                                     // for whoever comes
 }
 /** The black floor as one sees it from the garden, through the door: a polished stone that shows the room, reckoned from the room's own numbers
  *  (paper, plaster, rafters, table, light) instead of being drawn a second time. */

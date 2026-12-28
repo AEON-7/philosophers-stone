@@ -1,0 +1,82 @@
+{
+ "spec": "temple/figure@1",
+ "persona": "plato",
+ "version": "1",
+ "maker": "AEON-7",
+ "link": "https://github.com/AEON-7/philosophers-stone",
+ "licence": "Apache-2.0",
+ "may_be_changed": true,
+ "may_be_sold": true,
+ "likeness": "Imagined after antique busts of Plato.",
+ "credits": [
+  {
+   "what": "Her walks are made from recorded walks, his from measurements of them: laid on another body, feet planted again, led into loops, softened.",
+   "work": "The 100STYLE Dataset",
+   "by": "Ian Mason",
+   "link": "https://www.ianxmason.com/100style/",
+   "licence": "CC BY 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+   "files": [
+    "motion.glb"
+   ]
+  },
+  {
+   "what": "The head began as the light template of this face model and was shaped by our own code.",
+   "work": "ICT-FaceKit",
+   "by": "USC Institute for Creative Technologies",
+   "link": "https://github.com/ICT-VGL/ICT-FaceKit",
+   "licence": "MIT",
+   "files": [
+    "figure.glb"
+   ]
+  }
+ ],
+ "reach": "stays at home",
+ "living": true,
+ "wears": "himation",
+ "outfits": {
+  "himation": {
+   "title": "Chiton and himation",
+   "near": "himation.glb",
+   "far": "himation_far.glb"
+  }
+ },
+ "files": {
+  "contact.json": {
+   "bytes": 12115,
+   "sha256": "d77b499b73708f0c1ae36d8bed924553042bd0e23faa3bc42bddca4e6664ded4"
+  },
+  "figure.glb": {
+   "bytes": 14535248,
+   "sha256": "28556471f59df33d7c5c4cdc1f056cb9d0856518f8e9fc594109cde716721283"
+  },
+  "hair.bin": {
+   "bytes": 10193856,
+   "sha256": "1d94a06a88104bb78d63b035767bfbc04c44878a970879024c8478b86d08b3c9"
+  },
+  "himation.glb": {
+   "bytes": 2582348,
+   "sha256": "2da6d23bb66871dbea95bc1b26e78817c6fa85ad1706f335798e7bce9190504f"
+  },
+  "himation_far.glb": {
+   "bytes": 711284,
+   "sha256": "484d47c793af7205dd01035cd166a2eea14efe5e7021dcff02b1a8174b6b47f5"
+  },
+  "living.bin": {
+   "bytes": 1085200,
+   "sha256": "61515798137627dd48b9532991e7c525aeecc6ae3e991a38752f7d38b5ff0f7e"
+  },
+  "living.json": {
+   "bytes": 4125,
+   "sha256": "1a841a76b4fc5f8498aa1f2a2f342c0057afec0064262c3ea1f20ed6178c93eb"
+  },
+  "look.json": {
+   "bytes": 1732,
+   "sha256": "0eafa6ae57f839b8435faf9f1d49792301026c5e6ce304761b85643c6483b9f2"
+  },
+  "motion.glb": {
+   "bytes": 8309004,
+   "sha256": "cc4f2b5f7ac0325b74748468b82393132da1e3c1de145cb247f674fc2f926fb6"
+  }
+ }
+}

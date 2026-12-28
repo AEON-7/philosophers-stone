@@ -35,6 +35,9 @@ export function whoChose(s, name) {
   return s.by === 'her' ? `${name} chose ${the(o.title)}.` : `${name} wears ${the(o.title)}.`;
 }
 
+/** Is there anything to see here: more than the one outfit somebody comes in, or something that is wrong with a file? Pure. */
+export const choice = s => s.outfits.length > 1 || s.outfits.some(o => o.id !== s.wears || lacking(o.lack)) || !!(s.lacks || []).length;
+
 export function createClothes({ api, live, say = () => {}, onChange = () => {} }) {
   let persona = null, name = '', s = null, open = false, busy = false, seen = null, note = '', run = 0; const said = new Set();
   const el = h('section', 'wd'); el.hidden = true; el.setAttribute('aria-label', 'Clothes');
@@ -104,7 +107,7 @@ export function createClothes({ api, live, say = () => {}, onChange = () => {} }
   }
   async function refresh() {
     const mine = run, p = persona, got = await api.x.clothes(p); if (mine !== run || !got || !Array.isArray(got.outfits)) return;
-    s = got; button.hidden = !s.outfits.length;
+    s = got; button.hidden = !choice(s);
     const lacks = [...(s.lacks || []).map(lacking), ...s.outfits.filter(o => o.wait === 'files' || o.lack).map(o => `${o.id}: ${waits(o)}`)].filter(Boolean);
     for (const l of lacks) if (!said.has(l)) { said.add(l); console.warn('clothes: ' + l); }
     if (!note && (s.lacks || []).length) tell(lacking(s.lacks[0]) + '.');

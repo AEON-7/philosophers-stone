@@ -1,21 +1,39 @@
-# Figures: a design, not built yet
+# Figures
 
-A persona can be more than a statue: a 3D figure that stands, walks and speaks. This is optional in every way. A world
-without any figure is complete, nobody has to make one, and nobody has to share one.
+A persona can be more than a statue: a 3D figure that stands, walks, looks at you and moves its lips when it speaks. This is optional in every way. A world without any figure
+is complete, nobody has to make one, and nobody has to share one.
 
-**What a figure is.** A folder that can be copied:
+Four come with this world, in the pack `companions`: Celina, Plato, Albert Einstein and Nikola Tesla ([packs/companions](../packs/companions/README.md)).
 
-    figures/<name>/figure.toml       who made it, its licence, what it may be used for
-    figures/<name>/body.glb          the mesh with a standard skeleton
-    figures/<name>/looks/...         clothes, hair, materials
-    figures/<name>/walk.glb          movements, with the credits of whoever recorded them
+## Use one of them for somebody of your own
 
-**Use one for your persona:** `figure = "<name>"` in `persona.toml`. The statue stays until the figure is loaded, and
-returns if it cannot be.
+Copy the folder `figure` beside your persona, and write the new name into it:
 
-**Share one.** `figure.toml` says, and the world shows it wherever the figure is offered: the maker, the licence, whether
-it may be changed, whether it may be used for money, the credits that must travel with it, and whose likeness it is. A
-likeness of a living person needs their written yes. A figure without these lines is not taken into a list of shared ones.
+    cp -r packs/companions/personas/celina/figure data/personas/ada/figure
+    # in data/personas/ada/figure/figure.json:  "persona": "ada"
 
-**Kept apart from the platform.** Figures are large and have licences of their own, so they are packs that one fetches,
-never part of this repository.
+They stand in their temple when you reload the page. The licence of these four allows it, also changed, and also for something you sell. Two credits travel with
+them; they stand in `figure.json` and on the page `/credits`. The faces of Plato, Einstein and Tesla are portraits: do not give them to somebody else as if they were theirs.
+
+## What a figure is
+
+    data/personas/<id>/figure/figure.json      the label: who made it, its licence, what it may be used for, and its list of files
+    data/personas/<id>/figure/figure.glb       the body with a skeleton of about a hundred joints and some sixty shapes of the face
+    data/personas/<id>/figure/motion.glb       standing, walking, greeting
+    data/personas/<id>/figure/<outfit>.glb     what they wear, near and far
+    data/personas/<id>/figure/...              the hair, and small tables for the feet, the hands and the folds
+
+The label says, and the page `/credits` shows it: `maker`, `licence`, `may_be_changed`, `may_be_sold`, `likeness` (whose face it is, or "nobody"), and `credits`, which travel with the
+figure wherever it goes. `files` gives the size and the SHA-256 of each file; the server hands out only what is listed there.
+
+If one of the files is missing, or the computer is too slow, the statue stands there instead.
+
+## Make one
+
+Honestly: the four were made by hand and by programs that are not part of this edition, and the file format is the one of our own figures, not a standard one. A figure in
+the VRM format, or from a character maker, does not fit in here yet. A way in for those is on the list. If you want to try, the reader is `web/js/figure/`.
+
+## Share one
+
+A figure is a folder, so it can be shared like a realm, by a link. A list for figures does not exist yet. Whoever shares one: the label complete, the credits in it, and for the
+likeness of a living person their written yes.

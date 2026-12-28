@@ -1,0 +1,10 @@
+id = "still-pond"
+title = "The Still Pond"
+sub = "seven lamps on dark water"
+maker = "AEON-7"
+link = "https://github.com/AEON-7/philosophers-stone"
+licence = "Apache-2.0"
+version = "1.0"
+picture = "picture.webp"
+hue = 0.52
+about = "A small realm to learn from: one file, no pictures, no models. Walk round the water and wake the lamps, one after the other."

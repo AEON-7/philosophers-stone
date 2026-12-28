@@ -86,6 +86,8 @@ export function createInspector(ctx, ui, opts = {}) {
     const val = typeof v.value === 'number' ? v.value : (typeof d.value === 'number' ? d.value : null);
     const out = [];
     if (d.claim) out.push(h('blockquote', { class: 'claim', text: d.claim }));
+    const id = d.id ?? th.id, doubt = ctx.dreams?.about(id);      // what somebody dreamed against it (./dreams.js, his alone)
+    if (doubt) out.push(doubt);
     if (val != null || v.stage) {
       const pct = Math.max(0, Math.min(1, Number.isFinite(val) ? val : 0)) * 100;
       out.push(h('div', { class: 'valuebar' },
@@ -104,7 +106,6 @@ export function createInspector(ctx, ui, opts = {}) {
     if (chips.length) out.push(h('div', { class: 'chips' }, chips));
     const more = h('div', { class: 'stone-more' });
     out.push(more);
-    const id = d.id ?? th.id;
     const fill = full => {
       if (!full || my !== token) return;
       more.textContent = '';

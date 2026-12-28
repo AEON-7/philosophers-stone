@@ -3,12 +3,11 @@
 // taken from the viewing deck in the south-west corner.
 import { THREE, createWalk, createMaterials, createStones, createFx, createKit, pour, stillShadows } from '../common.js';
 import { place } from '../dojo-lib.js';
-import { veiledFigure } from '../parts.js';
 import { HOUR, raiseHour, nearFirst } from './hour.js';
 import { buildDojoHall } from './dojo-hall.js';
 import { buildValley } from './valley.js';
 import { HALL, GRAVEL, ROAD, stuffs } from './court.js';
-import { pile, hat } from './carpentry.js';
+import { pile } from './carpentry.js';
 import { hallWalk, table, bars, company, fires, farFloor, hallSight, roomLamps } from './rooms.js';
 import { frames, solid } from './glass.js';
 import { switched } from '../../../core/switched.js';
@@ -31,8 +30,6 @@ export async function garden(engine, { q, ctx }) {
   const shaft = pour({ engine, S: M }, { radius: 1.62, top: 1.45, height: hall.ridgeY + 0.6 - F - 0.38, color: 0xffb65e, strength: 0.86, edge: 0.26, comb: 0.55, rays: 8, head: 0.7, headLength: 5, foot: 0.25, steps: q ? 14 : 4 }); shaft.position.set(0, F + 0.38, HALL[2]);
   const from = Fx.shaft({ radius: 1.7, height: 64, color: 0xffbe74, intensity: 0.8, topFade: 58, bottomGlow: 0.4, baseFade: 1 }); from.position.set(0, hall.ridgeY - 0.35, HALL[2]);        // it comes down out of the night, and nobody explains it
   const motes = Fx.motes({ radius: 2.2, height: 12, count: q ? 900 : 350, beamRadius: 1.9, size: 0.022, intensity: 1.4 }); motes.position.set(0, F, HALL[2]); air.add(shaft, from, motes);
-  // someone who stands on the veranda and looks at the garden; carved, veiled, without a face
-  here.add(K.mesh(place(veiledFigure({ height: 1.72, segs: q ? 72 : 32, rows: q ? 64 : 28 }), [-4.6, F - 0.08, -6.9], 0.35), mats.figure, { name: 'watcher' })); front.add('cane', hat().translate(-4.6, F - 0.08 + 1.67, -6.9)); walk.post({ x: -4.6, z: -6.9, r: 0.38, y0: 1 });
   // ---------------------------------------------------------------- all round it
   const out = grounds({ engine, scene, M, K, Fx, H, mats, here, air, walk, q, ground, more: { P: front, glow, room: roomLamps(false), lanterns: [[-30.4, -30.5, 2.0], [17.2, -34.6, 1.9]], lamps: [[LOOK[0] + 1.3, 2.4, LOOK[1] + 2.05, 6.5, 8], [-30.4, 1.5, -30.5, 4.5, 9], [17.2, 1.45, -34.6, 4.5, 9]] } });
 
@@ -40,7 +37,7 @@ export async function garden(engine, { q, ctx }) {
   const e = 1.65, hero = { pos: [-19.5, 2.75, 38.5], look: [9.5, 9.0, -16], fov: 50 };
   return {
     scene, walk, occluders, look: HOUR.look, lens: { near: 0.2, far: 9000 }, parts: [out.field],
-    spawn: { at: [-19.5, 38.5, DECK.y], look: hero.look }, arrivals: { hall: { at: [0, -1.4, ROAD.y], look: [4, 2.4, 30] }, workshop: { at: [-9.6, 53.6], look: [0, 3, 46] }, theatre: { at: [9.6, 53.6], look: [0, 3, 46] } },
+    spawn: { at: [-19.5, 38.5, DECK.y], look: hero.look }, arrivals: { hall: { at: [0, -1.4, ROAD.y], look: [4, 2.4, 30] }, tesla: { at: [-9.6, 53.6], look: [0, 3, 46] }, theatre: { at: [9.6, 53.6], look: [0, 3, 46] } },
     views: { 'b-dojo-1': hero, 'road': { pos: [0, 0.16 + e, 41], look: [3, 6.6, -16], fov: 60 }, 'corner': { pos: [23, 0.06 + e, 37], look: [-6, 5, -16], fov: 60 } },
     stops: [
       { id: 'deck', title: 'The Viewing Deck', note: 'The place to see it all from: the hall with the light standing in it, the raked garden, and the peak that has the sun already.', at: [-21.8, 1.5, 38.9], size: [0.9, 1.0, 2.2], seat: true, focus: { pos: [-21.75, DECK.y, 38.9], look: [4, 6, -8], fov: 62 } },

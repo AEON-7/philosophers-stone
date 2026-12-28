@@ -4,6 +4,7 @@
 !server
 !web
 !packs
+!realms
 !docker/start.py
 !settings.example.toml
 !LICENSE

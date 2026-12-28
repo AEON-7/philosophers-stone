@@ -1,7 +1,7 @@
 // THE REGISTER OF PLACES.  Every place beyond the hall: its address, its name, what it borders on, and where its code lies
 // (`./<id>/index.js`, which exports `build(ctx, params)`).  Nothing here loads three.js: the router and the lists read it.
 //
-// The library and the dojo ship with the platform and may be left out in settings.toml.  Their doors lead on to places that this
+// Five of them ship with the platform and may be left out in settings.toml.  Some of their doors lead on to places that this
 // edition does not have; those stand here without code, so that the door can say so.  Realms of your own need no line here: docs/REALMS.md.
 import { onLocalHost } from '../../core/local.js';
 import { withRealm } from '../../stone/world.js';
@@ -15,11 +15,12 @@ const SOON = (id, title, subtitle, glyph, veil, near) => P(id, 'soon/' + id, tit
 
 export const PLACES = [
   P('library', 'library', 'The Grand Library', 'walls of books, and the light that falls between them', 'inscription', [0.10, 0.065, 0.035], ['court', 'cave', 'redcoast']),
-  P('dojo', 'valley', 'The Dojo on the Snow Mountain', 'cedar, paper light and the first sun on the snow', 'dojo', [0.09, 0.07, 0.09], ['workshop', 'theatre']),
+  P('cave', 'cave', 'Plato’s Cave and the Way Up', 'from the shadows to the light that casts them', 'moon', [0.06, 0.035, 0.02], ['library', 'einstein']),
+  P('einstein', 'house/einstein', 'Einstein’s Country', 'a town, a lake and a long road for thinking', 'star', [0.07, 0.055, 0.08], ['cave', 'tesla']),
+  P('tesla', 'house/tesla', 'Tesla’s Laboratory', 'a hall of coils under an open eye', 'node', [0.05, 0.035, 0.10], ['einstein', 'dojo']),
+  P('dojo', 'valley', 'The Dojo on the Snow Mountain', 'cedar, paper light and the first sun on the snow', 'dojo', [0.09, 0.07, 0.09], ['tesla', 'theatre']),
   SOON('court', 'The Court', 'where one question is heard from every side', 'hall', [0.05, 0.05, 0.09], ['library']),
-  SOON('cave', 'The Cave', 'shadows, and the way up to the light', 'moon', [0.06, 0.035, 0.02], ['library']),
   SOON('redcoast', 'The Red Coast', 'red stone and warm water', 'gate', [0.11, 0.045, 0.03], ['library']),
-  SOON('workshop', 'The Workshop', 'benches, tools and work in progress', 'node', [0.05, 0.035, 0.10], ['dojo']),
   SOON('theatre', 'The Theatre', 'a stage at the edge of the air', 'theatre', [0.09, 0.06, 0.07], ['dojo']),
 ];
 

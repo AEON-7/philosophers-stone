@@ -1,0 +1,7 @@
+title = "The Realm That Tries"
+sub = "it asks for everything it must not have"
+maker = "tests/try_room.py"
+licence = "Apache-2.0"
+version = "1"
+picture = "picture.webp"
+about = "A test. It tries to read your talks and to send something out, and writes on the wall what became of it. Every line has to say “refused”."

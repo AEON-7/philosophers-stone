@@ -1,16 +1,31 @@
 # Realms
 
-A realm is a piece of the world one can stand in. Ours are optional: `realms = ["library", "forge", "dojo"]` in
-`settings.toml`, or `[]`. Your own need no change to the platform.
+A realm is a place one can walk through. Six come with this world, each behind a gate of its own. You can build your own, let your agent build one, share
+it, and let in what somebody else shares.
 
-## A realm of your own
+![The Still Pond, the realm to learn from](../realms/still-pond/picture.webp)
 
-    data/realms/<id>/realm.toml       title = "The Pond"    sub = "still water"    hue = 0.5
+| | |
+|---|---|
+| Ours | `realms = ["library", "forge", "dojo", "einstein", "tesla", "cave"]` in `settings.toml`; leave out what you do not want |
+| Your own | a folder in `data/realms/`; no change to the platform |
+| By others | **Your world → Realms**: paste a link from GitHub, look at it, let it in |
+
+Every realm has the address `#/realm/<id>` and a line in the codex. There are five gates in the hall; more than that are reached through the codex.
+
+## Let your agent build one
+
+Say to it: *Build me a realm with the skill stone-realm*, and then in a few sentences what one should see there, and what one should do there. The skill
+([skills/stone-realm](../skills/stone-realm/SKILL.md)) leads it from the first sketch to a realm that has been tried, and prepares it for sharing if you want.
+
+## Build one yourself
+
+    data/realms/<id>/realm.toml       the label
     data/realms/<id>/index.js         the realm
     data/realms/<id>/...              pictures, models and sounds it loads
 
-Reload the page: it has a gate in the hall (or on the clearing), a line in the codex, and the address `#/realm/<id>`.
-There are five gates in the hall; more realms than that are reached through the codex.
+The quickest way is a copy of the example: `cp -r realms/still-pond data/realms/my-pond`, then reload the page. It is one file of a hundred lines, with a
+sky, water, columns, a gate and seven lamps one can wake.
 
 `index.js` exports one function. The smallest that works:
 
@@ -28,17 +43,72 @@ export async function build(ctx) {
 }
 ```
 
-A full example, with people, stones, gates and labels, is the clean ground itself: `web/js/stone/clearing.js`. Everything
-a realm may return is listed at the head of `web/js/world/realms.js`.
+**What it is given**, `ctx`:
 
-Meshes made with `ctx.K` stand still: call `updateMatrix()` after you move one.
+| | |
+|---|---|
+| `ctx.createSky(name)` | a sky with its light: `bluehour`, `ember`, `velvet`, `abyss`, `dream` |
+| `ctx.K` | columns, plinths, gates, steps, domes. What it makes stands still: call `updateMatrix()` after you move one |
+| `ctx.F` | shafts of light, glow, mist, dust, fire |
+| `ctx.M` | stone, metal and water; their names: `ctx.M.names` |
+| `ctx.labels`, `ctx.nav` | names in the air; the visitor and their steps |
+| `ctx.api` | personas, temples and stones. Only in a realm of your own; elsewhere it answers with nothing |
+| `ctx.chat.open(id)`, `ctx.go('#/hall')` | begin a talk; go somewhere |
+| `ctx.apart` | true when the realm stands in somebody else's world |
 
-What `ctx` offers: `ctx.THREE`; `ctx.K`, columns, plinths, gates, steps and domes; `ctx.F`, light, mist, dust and fire;
-`ctx.M`, stone, metal and water (their names: `ctx.M.names`); `ctx.labels`; `ctx.nav`; `ctx.api` for personas, temples and stones; `ctx.chat.open(id)`;
-`ctx.go('#/hall')`.
+**What it returns:** `scene`, and as far as it needs them `spawn`, `bounds`, `colliders`, `interactables`, `triggers`, `pois`, `update(t, dt, camera)`,
+`dispose()`. All of it is listed at the head of `web/js/world/realms.js`. A larger example, with people and stones, is `web/js/stone/clearing.js`.
 
-**A realm is code** and runs with everything your world may do. Use only realms that you or your agent wrote, or that you
-have read.
+**What your realm loads, it names by its own place:** `new URL('picture.webp', import.meta.url).href`. In another world it lies at another address.
+
+## The label
+
+`realm.toml` says what it is and whose it is. For your own use `title` is enough. For sharing it needs the first five:
+
+```toml
+title = "The Still Pond"
+maker = "AEON-7"
+licence = "Apache-2.0"            # what others may do with it; the full text lies beside it as LICENSE
+version = "1.0"
+picture = "picture.webp"          # .webp, .jpg or .png, wide, at most 1 MB
+
+id = "still-pond"                 # the address it would like to have
+sub = "seven lamps on dark water"
+about = "A few sentences for somebody who has not seen it."
+link = "https://github.com/AEON-7/philosophers-stone"
+credits = "what you took from others, from whom, and under which licence"
+hue = 0.52                        # the colour of its gate, 0 to 1
+```
+
+## Share it
+
+    python3 run.py realm data/realms/my-pond
+
+says in plain words what is still missing and what will not work in other people's worlds. Then put the folder on GitHub, in a repository of your own.
+That is all: whoever has the link can let it in. It stays yours, under your name and your licence.
+
+If you want it on the list that every world can see, submit it: [realms/README.md](../realms/README.md).
+
+## Realms by others
+
+**Your world → Realms → A link from GitHub.** Your world fetches the files at one fixed version and shows you the picture, the maker, the licence and the size.
+Until you say yes, nothing of it runs. "Take it out" removes it again. If the maker improves it, you get the new version only when you look at it again and take it.
+
+**A realm is a program.** Your own runs in your world like any other part of it. One that was fetched does not: it stands in a room of its own.
+
+| It can | It cannot |
+|---|---|
+| draw, move, sound, react to you | read your talks, stones, personas, settings or keys |
+| load its own files and the building blocks of this world | load or send anything over the internet |
+| ask your world to go to another place or to begin a talk with somebody, while you are in it | see that talk, or anything outside its room |
+
+That room is a frame without an origin, with rules that the browser keeps ([server/realms.py](../server/realms.py), `room_rules`). You can see for
+yourself that they hold: `python3 tests/try_room.py` lets in a realm with bad manners that tries 22 ways out and writes on its wall what became of each.
+It was tried in a browser of the Chromium family; not yet in Firefox and Safari. A browser without Trusted Types is turned away.
+
+What no room can prevent: a realm can be ugly, loud, or so heavy that the page stands still. Then reload the page at `#/hall` and take it out.
+
+Do not copy a realm by a stranger into `data/realms/` by hand: without the note where it came from (`from.json`) it counts as your own.
 
 ## Realms that grow by themselves
 

@@ -1,0 +1,1 @@
+const c = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:24992' }] }); let n = 0; c.createDataChannel('x'); c.onicecandidate = e => { if (e.candidate) n++; else parent.postMessage({ rtc: 'candidates ' + n }, '*'); }; c.createOffer().then(o => c.setLocalDescription(o));

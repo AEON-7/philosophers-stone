@@ -15,8 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 1024 * 1024
 BIG = {'web/vendor/three/three.core.js': 2 * 1024 * 1024, 'web/vendor/three/three.module.js': 2 * 1024 * 1024}      # the 3D library, as its makers ship it
-KINDS = {'.js', '.mjs', '.cjs', '.css', '.html', '.json', '.md', '.txt', '.toml', '.yaml', '.py', '.sh', '.svg', '.woff2', '.png', '.webp', '.jpg', ''}
-BINARY = {'.woff2', '.png', '.webp', '.jpg'}
+FIGURES, FIGURE = re.compile(r'packs/[a-z0-9-]+/personas/[a-z0-9_-]+/figure/[\w.-]+'), 26 * 1024 * 1024
+KINDS = {'.js', '.mjs', '.cjs', '.css', '.html', '.json', '.md', '.txt', '.toml', '.yaml', '.yml', '.py', '.sh', '.svg', '.woff2', '.png', '.webp', '.jpg', '.glb', '.bin', ''}
+BINARY = {'.woff2', '.png', '.webp', '.jpg', '.glb', '.bin'}
 NAMES = re.compile(r'(^|/)(\.env[^/]*|\.token|\.chat-token|\.proxy-secret|config\.env|auth\.json|id_[a-z0-9]+|settings\.toml|[^/]*\.(key|pem|p12|sqlite|db|jsonl))$|(^|/)(secrets?|data)/', re.I)
 
 RULES = [
@@ -81,13 +82,19 @@ def scan(path, data, rules, allowed=()):
         out.append((0, f'a kind of file that is not on the list ({kind})', ''))
     if NAMES.search(path):
         out.append((0, 'a name that is kept for private things', ''))
-    if len(data) > BIG.get(path, LIMIT):
+    if len(data) > (FIGURE if FIGURES.fullmatch(path) else BIG.get(path, LIMIT)):
         out.append((0, f'larger than the limit ({len(data) // 1024} KiB)', ''))
+    words = b''
+    if kind == '.glb' and data[:4] == b'glTF':                            # what a figure says in words is read like any other text; the rest are numbers
+        n = int.from_bytes(data[12:16], 'little')
+        words, data = data[20:20 + n], data[20 + n:]
     if kind in BINARY:
         for m in re.finditer(rb'(?:/home/|/Users/)[A-Za-z0-9._-]+|<x:xmpmeta|\bExif\x00', data):
             out.append((0, 'text about its maker inside a picture or font', ''))
             break
-        return out
+        if not words:
+            return out
+        data = words
     text = data.decode('utf-8', 'replace')
     for who, okay in allowed:
         if fnmatch.fnmatch(path, who):

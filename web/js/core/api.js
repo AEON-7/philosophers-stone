@@ -1,6 +1,6 @@
 // Every call the client makes (docs/API.md). Tokens live in sessionStorage only, never in URLs.
 import { forgeDemo, forgeStatusDemo } from './forge-fixture.js';
-import { demoSwitch } from './local.js';
+import { demoSwitch, own, road } from './local.js';
 
 const TK = { write: 'temple-token', chat: 'temple-chat-token', x: 'empyrean-token' };
 const store = {
@@ -45,14 +45,14 @@ async function get(path, kind, ms) {
   const ac = ms > 0 && typeof AbortController === 'function' ? new AbortController() : null;
   const to = ac ? setTimeout(() => ac.abort(), ms) : 0;
   try {
-    const r = await fetch(path, { headers: headers(kind), credentials: 'same-origin', redirect: 'manual', ...(ac ? { signal: ac.signal } : {}) });
+    const r = await fetch(road(path), { headers: headers(kind), credentials: 'same-origin', redirect: 'manual', ...(ac ? { signal: ac.signal } : {}) });
     if (!r.ok) throw await fail(r);
     return await r.json();
   } finally { if (to) clearTimeout(to); }
 }
 /** `signal` (optional) drops the request when it aborts; without one the call is as it always was. */
 async function post(path, body, kind, signal) {
-  const r = await fetch(path, { method: 'POST', headers: headers(kind, true), body: JSON.stringify(body || {}), credentials: 'same-origin', redirect: 'manual', ...(signal ? { signal } : {}) });
+  const r = await fetch(road(path), { method: 'POST', headers: headers(kind, true), body: JSON.stringify(body || {}), credentials: 'same-origin', redirect: 'manual', ...(signal ? { signal } : {}) });
   if (!r.ok) throw await fail(r);
   return r.json();
 }
@@ -61,7 +61,7 @@ async function soft(path, kind, ms) { try { return await get(path, kind, ms); } 
 
 /** POST that answers a server-sent-event stream. onEvent(name, data) per frame; resolves at the end. */
 async function stream(path, body, kind, { signal, onEvent }) {
-  const r = await fetch(path, { method: 'POST', headers: { ...headers(kind, true), Accept: 'text/event-stream' }, body: JSON.stringify(body || {}), signal, credentials: 'same-origin', redirect: 'manual' });
+  const r = await fetch(road(path), { method: 'POST', headers: { ...headers(kind, true), Accept: 'text/event-stream' }, body: JSON.stringify(body || {}), signal, credentials: 'same-origin', redirect: 'manual' });
   if (!r.ok) throw await fail(r);
   const reader = r.body.getReader(), dec = new TextDecoder();
   let buf = '';
@@ -91,9 +91,12 @@ let forgeSeen = null, forgeSeenAt = 0;
 const enc = encodeURIComponent;
 export const api = {
   tokens: store,
+  /** Whom this house serves by itself: their talks take another road (local.js). */
+  own,
   meta: () => get('/api/meta'),
   personas: () => get('/api/personas').then(d => d.personas || []),
   design: () => soft('/api/design'),
+  shattered: () => soft('/api/shattered'),               // the owner's alone: a visitor gets nothing
   temple: p => get(`/api/temple/${enc(p)}`),
   stone: id => get(`/api/stone/${enc(id)}`),
   search: (q, persona = '', status = '') => get(`/api/search?q=${enc(q)}&persona=${enc(persona)}&status=${enc(status)}`),
@@ -117,7 +120,7 @@ export const api = {
   },
   /** Raw PCM (s16le mono) for a sentence; returns { rate, buffer }. */
   async speak(p, text, signal) {
-    const r = await fetch(`/api/voice/${enc(p)}/speak`, { method: 'POST', headers: headers('chat', true), body: JSON.stringify({ text }), signal, credentials: 'same-origin', redirect: 'manual' });
+    const r = await fetch(road(`/api/voice/${enc(p)}/speak`), { method: 'POST', headers: headers('chat', true), body: JSON.stringify({ text }), signal, credentials: 'same-origin', redirect: 'manual' });
     if (!r.ok) throw await fail(r);
     return { rate: Number(r.headers.get('X-Audio-Sample-Rate')) || 24000, buffer: await r.arrayBuffer() };
   },
@@ -160,6 +163,7 @@ export const api = {
     make: body => post('/x/workshop/make', body, 'x'),
     mark: (thing, change) => post('/x/workshop/mark', { thing, ...change }, 'x'),
     /** The blackboard's kept pages (server/study.py), behind the switch `study`. These throw: 401 and 404 mean "forget them". */
+    templeCard: p => get('/x/temples/' + enc(p), 'x', 8000),
     study: id => get('/x/study' + (id ? '/' + enc(id) : ''), 'x', 8000),
     studyDo: body => post('/x/study', body, 'x'),
     /** A persona's direct line and its senses (server/alive.py, docs/ALIVE.md; the owner's, off by default). send: events here{sheet, picture, dropped},
@@ -169,6 +173,20 @@ export const api = {
       here: p => soft(`/x/alive/${enc(p)}/here`, 'x', 6000),
       eye: (p, body, signal) => post(`/x/alive/${enc(p)}/eye`, body, 'x', signal),
     },
+    /** Who of the people of a place can be spoken with now (server/talks.py; the owner's, behind the switch `talks`): { people: { <id>: <name> } }, or null. */
+    talks: () => soft('/x/talk', 'x', 6000),
+    /** A talk of several (server/circle.py, docs/CIRCLE.md; the owner's, behind the switch `circle`): who can come and which talks rest, one of them whole, what he does with it, and the
+     *  two that stream ('say', 'go'): next, word, tool, end, page, ask, wait_for_you, busy, close. */
+    circle: {
+      all: () => get('/x/circle', 'x', 8000),
+      get: id => get('/x/circle/' + enc(id), 'x', 8000),
+      act: (id, what, body, signal) => post('/x/circle/' + (id ? enc(id) + '/' : '') + what, body, 'x', signal),
+      stream: (id, what, body, opts) => stream(`/x/circle/${enc(id)}/${what}`, body, 'x', opts),
+    },
+    /** What they dreamed about the talks and the stones (server/dreams.py, docs/STONE-DREAMS.md; the owner's, behind the switch `dreams`). act: 'set', 'begin', 'answer'. */
+    dreams: { all: () => get('/x/dreams', 'x', 12000), act: (what, body) => post('/x/dreams/' + what, body, 'x') },
+    /** The books of the Grand Library (server/library.py, docs/LIBRARY.md; the owner's, behind the switch `library`). */
+    library: { all: () => get('/x/library', 'x', 30000), pulse: () => get('/x/library/pulse', 'x', 12000), book: id => get('/x/library/book/' + enc(id), 'x', 15000), find: q => post('/x/library/find', { q }, 'x'), picture: id => road('/x/library/pic/' + enc(id)) },
     /** Her clothes and her journal (server/home.py; the owner's). null when they are off or not this visitor's. A change answers the state again,
      *  with ok and why: { do: 'wear'|'free'|'star'|'unstar'|'approve'|'revoke', id, seen }. */
     clothes: p => soft(`/x/alive/${enc(p)}/wardrobe`, 'x', 8000),

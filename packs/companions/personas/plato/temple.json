@@ -1,0 +1,46 @@
+{
+  "spec": "temple-card/1",
+  "persona": "plato",
+  "name": "The Academy in the Olive Grove",
+  "line": "walk along the line, from the shadow to the light",
+  "building": {
+    "plan": "court",
+    "order": "doric",
+    "motto": "ΑΓΕΩΜΕΤΡΗΤΟΣ ΜΗΔΕΙΣ ΕΙΣΙΤΩ",
+    "middle": "the two circles of the world's soul, turning over the altar",
+    "tables": [
+      "a table of fine sand",
+      "scrolls on the benches"
+    ]
+  },
+  "land": {
+    "kind": "olive-hills",
+    "hour": "late gold",
+    "weather": "still and warm, high thin cloud",
+    "sound": [
+      "cicadas",
+      "water",
+      "wind"
+    ]
+  },
+  "colors": {
+    "light": "#ffc987",
+    "accent": "#c9a45e"
+  },
+  "real": {
+    "kind": "divided-line",
+    "title": "The Divided Line",
+    "says": "Every thought you kept with him stands on this line where it has got to: a spark, a stone cut, a stone that held. Take one up and go on with it in talk."
+  },
+  "play": {
+    "kind": "true-circle",
+    "title": "The Table of Sand",
+    "says": "Draw a circle with one stroke. The sand lays the true one over it and says how near you came."
+  },
+  "doors": [
+    {
+      "to": "cave",
+      "title": "Down to his cave"
+    }
+  ]
+}

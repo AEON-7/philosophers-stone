@@ -13,8 +13,10 @@ const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u03
 const all = new Map(); for (const [place, rs] of Object.entries(ROOMS)) for (const [half, [title, name, also]] of Object.entries(rs)) for (const k of [title, name, ...also]) all.set(bare(k), { place, half, title, name });
 /** The room somebody means, or null.  Only a whole name counts: "hall" or "suite" is no room's.   */
 export const roomNamed = text => all.get(bare(text)) || null;
+/** Halves of smaller houses that one can be taken to straight away (server/sheet.py, NAMES; alive/wish.js, PARTS): only what they are called, so that he is told where he is going. */
+const HALVES = { einstein: { room: 'The Professor\u2019s Room', square: 'The Square by the Lake' }, tesla: { works: 'The Workshop' } };
 /** What a half of a place is called there, or ''. */
-export const roomTitle = (place, half) => ROOMS[place]?.[half]?.[0] || '';
+export const roomTitle = (place, half) => ROOMS[place]?.[half]?.[0] || HALVES[place]?.[half] || '';
 /** Everything a room may be called. */
 export const roomWords = (place, half) => { const r = ROOMS[place]?.[half]; return r ? [r[0], r[1], ...r[2]] : []; };
 /** Every room as a row: { place, half, title, name, keys }: the words it is found by. */

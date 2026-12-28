@@ -14,12 +14,21 @@ import { meetsFigure } from '../core/local.js';
 import { gloryTier, tokens as designTokens } from '../lib/design.js';
 import { makeStone, makeShards, makeSpark, ensureStoneTokens } from './stones.js';
 import { sanctumHall, chapelApse, motifDressing, personaFigure, banner, rockGeo } from './sanctum-parts.js';
+import { cardFor } from './temples/words.js';
 
 const cap = s => String(s || '').replace(/(^|[-_ ])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase()).trim();
 const words = (s, n = 7) => { const w = String(s || '').replace(/\s+/g, ' ').trim().split(' '); return w.length <= n ? w.join(' ') : w.slice(0, n).join(' ') + '…'; };
 const EYE = 1.65;
 
+/** A persona with a card (docs/TEMPLES.md) has a building and a land of its own, for whoever has the switch `temples`; everybody else, and every other
+ *  persona, finds the rotunda below, as it was.  A card whose temple cannot be raised leaves the visitor in the rotunda too. */
 export async function build(ctx, params) {
+  const card = await cardFor(ctx, params.persona).catch(() => null);
+  if (card) { try { return await (await import('./temples/index.js')).build(ctx, params, card); } catch (e) { console.error(e); ctx.labels.clear(); } }
+  return rotunda(ctx, params);
+}
+
+async function rotunda(ctx, params) {
   const { engine, M, K, F: FX } = ctx;
   const persona = params.persona;
   const tier = engine.tier, shadows = tier.shadows > 0, hiq = tier.name === 'high' || tier.name === 'med';
@@ -666,8 +675,14 @@ export async function build(ctx, params) {
         personaFocus.pos[0] = st.x + s * 2.9; personaFocus.pos[1] = fy + EYE; personaFocus.pos[2] = st.z + c * 2.9;
         personaFocus.look[0] = st.x; personaFocus.look[1] = hy - 0.3; personaFocus.look[2] = st.z;
         if (speakPoi) { speakPoi.pos[0] = st.x; speakPoi.pos[1] = st.z; }
-        nimbus.position.set(st.x - s * 0.22, hy + 0.05, st.z - c * 0.22);
-        halo.position.set(st.x - s * 0.35, st.y + 1.25, st.z - c * 0.35);
+        if (persona === 'celina') {                           // hers stay where they have always been
+          nimbus.position.set(st.x - s * 0.22, hy + 0.05, st.z - c * 0.22);
+          halo.position.set(st.x - s * 0.35, st.y + 1.25, st.z - c * 0.35);
+        } else {                                              // behind the head as the visitor sees it: from the side they veiled hair and back
+          const gx = cam ? cam.position.x - hv.x : s, gz = cam ? cam.position.z - hv.z : c, gd = Math.hypot(gx, gz) || 1;
+          nimbus.position.set(hv.x - gx / gd * 0.5, hy + 0.05, hv.z - gz / gd * 0.5);
+          halo.position.set(hv.x - gx / gd * 0.6, st.y + 1.25, hv.z - gz / gd * 0.6);
+        }
         figLight.position.set(st.x + s * 1.9, FL + 3.1, st.z + c * 1.9);
       },
     };
@@ -778,7 +793,7 @@ export async function build(ctx, params) {
 }
 
 // ====================================================================== threads
-function buildThreads(links, proposals, stoneAt) {
+export function buildThreads(links, proposals, stoneAt) {
   const T = designTokens() || {};
   const kinds = T.threads || {};
   const view = T.threadView || { nearDist: 10, farDist: 48, maxGrow: 3.2, maxBright: 1.8, proposedAlpha: 0.55 };
@@ -941,7 +956,7 @@ function buildCloister(K, M, { r = 33.4, wallR = 37.2, height = 5.2, count = 56,
 // ====================================================================== ?demo=stones fixture
 /** A temple that shows every stone stage and modifier, shards, sparks, threads and proposals, with ten rooms
  *  (so the 16-bay layout is exercised).  Only used when the URL carries ?demo=stones. */
-function stoneFixture() {
+export function stoneFixture() {
   const st = (id, value, mods = {}) => {
     const stage = value >= 0.84 ? 'transcendent' : value >= 0.66 ? 'radiant' : value >= 0.48 ? 'crystal' : value >= 0.3 ? 'cut' : 'ore';
     const tags = Object.keys(mods).filter(k => mods[k]).map(k => (k === 'held' ? 'held ' + mods.held : k));

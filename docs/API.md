@@ -70,6 +70,19 @@ In a talk, a picture that was asked for comes as an event of its own, `art`, wit
 
 `POST /x/tasks` `{persona, words, by?}` hands one over; with `by: "door"` it waits for an agent. `GET /x/tasks` lists them: `waiting`, `working`, `done`, `failed`.
 
+## Realms, figures and temples
+
+| | |
+|---|---|
+| `GET /x/realms` | the realms in `data/realms`, with label, whether they stand apart and where from; and the shared list |
+| `POST /x/realms/look` `{link}` | fetches a realm from GitHub to be looked at: label, size, version. Nothing of it runs. Asks github.com |
+| `POST /x/realms/take` `{look}`, `/x/realms/<id>/drop` | lets it in, takes it out again |
+| `POST /x/realms/list` | the newest shared list. Asks github.com |
+| `GET /x/figures/<persona>/<file>` | one file of a figure, as `figure.json` lists it; also in pieces (`Range`) |
+| `GET /x/temples/<persona>` | the card of a temple of their own, or `null` |
+| `GET /x/breath`, `POST /x/breath` `{do: "keep", "tell" or "forget"}` | the breathing circle before the cave: seconds by day, on this computer only |
+| `POST /x/alive/<persona>/send` `{text}` | one answer outside every talk, as events; nothing is written down |
+
 ## The door
 
 `POST /mcp` speaks the Model Context Protocol, one JSON-RPC message at a time: [HARNESS.md](HARNESS.md). `GET /x/door` tells whether it is open, who was here

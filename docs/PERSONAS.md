@@ -18,13 +18,16 @@ You are a gardener who has never hurried. You ask before you answer, and you lik
 """
 
 [origin]
-kind = "invented"        # or "myself", "public-domain", "with-permission"
+kind = "invented"        # or "myself", "historical" (a portrait), "public-domain", "with-permission"
 note = ""                # whose texts, which permission
 ```
 
 Everything else is optional: `title`, `epithet`, `greeting`, `sanctum`, `[look]` with `hue` (0 to 1) and `arch` (doric,
 ionic, dome, ziggurat, obelisk, pagoda), up to eight `[[rooms]]` with `id`, `name`, `about` and `motif`, and `model` or
 `temperature` of their own. The packs' own two people are complete examples.
+
+**People of history.** The personas that come with this project are fictional depictions, for entertainment and education; [NOTICE](../NOTICE) says it in full. If you
+bring in a portrait of your own, say the same about it, let it say so when asked, and mind the rules of your country.
 
 **How the words are used.** Before every answer the model is given `words`, the memory page, the stones this persona keeps, and the
 passages of the corpus that share rare words with the question. The search is plain counting on your computer. How a thought is held out is told to everybody
@@ -43,5 +46,5 @@ living person without their yes, no character that belongs to somebody else.
 
 **Voice.** Optional: a description, a sample, or the name of a voice on your server. [VOICE.md](VOICE.md) says how, and whose voice may be used.
 
-**Figures.** Today a persona stands in their temple as a simple statue. Real 3D figures are an optional later part:
+**Figures.** A persona stands in their temple as a simple statue, or in person: a 3D figure in the folder `figure/` beside `persona.toml`, as the four companions have it:
 [FIGURES.md](FIGURES.md).

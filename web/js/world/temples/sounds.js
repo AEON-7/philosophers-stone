@@ -1,0 +1,39 @@
+// WHAT ONE HEARS ROUND A TEMPLE, made in the browser from noise and a few tones: no files.  It plays through the app's own audio context (core/audio.js), follows
+// its switch and its volume, and lies over the quiet bed every temple has.
+/** list: [{ kind: 'water' | 'wind' | 'waves' | 'cicadas' | 'gulls' | 'hum', level, at?: [x, y, z], reach?: metres, drive?: { k } (0..1, told by whoever turns it on) }]; thunder(k, seconds) is struck from outside. */
+export function createSounds(ctx, list) {
+  let ac = null, bus = null, voices = [], white = null, brown = null;
+  const NOISE = { water: ['bandpass', 1900, 0.5], wind: ['bandpass', 420, 0.6], waves: ['lowpass', 520, 0.4], cicadas: ['bandpass', 5200, 9], gulls: null, hum: null };
+  const want = () => (ctx.audio && ctx.audio.enabled && ctx.audio.unlocked ? ctx.audio.volume : 0);
+  function noise(secs, dark) { const n = Math.floor(ac.sampleRate * secs), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let s = 2463534242, low = 0; for (let i = 0; i < n; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w = (s >>> 0) / 2147483648 - 1; low = dark ? (low + 0.02 * w) / 1.02 : w; d[i] = dark ? low * 3.2 : w * 0.5; } const f = 3000; for (let i = 0; i < f; i++) d[i] = d[i] * i / f + d[n - f + i] * (1 - i / f); return b; }
+  function open() {
+    const c = ctx.audio?.context; if (!c || c.state !== 'running') return false; if (c === ac) return true; close(); ac = c; bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination); white = noise(5.3); brown = noise(7.1, true);
+    voices = list.map((o, i) => {
+      const g = ac.createGain(), own = []; g.gain.value = 0; g.connect(bus); const wave = (target, hz, depth) => { const l = ac.createOscillator(), d = ac.createGain(); l.frequency.value = hz; d.gain.value = depth; l.connect(d); d.connect(target); l.start(); own.push(l, d); };
+      if (o.kind === 'hum') for (const [f, k] of [[60, 1], [120, 0.4], [180.5, 0.18], [240, 0.10]]) { const s = ac.createOscillator(), e = ac.createGain(); s.frequency.value = f; e.gain.value = k; s.connect(e); e.connect(g); s.start(); own.push(s, e); }
+      else if (NOISE[o.kind]) {
+        const [type, f, Q] = NOISE[o.kind], s = ac.createBufferSource(), b = ac.createBiquadFilter(), m = ac.createGain(); s.buffer = o.kind === 'waves' ? brown : white; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = Q; s.connect(b); b.connect(m); m.connect(g); s.start(0, i * 0.7); own.push(s, b, m); m.gain.value = 0.6;
+        if (o.kind === 'wind') { wave(b.frequency, 0.07, 170); wave(m.gain, 0.11, 0.3); } if (o.kind === 'waves') { wave(m.gain, 0.093, 0.4); wave(b.frequency, 0.093, 260); } if (o.kind === 'cicadas') { wave(m.gain, 27, 0.4); wave(g.gain, 0.05, o.level * 0.3); }
+      } return { o, g, own, next: 3 + i * 2 };
+    }); return true;
+  }
+  function close() { for (const v of voices) { for (const n of v.own) { try { n.stop?.(); } catch (e) { /* never started */ } n.disconnect(); } v.g.disconnect(); } bus?.disconnect(); ac = bus = null; voices = []; }
+  function gull(g) { const t = ac.currentTime + 0.02, n = 2 + Math.floor((t * 7) % 3); for (let k = 0; k < n; k++) { const o = ac.createOscillator(), e = ac.createGain(), a = t + k * 0.42; o.type = 'triangle'; o.frequency.setValueAtTime(1250, a); o.frequency.exponentialRampToValueAtTime(1750, a + 0.08); o.frequency.exponentialRampToValueAtTime(820, a + 0.34); e.gain.setValueAtTime(1e-4, a); e.gain.exponentialRampToValueAtTime(0.5, a + 0.05); e.gain.exponentialRampToValueAtTime(1e-4, a + 0.36); o.connect(e); e.connect(g); o.start(a); o.stop(a + 0.4); o.onended = () => e.disconnect(); } }
+  const S = {
+    update(t, camera) {
+      const w = want(); if (w <= 0 && !bus) return; if (ctx.shot || !open()) return; const p = camera.position, now = ac.currentTime; bus.gain.setTargetAtTime(w, now, 0.2);
+      for (const v of voices) { const { at, reach = 8, level, drive, kind } = v.o, near = at ? 1 / (1 + (Math.hypot(p.x - at[0], p.y - at[1], p.z - at[2]) / reach) ** 2) : 1; v.g.gain.setTargetAtTime(level * near * (drive ? drive.k : 1), now, 0.2); if (kind === 'gulls' && t > v.next) { v.next = t + 11 + (t * 13) % 17; gull(v.g); } }
+    },
+    /** A clap that comes after the flash, as late as its way is long. */
+    thunder(k = 1, after = 0) { if (!bus || !ac) return; const t = ac.currentTime + after, s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = brown; f.type = 'lowpass'; f.frequency.setValueAtTime(900 * k + 160, t); f.frequency.exponentialRampToValueAtTime(70, t + 4.5); e.gain.setValueAtTime(1e-4, t); e.gain.exponentialRampToValueAtTime(0.55 * k, t + 0.06); e.gain.exponentialRampToValueAtTime(0.18 * k, t + 1.1); e.gain.exponentialRampToValueAtTime(1e-4, t + 5.5); s.connect(f); f.connect(e); e.connect(bus); s.start(t); s.stop(t + 5.6); s.onended = () => { f.disconnect(); e.disconnect(); }; },
+    /** One soft tone, for a thing that comes right. */
+    tone(hz = 528, k = 0.1, secs = 2.4) { if (!bus || !ac) return; const t = ac.currentTime; for (const [m, a] of [[1, 1], [2.01, 0.35], [3.0, 0.12]]) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.value = hz * m; e.gain.setValueAtTime(1e-4, t); e.gain.exponentialRampToValueAtTime(k * a, t + 0.02); e.gain.exponentialRampToValueAtTime(1e-4, t + secs / m); o.connect(e); e.connect(bus); o.start(t); o.stop(t + secs); o.onended = () => e.disconnect(); } },
+    /** A bell far away, whose tone forgets halfway which one it was: it is struck, and while it rings it bends to `to` times its pitch and part of the way back. */
+    bend(hz = 196, k = 0.05, secs = 9, to = 0.84) { if (!bus || !ac) return; const t = ac.currentTime + 0.02, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; f.connect(bus); for (const [m, a, d] of [[0.5, 0.5, 1], [1, 1, 0.9], [1.19, 0.42, 0.7], [1.5, 0.30, 0.6], [2.0, 0.34, 0.5], [2.74, 0.14, 0.32], [4.07, 0.07, 0.2]]) { const o = ac.createOscillator(), e = ac.createGain(), l = secs * d, F = hz * m; o.frequency.setValueAtTime(F, t); o.frequency.setValueAtTime(F, t + 0.6); o.frequency.exponentialRampToValueAtTime(F * to, t + 0.6 + secs * 0.38); o.frequency.exponentialRampToValueAtTime(F * (to * 0.45 + 0.55), t + secs * 0.95); e.gain.setValueAtTime(1e-4, t); e.gain.exponentialRampToValueAtTime(k * a, t + 0.03); e.gain.exponentialRampToValueAtTime(1e-4, t + l); o.connect(e); e.connect(f); o.start(t); o.stop(t + l + 0.05); o.onended = () => e.disconnect(); } setTimeout(() => f.disconnect(), (secs + 1) * 1000); },
+    /** A very large, very slow foot, far or near; wet: it goes down in water. */
+    step(k = 0.1, wet = false) { if (!bus || !ac || k < 0.002) return; const t = ac.currentTime + 0.02, o = ac.createOscillator(), e = ac.createGain(); o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(29, t + 0.35); e.gain.setValueAtTime(1e-4, t); e.gain.exponentialRampToValueAtTime(k, t + 0.03); e.gain.exponentialRampToValueAtTime(1e-4, t + 0.7); o.connect(e); e.connect(bus); o.start(t); o.stop(t + 0.75); o.onended = () => e.disconnect();
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = white; f.type = wet ? 'bandpass' : 'lowpass'; f.frequency.setValueAtTime(wet ? 900 : 260, t); f.frequency.exponentialRampToValueAtTime(wet ? 2600 : 90, t + 0.5); g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(k * (wet ? 0.30 : 0.55), t + 0.05); g.gain.exponentialRampToValueAtTime(1e-4, t + (wet ? 0.95 : 0.4)); s.connect(f); f.connect(g); g.connect(bus); s.start(t, (t * 1.7) % 3); s.stop(t + 1); s.onended = () => { f.disconnect(); g.disconnect(); }; },
+    close,
+  };
+  list.bell = S; return S;                                                      // whoever holds the list (T.sounds) can strike a tone
+}

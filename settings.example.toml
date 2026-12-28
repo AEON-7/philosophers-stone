@@ -4,8 +4,8 @@
 [world]
 name = ""                       # what your world is called; empty: "Philosopher's Stone"
 framework = "realms"            # "realms": a hall and a temple for every persona · "clean": open ground, nothing built, yours to shape
-realms = ["library", "forge", "dojo"]    # which of our realms are open; leave out what you do not want, [] for none
-packs = ["starter"]             # world packs whose personas live here (folders in packs/); [] for only your own (data/personas)
+realms = ["library", "forge", "dojo", "einstein", "tesla", "cave"]    # which of our realms are open; leave out what you do not want, [] for none
+packs = ["companions", "starter"]    # world packs whose personas live here (folders in packs/); [] for only your own (data/personas)
 started = false                 # true: the first start is done and does not show again
 
 [ai]                            # what your personas speak through
@@ -65,5 +65,5 @@ port = 24780
 data = "data"                   # everything your world keeps: talks, stones, tasks, your personas, your realms
 
 [support]                       # a quiet line at the end of the codex and on the credits page; empty: nothing is shown
-link = ""
-label = ""
+link = "https://lotusmake.com/c/aeon-forge"
+label = "Support the makers: AEON Forge on LotusMake"

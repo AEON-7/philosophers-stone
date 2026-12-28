@@ -2,12 +2,12 @@
 // column of gold falls through its eye, through the turning figure, onto one table.  One comes in from the south between walls of books, crosses the
 // round floor, and climbs the great stair in the north: its landings open on every terrace, and at its head one walks all round under the dome.
 import { THREE, NIGHT_LOOK, createStage, createMirror, createWalk, createMason, createField, pour, lampLight, sparks, ownEnvironment, stillShadows, lastLight } from '../common.js';
-import { veiledFigure } from '../parts.js';
-import { alcove, reader } from './parts.js';
+import { alcove } from './parts.js';
 import { closeDusk, closePour, lustre } from './paint.js';
 import { duskSea } from './sea.js';
 import { BookPanels, bookGeometry, bookBands, cell120, openBook, lectern, lampStand, shelve, mulberry32, merge, place, prep, box, cyl, lathe, Profile, MeshBuilder, fixWinding } from '../library-parts.js';
-import { bookWall } from './books.js';
+import { bookWall, titleUniforms } from './books.js';
+import { switched } from '../../../core/switched.js';
 import { V, UP, at, bins, arcOf, runOf, terraceFloor, flatRing, drawOrder, softLamps, plainStone } from './make.js';
 import { roads } from './roads.js';
 import { shore, farColumn } from './shore.js';
@@ -16,8 +16,6 @@ import { TAU, R, H, BAYS, SUB, WAY, SKY, DOME, CROWN, EYE, RIM, END, EAST, SOUTH
 
 /** A frame on the wall of a ring: x runs along the wall (azimuth grows), z looks at the axis. */
 const inward = (a, r, y, s = [1, 1, 1]) => new THREE.Matrix4().compose(V(Math.cos(a) * r, y, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-Math.cos(a), -Math.sin(a))), V(...s));
-/** One who reads: the head bent over the page. */
-const bowed = (g, k = 0.8) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = Math.max(0, p.getY(i) / 1.75 - 0.70) / 0.30; p.setZ(i, p.getZ(i) + k * 0.17 * Math.pow(v, 1.7)); p.setY(i, p.getY(i) - k * 0.07 * v * v); } g.computeVertexNormals(); return g; };
 const col3 = ([c, k]) => new THREE.Color(c).multiplyScalar(k);
 
 /** The gilt stars of the dome as flat ones: n bossed stars, merged one after another, each become eight points on its own plane. */
@@ -31,12 +29,14 @@ function flatStars(g, n) {
   return mb.build();
 }
 
-export async function hall(engine, { q }) {
+export async function hall(engine, { q, ctx }) {
   const L = HOURS.dusk.hall, st = createStage(engine, L.stage), { scene, S, K, F } = st, high = q >= 2, walk = createWalk(), occluders = [], parts = [], flames = [];
   const bowl = new THREE.Group(), near = new THREE.Group(), all = new THREE.Group(); bowl.name = 'bowl'; near.name = 'near'; all.add(near); scene.add(bowl, all);
   const B = bins(bowl), N = bins(near), C = 1.45 * (q >= 2 ? 1 : q ? 2 : 3.2), segsOf = (r, span) => Math.max(2, Math.round(span * r / C));
   const pearl = q ? S.get('pearl', { vein: 0.4, glow: 0 }) : plainStone(0xe6e0d6, 0.38), dressed = !q ? pearl : S.get('pearl', { vein: 0.4, glow: 0, ashlar: { course: 1.083, block: 2.6, joint: 0.006, strength: 0.6 } }), gold = q ? S.get('gold') : plainStone(0xdcb45c, 0.36, 0.5), paved = S.get('pearlfloor', { slab: { radial: true, w: 2.2, d: 1.68, joint: 0.35 }, glow: 0, roughness: 0.2 });
-  const books = bookWall(S), nero = S.core.get('nero', { roughness: 0.22 }), bronze = S.core.get('bronze'), wood = new THREE.MeshStandardMaterial({ color: 0x4a2814, roughness: 0.42 });
+  // the vault stands on these shelves for whoever has the switch `library`; nobody else loads a line of it (vault.js)
+  const told = ctx?.hud?.ui && ctx.api?.x?.library && await switched(ctx, ['library']) ? titleUniforms(q ? 4 : 2) : null, vault = told && await import('./vault.js').then(m => m.createVault(ctx, engine, { uniforms: told, count: told.uSpines.length }), e => (console.warn('no vault:', e && e.message), null));
+  const books = bookWall(S, { titles: vault ? told : null }), nero = S.core.get('nero', { roughness: 0.22 }), bronze = S.core.get('bronze'), wood = new THREE.MeshStandardMaterial({ color: 0x4a2814, roughness: 0.42 });
 
   // ---------------------------------------------------------------------------------------------------- the six rings of wall
   const foot = r => [[r + 0.62, 0.55, 0, true], [r - 0.16, 0.55, 0, true], [r - 0.16, 0.42, 0, true], [r - 0.28, 0.36, 0, true], [r - 0.28, 0, 0.4, true]].map(p => p.slice());
@@ -171,7 +171,7 @@ export async function hall(engine, { q }) {
 
   // ---------------------------------------------------------------------------------------------------- the tribune, and the high step behind it
   const lampAt = V(0, 0, 0), stackAt = V(0, 0, 0), real = [], boards = [], backs = [], own = new THREE.Group(); near.add(own);
-  const robes = lustre(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 })), page = new THREE.MeshStandardMaterial({ color: 0xefe3c8, roughness: 0.8 }), red = new THREE.MeshStandardMaterial({ color: 0x5e0f18, roughness: 0.5 });
+  const page = new THREE.MeshStandardMaterial({ color: 0xefe3c8, roughness: 0.8 }), red = new THREE.MeshStandardMaterial({ color: 0x5e0f18, roughness: 0.5 });
   {
     const inside = a => Math.hypot(T.x + Math.cos(a) * T.R, T.z + Math.sin(a) * T.R) > R[4] + 0.6; let g0 = null, g1 = null; for (let i = 0; i < 720; i++) { const a = T.a - Math.PI + i * TAU / 720; if (inside(a)) { if (g0 === null) g0 = a; g1 = a; } }
     rail(T.x, T.z, T.R - 0.28, 0, TAU, T.y + 0.02, inside); walk.floor({ disc: [T.x, T.z, T.R] }, T.y, { name: 'tribune' }); walk.ring({ x: T.x, z: T.z, r: T.R - 0.28, t: 0.24, y0: T.y - 0.3, y1: T.y + 1, gaps: [[g0, g1]], name: 'tribune rail' });
@@ -181,7 +181,6 @@ export async function hall(engine, { q }) {
     const m4 = new THREE.Matrix4().compose(V(T.x, T.y + 0.02, T.z), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(74 - T.x + 6, -26 - T.z - 3)), V(1, 1, 1));          // its +z looks back to where one stands
     const add = (geo, mat, m) => { const g = prep(geo); g.applyMatrix4(m ? m4.clone().multiply(m) : m4); N.add(g, mat, 'tribune'); }, on = (x, y, z, ry = 0, rx = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')), V(1, 1, 1)), spot = (m, r, y1 = 2) => { const p = V(0, 0, 0).applyMatrix4(m4.clone().multiply(m)); walk.post({ x: p.x, z: p.z, r, y0: T.y - 0.2, y1: T.y + y1 }); return p; };
     const Le = lectern(), Bo = openBook(), turn = on(-0.2, 0, -1.2, 0.5); add(Le.stone, S.get('lapis'), turn); add(Le.top, wood, turn); const lay = turn.clone().multiply(on(0, Le.y + 0.02, 0, 0, Le.slope)); add(Bo.pages, page, lay); add(Bo.cover, red, lay); spot(turn, 0.62);
-    const who = turn.clone().multiply(on(0.12, 0, 0.92, Math.PI)), rg = reader({ height: 1.74, segs: high ? 96 : 40, rows: high ? 84 : 36, bend: 1.25 }); { const o = new THREE.Mesh(prep(rg), new THREE.MeshStandardMaterial({ color: 0xcfc2aa, roughness: 0.72 })); o.applyMatrix4(m4.clone().multiply(who)); own.add(o); spot(who, 0.38); }
     const s0 = on(-1.35, 0, -0.9); add(lampStand(2.0), bronze, s0); lampAt.set(-1.35, 2.07, -0.9).applyMatrix4(m4); flames.push({ at: lampAt.toArray(), size: 0.7, k: 1.2, color: 0xffa850 }); spot(s0, 0.18);
     add(merge([box(0.74, 0.07, 0.54), place(box(0.66, 0.36, 0.46), [0, 0.06, 0]), place(box(0.74, 0.05, 0.54), [0, 0.41, 0])]), wood, on(1.35, 0, -0.5, -0.4)); spot(on(1.35, 0, -0.5), 0.5); let y = 0.46; for (let i = 0; i < 5; i++) { const w = 0.10 + (i * 37 % 5) * 0.012; real.push({ m: m4.clone().multiply(on(1.35 + (i % 2) * 0.03, y + w / 2, -0.5, -0.4 + ((i * 7) % 5 - 2) * 0.12)).multiply(new THREE.Matrix4().compose(V(0, 0, 0), new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), V(w, 0.62, 0.44))).multiply(new THREE.Matrix4().makeTranslation(0, -0.5, 0)), c: new THREE.Color([0x7c1620, 0x1b3aa0, 0xe0d2b4, 0x1d4a35, 0x16307f][i]) }); y += w; }
     // a free-standing case, books on both its sides
@@ -204,8 +203,8 @@ export async function hall(engine, { q }) {
     step.foot = W(-1.25, s0 - 4.8); step.on = W(-1.2, -0.6); step.eye = W(0, 0);
   }
 
-  // ---------------------------------------------------------------------------------------------------- places to read, benches, those who read
-  const desks = [], benches = [], readers = [];
+  // ---------------------------------------------------------------------------------------------------- places to read, benches
+  const desks = [], benches = [];
   { const spots = []; for (let k = 1; k < 6; k++) for (let w = 0; w < 4; w++) for (const b of [1.5, 3, 4.5]) { const a = (w * 6 + b) * TAU / BAYS, r = R[k] - 3.3; if (k === 5 && w === 3 && b > 4) continue; spots.push([a, r, H * k]); }
     for (const [a, r, y] of spots) { desks.push(at(Math.cos(a) * r, y, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)))); walk.box({ x: Math.cos(a) * r, z: Math.sin(a) * r, w: 2.3, d: 1.9, ry: Math.atan2(-Math.cos(a), -Math.sin(a)), y0: y - 0.2, y1: y + 0.9 }); { const p = V(-0.72, 1.35, 0.12).applyMatrix4(desks[desks.length - 1]); flames.push({ at: p.toArray(), size: 0.55, k: 0.8, color: 0xffa850 }); } }
     const leg = x => merge([place(box(0.16, 0.66, 0.72), [x, 0.06, 0]), place(box(0.26, 0.08, 0.92), [x, 0, 0])]), table = merge([place(box(2.2, 0.07, 1.0), [0, 0.74, 0]), place(box(2.0, 0.08, 0.8), [0, 0.68, 0]), leg(-0.8), leg(0.8), place(box(1.5, 0.08, 0.10), [0, 0.24, 0]), ...[-1, 1].map(s => merge([place(box(1.5, 0.06, 0.34), [0, 0.42, s * 0.78]), place(box(0.08, 0.42, 0.28), [-0.6, 0, s * 0.78]), place(box(0.08, 0.42, 0.28), [0.6, 0, s * 0.78])]))]), low = merge([place(box(2.2, 0.12, 1.0), [0, 0.70, 0]), place(box(1.8, 0.7, 0.3), [0, 0, 0])]);
@@ -214,13 +213,6 @@ export async function hall(engine, { q }) {
     for (const a of [0.42, 1.15, 1.99, 2.72, 3.56, 5.86]) benches.push([a, 29.8, 0]); for (let i = 0; i < 12; i++) benches.push([(i + 0.5) * TAU / 12, 89.9, RIM]);
     const bench = merge([place(box(2.9, 0.12, 0.62), [0, 0.36, 0]), ...[-1.05, 1.05].map(x => place(box(0.34, 0.36, 0.5, { occBottom: 0.3 }), [x, 0, 0])), place(box(2.7, 0.05, 0.5), [0, 0.31, 0])]);
     N.many(bench, pearl, benches.map(([a, r, y]) => { walk.box({ x: Math.cos(a) * r, z: Math.sin(a) * r, w: 2.9, d: 0.62, ry: Math.atan2(-Math.cos(a), -Math.sin(a)), y0: y - 0.2, y1: y + 0.5 }); return at(Math.cos(a) * r, y, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a))); }), null, { name: 'benches' }); }
-  {
-    const rnd = mulberry32(77), robe = [0xe9dfcc, 0xcfc4b0, 0x2a3f8c, 0x7a2a22, 0xb58a4a, 0x3a5a48], put = (x, y, z, look, dark) => { if (!walk.stand(x, z, y, 0.02)) return; readers.push({ m: new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, look), V(1, 0.96 + rnd() * 0.08, 1)), c: dark ? new THREE.Color([0x1d2452, 0x4a171b, 0x3a2516, 0x1c2f2a][readers.length % 4]) : new THREE.Color(robe[Math.floor(rnd() * robe.length)]).multiplyScalar(0.9) }); walk.post({ x, z, r: 0.36, y0: y - 0.2, y1: y + 1.8 }); };
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.3 + rnd() * 0.4, dd = i % 3 ? 5.8 + rnd() * 3 : 3.3; put(Math.cos(a) * dd, dd < 4 ? 0.6 : 0, Math.sin(a) * dd, Math.atan2(-Math.cos(a), -Math.sin(a)), true); }
-    for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = i % 2 ? 15 + rnd() * 4.5 : 25.5 + rnd() * 3; if (Math.abs(Math.sin(a * 2)) * r < 4.5) continue; put(Math.cos(a) * r, 0, Math.sin(a) * r, rnd() * TAU); }
-    for (let k = 1; k < 6; k++) for (let i = 0; i < 9; i++) { const a = rnd() * TAU, r = i % 3 ? R[k] - 1.3 - rnd() * 0.6 : R[k] - 8.4 + rnd() * 0.5; if (Math.abs(Math.sin(a * 2)) * r < 12) continue; if (k === 5 && a > 5.6) continue; put(Math.cos(a) * r, H * k, Math.sin(a) * r, i % 3 ? Math.atan2(Math.cos(a), Math.sin(a)) + (rnd() - 0.5) : Math.atan2(-Math.cos(a), -Math.sin(a)) + (rnd() - 0.5)); }
-    const f = createField(readers, [...(q ? [{ geo: reader({ segs: high ? 108 : 72, rows: high ? 96 : 60 }), mat: robes, upto: 5 }, { geo: reader({ segs: 48, rows: 40 }), mat: robes, upto: 16 }] : [{ geo: reader({ segs: 36, rows: 34 }), mat: robes, upto: 6 }]), { geo: reader({ segs: q ? 22 : 14, rows: q ? 24 : 18 }), mat: robes, upto: q ? 60 : 40 }, { geo: bowed(veiledFigure({ segs: 9, rows: 9 })), mat: robes, upto: 400 }], { cell: 3, name: 'readers' }); near.add(f.object); parts.push(f);
-  }
 
   // ---------------------------------------------------------------------------------------------------- the instanced pieces
   { const p = new Profile(0.30, 0, 2), seg = high ? 12 : 8, a0 = -0.05, a1 = Math.PI + 0.05; p.up(0.10).torus(0.10, 0.03).to(0.20, p.y).to(0.205, 1.6).to(0.17, 4.36); const c = new Profile(0.17, 4.36, 3); c.torus(0.06, 0.03).to(0.18, c.y).cavetto(0.24, 0.10).torus(0.05, 0.02).to(0.0, c.y + 0.07);
@@ -302,15 +294,16 @@ export async function hall(engine, { q }) {
     { id: 'harbour', title: 'The harbour from above', note: 'The quay, the palms and the ship that waits, as one sees them from the rim.', at: P2(1.77, 90.8, 0).slice(0, 2).toSpliced(1, 0, RIM + 0.9), size: [3, 1.4, 1.4], focus: (() => { const p = P2(1.70, 90.1); return { pos: [p[0], RIM + 1.78, p[1]], look: [6, 9, 215], fov: 66, hold: true }; })() },
     { id: 'second-library', title: 'The second library', note: 'A small round house on the hill for the books that have no place yet. One window is lit; there is no way up to it yet.', at: P2(-0.62, 90.8, 0).slice(0, 2).toSpliced(1, 0, RIM + 0.9), size: [1.4, 1.4, 3], focus: (() => { const p = P2(-0.60, 90.1); return { pos: [p[0], RIM + 1.78, p[1]], look: [262, 146, -200], fov: 40, hold: true }; })() },
   ];
+  if (vault) { await vault.ready; const says = vault.stops; for (const s of stops) Object.assign(s, says[s.id]); }
   const mirror = mirrorOn ? createMirror(engine, S.core, { y: 0.004, scale: 0.5, hide: hidden, only: [st.sky.object, dusk, bowl, shaft] }) : null, fr = new THREE.Frustum(), pm = new THREE.Matrix4(), round = new THREE.Sphere(V(0, 0, 0), 35.2); const seen = new Float32Array(16); let fresh = true, first = true, rest = 0;
   return {
     stage: st, walk, occluders, parts, look: { ...NIGHT_LOOK }, tune, spawn: { at: [0, 78], look: [0, 16, 0] },
     arrivals: { quay: { at: [0, 84], look: [0, 16, 0] }, court: { at: [86, 0], look: [0, 14, 0] } },
-    views: { 'a-library-1': { pos: [VIEW.x, VIEW.y, VIEW.z], look: VIEW.look, fov: VIEW.fov } }, stops,
+    views: { 'a-library-1': { pos: [VIEW.x, VIEW.y, VIEW.z], look: VIEW.look, fov: VIEW.fov } }, stops, ...(vault ? { touch: vault.touch, show: vault.show, leave: vault.leave, dispose: vault.dispose, vault } : {}),
     doors: [{ to: { half: 'quay' }, at: [0, 0, 95.4], out: [0, -1], r: 4.3, stand: 7, w: 5, h: 6, title: 'The harbour' }, { to: 'court', at: [END - 2.0, 0, 0], out: [-1, 0], r: 1.0 }],
     ways: { floor: [[0, 60], [14, 20], [22, 0], [4, 2.0, 0.6], [-20, -6], [-88, 0], [-20, 8]], east: [[20, 4], [88, 0]], terraces: [[0, -24], [0, -35.2, 6.5], [30, -24, 6.5], [0, -45.2, 13], [-36, -30, 13], [0, -55.2, 19.5], [40, -45, 19.5], [0, -65.2, 26], [-48, -50, 26], [0, -75.2, 32.5]], tribune: [[0, -75.2, 32.5], [T.x + 0.9, T.z + 1.9, T.y], [step.foot[0], step.foot[1], T.y], [step.on[0], step.on[1], step.y]], rim: [[0, -89, RIM], P2(0, 89, RIM), P2(Math.PI / 2, 89, RIM), P2(Math.PI, 89, RIM), [0, -89, RIM]] },
     update(t, dt, camera) {
-      st.update(t, dt, camera); figure.rotation.y = 0.4 + t * TAU / 600;
+      st.update(t, dt, camera); vault?.update(t, dt, camera); figure.rotation.y = 0.4 + t * TAU / 600;
       if (mirror) { fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); pm.elements.forEach((v, i) => { if (Math.abs(v - seen[i]) > 1e-4) { fresh = true; seen[i] = v; } }); if ((fresh || ++rest % 4 === 0) && (first || fr.intersectsSphere(round))) { mirror.render(camera, scene); first = false; } fresh = false; }      // while one stands still the floor's picture is drawn anew every fourth frame only
     },
     async afterPlace() { if (mirror) S.uniforms.uMirrorOn.value = 0; ownEnvironment(engine, st, [44, 24, 30], L.environment, [motes, vista.group]); if (mirror) mirror.warm(engine.camera, scene); stillShadows(engine); fresh = first = true; },

@@ -5,6 +5,7 @@ call that changes something must come from our own page (Origin) with a header t
 from __future__ import annotations
 
 import hashlib
+import hmac
 import html
 import json
 import re
@@ -17,10 +18,14 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import begin, search
 from .connect import Refused, load
 from .art import Art
+from .breath import Breath
 from .door import Door, from_url, session_name
 from .dream import Dreams
+from .figures import Figures
+from .helpers import helpers
 from .pack import Personas
 from .prompt import prompt
+from .realms import Realms
 from .settings import LOCAL, ROOT, Settings
 from .sparks import Sparks
 from .store import NotFound, Store
@@ -38,6 +43,8 @@ GUARD = {
 }
 
 
+REALM_KINDS = {**{k: v for k, v in KINDS.items() if k not in ('.html', '.svg')}, '.mjs': KINDS['.js'], '.bin': 'application/octet-stream', '.jpeg': 'image/jpeg', '.md': KINDS['.txt'], '.toml': KINDS['.txt']}
+OPEN = {'Access_Control_Allow_Origin': 'null', 'Vary': 'Origin', 'Cross_Origin_Resource_Policy': 'cross-origin'}
 LISTEN = re.compile(r'/api/voice/[a-z0-9][a-z0-9_-]{0,39}/listen')
 
 
@@ -49,12 +56,15 @@ class House:
         self.personas = Personas(self.settings)
         self.store = Store(self.settings)
         self.sparks = Sparks(self.settings, self.personas, self.store)
-        self.world = World(self.settings, self.personas, self.store, self.sparks)
+        self.realms = Realms(self.settings)
+        self.world = World(self.settings, self.personas, self.store, self.sparks, self.realms)
         self.dreams = Dreams(self.settings, self.personas, self.store, self.sparks)
         self.talks = self.dreams.talks = Talks(self.settings, self.personas, self.store, self.sparks, self.dreams)
         self.art = self.dreams.art = self.talks.art = Art(self.settings, self.personas, self.store)
         self.door, self.spoke = Door(self), 0.0
         self.voice = Voice(self.settings, self.personas)
+        self.figures, self.breath = Figures(self.personas), Breath(self.settings)
+        self.talks.breath = self.breath
         self._checked, self._check, self._lock = 0.0, None, threading.Lock()
 
     def check(self, fresh=False) -> dict:
@@ -114,24 +124,32 @@ class Handler(BaseHTTPRequestHandler):
     def json(self, data, code=200, **more):
         self.send(code, json.dumps(data, ensure_ascii=False).encode('utf-8'), 'application/json; charset=utf-8', **more)
 
-    def file(self, base: Path, rel: str, kinds=KINDS):
+    def file(self, base: Path, rel: str, kinds=KINDS, **more):
         f = (base / rel).resolve()
         if not f.is_relative_to(base.resolve()) or any(p.startswith('.') for p in Path(rel).parts) or f.suffix.lower() not in kinds or not f.is_file():
             raise Fault(404, 'there is nothing here')
         st = f.stat()
-        tag = f'"{hashlib.sha256(f"{st.st_mtime_ns}-{st.st_size}".encode()).hexdigest()[:20]}"'
+        tag = self.tag(st)
         if self.headers.get('If-None-Match') == tag:
-            self.send_response(304)
-            for k, v in {**GUARD, 'ETag': tag, 'Cache-Control': 'no-cache'}.items():
-                self.send_header(k, v)
-            self.end_headers()
-            return
-        self.send(200, f.read_bytes(), kinds[f.suffix.lower()], Cache_Control='no-cache', ETag=tag)
+            return self.same(tag, **more)
+        self.send(200, f.read_bytes(), kinds[f.suffix.lower()], Cache_Control='no-cache', ETag=tag, **more)
 
-    def piece(self, f: Path, kind: str):
-        """A picture or a film; a film also in parts, as some browsers insist."""
-        size = f.stat().st_size
-        m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or '')
+    @staticmethod
+    def tag(st) -> str:
+        return f'"{hashlib.sha256(f"{st.st_mtime_ns}-{st.st_size}".encode()).hexdigest()[:20]}"'
+
+    def same(self, tag: str, **more):
+        self.send_response(304)
+        for k, v in {**GUARD, 'ETag': tag, 'Cache-Control': 'no-cache', **{k.replace('_', '-'): v for k, v in more.items()}}.items():
+            self.send_header(k, v)
+        self.end_headers()
+
+    def piece(self, f: Path, kind: str, tagged=False):
+        """A picture, a film or a part of a figure; also in parts, as some browsers insist.  `tagged`: it may change, so the browser asks each time whether it is still the same."""
+        size, tag = f.stat().st_size, self.tag(f.stat())
+        if tagged and self.headers.get('If-None-Match') == tag:
+            return self.same(tag)
+        m = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or '') if self.headers.get('If-Range') in (None, tag) else None
         a, z = 0, size - 1
         if m and any(m.groups()):
             a = int(m.group(1)) if m.group(1) else max(0, size - int(m.group(2)))
@@ -139,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
             if a > z:
                 return self.send(416, b'', kind, Content_Range=f'bytes */{size}')
         self.send_response(206 if m else 200)
-        for k, v in {**GUARD, 'Content-Type': kind, 'Content-Length': str(z - a + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable', **({'Content-Range': f'bytes {a}-{z}/{size}'} if m else {})}.items():
+        for k, v in {**GUARD, 'Content-Type': kind, 'Content-Length': str(z - a + 1), 'Accept-Ranges': 'bytes', **({'Cache-Control': 'no-cache', 'ETag': tag} if tagged else {'Cache-Control': 'private, max-age=31536000, immutable'}), **({'Content-Range': f'bytes {a}-{z}/{size}'} if m else {})}.items():
             self.send_header(k, v)
         self.end_headers()
         if self.command == 'HEAD':
@@ -159,6 +177,18 @@ class Handler(BaseHTTPRequestHandler):
         text = text.replace('<title>Philosopher’s Stone</title>', f'<title>{html.escape(name)}</title>').replace('<div class="veil-title">Philosopher’s Stone</div>', f'<div class="veil-title">{html.escape(name)}</div>')
         self.send(200, text.replace('<script type="application/json" id="world">{}</script>', f'<script type="application/json" id="world">{data}</script>').encode('utf-8'), KINDS['.html'])
 
+    def apart(self, rest: str):
+        """The room of a fetched realm (server/realms.py): its page and its files.  Nobody finds it who was not told the way by our own page."""
+        token, _, rest = rest.partition('/')
+        rid, _, rel = rest.partition('/')
+        r = self.house.realms
+        if not hmac.compare_digest(token.encode(), r.token.encode()) or not (d := r.room(rid)):
+            raise Fault(404, 'there is nothing here')
+        if rel:
+            return self.file(d, rel, REALM_KINDS, **OPEN)
+        rules = r.room_rules('http://' + self.headers['Host'], rid)
+        self.send(200, (WEB / 'js/stone/apart.html').read_bytes(), KINDS['.html'], Content_Security_Policy=rules, X_DNS_Prefetch_Control='off')
+
     # ---- who asks
     def allowed(self):
         host = urlsplit('//' + (self.headers.get('Host') or '')).hostname
@@ -170,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Fault(403, 'this call came from another page')
             if not (self.headers.get('Content-Type') or '').startswith('audio/wav' if LISTEN.fullmatch(self.path) else 'application/json'):
                 raise Fault(415, 'send JSON')
-        elif self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') and self.path.startswith(('/api', '/x')):
+        elif self.path.startswith(('/api', '/x')) and (self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') or self.headers.get('Origin') not in (None, f'http://{self.headers.get("Host")}')):
             raise Fault(403, 'this call came from another page')
 
     def raw(self, most: int) -> bytes:
@@ -231,21 +261,28 @@ class Handler(BaseHTTPRequestHandler):
         if path in ('/', '/index.html'):
             return self.page()
         if path == '/credits':
-            return self.send(200, begin.credits(h.settings).encode('utf-8'), KINDS['.html'])
+            return self.send(200, begin.credits(h.settings, h.figures.credits()).encode('utf-8'), KINDS['.html'])
         if path == '/mcp':
             return self.json({'error': 'agents speak to this address with POST: docs/HARNESS.md'}, 405, Allow='POST')
         if path == '/license':
             return self.send(200, (ROOT / 'LICENSE').read_bytes(), 'text/plain; charset=utf-8')
         if path.startswith('/realms/'):
-            return self.file(h.settings.data / 'realms', path[8:], {k: v for k, v in KINDS.items() if k != '.html'})
+            if h.realms.room(path[8:].partition('/')[0]):                 # a fetched one is given out only into its own room
+                raise Fault(404, 'there is nothing here')
+            return self.file(h.settings.data / 'realms', path[8:], REALM_KINDS)
+        if path.startswith('/apart/'):
+            return self.apart(path[7:])
         if not path.startswith(('/api/', '/x/')):
-            return self.file(WEB, path.lstrip('/'))
+            # a room has no origin of its own; the building blocks are given to it, and only when there is a realm that needs one
+            return self.file(WEB, path.lstrip('/'), **(OPEN if self.headers.get('Origin') == 'null' and h.realms.any_apart() else {}))
         fixed = {
             '/api/meta': lambda: {'name': 'stone', 'spec': 1}, '/api/personas': lambda: {'personas': w.personas()}, '/api/design': lambda: json.loads((WEB / 'assets/design-tokens.json').read_text('utf-8')),
             '/api/realm/areas': lambda: {'areas': []}, '/api/sparks': lambda: {'sparks': w.quarry(q.get('persona', ''))}, '/api/events': lambda: {'events': []},
             '/api/search': lambda: w.search(q.get('q', '')[:200], q.get('persona', ''), q.get('status', '')),
             '/api/chat/status': lambda: {'enabled': True, 'available': {p: True for p in h.personas.all()}, 'max_len': MAX_WORDS},
-            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': {}, 'switches': {}, 'caller': 'here'},
+            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'breath': True},
+                                'alive': {'line': list(h.personas.all())}, 'caller': 'here'},
+            '/x/realms': h.realms.state, '/api/realm/network': lambda: helpers(h), '/x/breath': h.breath.said,
             '/x/overlay': h.art.overlay, '/x/find': lambda: dict(search.NOW), '/x/art': lambda: {**h.art.state(q.get('fresh') == '1'), 'pieces': h.art.all(q.get('persona', ''), q.get('session', ''))[:200]}, '/x/presence': h.dreams.presence, '/x/pulse': w.pulse, '/x/characters': lambda: {'characters': []}, '/x/productions': lambda: {'productions': []},
             '/x/forge': lambda: {'allowed': True, 'configured': bool(h.settings.get('ai', 'base_url')), 'reason': None if h.settings.get('ai', 'base_url') else 'not configured', 'personas': []},
             '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
@@ -254,9 +291,18 @@ class Handler(BaseHTTPRequestHandler):
         }
         if path in fixed:
             return self.json(fixed[path]())
+        m = re.fullmatch(r'/x/realms/([a-z0-9-]{1,40})/picture', path)
+        if m and (f := h.realms.picture(m.group(1))):
+            return self.send(200, f.read_bytes(), KINDS.get(f.suffix.lower(), 'image/jpeg'))
         m = re.fullmatch(r'/api/temple/([a-z0-9][a-z0-9_-]{0,39})', path)
         if m and (t := w.temple(m.group(1))):
             return self.json(t)
+        m = re.fullmatch(r'/x/figures/([a-z0-9][a-z0-9_-]{0,39})/([^/]+)', path)
+        if m and (f := h.figures.file(*m.groups())):
+            return self.piece(*f, tagged=True)
+        m = re.fullmatch(r'/x/temples/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m:                                                             # most have none: that is an answer, not a fault
+            return self.json({'card': h.figures.temple(m.group(1))})
         m = re.fullmatch(r'/api/stone/(\d{1,9})', path)
         if m:
             return self.json(w.stone(int(m.group(1))))
@@ -345,6 +391,22 @@ class Handler(BaseHTTPRequestHandler):
             r = h.sparks.decide(m.group(1), str(b.get('do')), str(b.get('words') or ''), b.get('room') or '', b.get('tier') or '', b.get('confidence'))
             best = h.world.strongest() if r.get('stone') else None
             return self.json({**r, **({'stone': {**h.tell(r['stone']), 'strongest': bool(best and best['id'] == r['stone']['id'])}} if r.get('stone') else {})})
+        if path == '/x/breath':
+            return self.json(h.breath.act(b))
+        if path == '/x/realms/look':
+            return self.json(h.realms.look(str(b.get('link') or '')[:400]))
+        if path == '/x/realms/take':
+            return self.json({**h.realms.take(str(b.get('look') or '')), **h.realms.state()})
+        if path == '/x/realms/list':
+            return self.json({'shared': h.realms.ask_list()})
+        m = re.fullmatch(r'/x/realms/([a-z0-9][a-z0-9-]{0,39})/drop', path)
+        if m:
+            return self.json({**h.realms.drop(m.group(1)), **h.realms.state()})
+        m = re.fullmatch(r'/x/alive/([a-z0-9][a-z0-9_-]{0,39})/send', path)
+        if m:
+            if not h.personas.get(m.group(1)):
+                raise Fault(404, 'nobody of that name lives here')
+            return self.aside(m.group(1), b.get('text'))
         if path == '/x/dreams':
             return self.json(h.dreams.set(b))
         if path == '/x/dreams/begin':
@@ -400,25 +462,18 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             it.close()
 
-    def stream(self, pid: str, sid: str, text):
+    def words(self, text) -> str:
         if not isinstance(text, str) or not text.strip():
             raise Fault(400, 'say something')
         if len(text) > MAX_WORDS:
             raise Fault(413, f'{MAX_WORDS} letters at once at most')
-        h, new = self.house, not self.house.store.history(pid, sid)
-        p, h.spoke = h.talks.begin(pid, sid), time.time()
-        self.close_connection = True
+        return text.strip()
 
-        def emit(name, data):
-            self.wfile.write(f'event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n'.encode('utf-8'))
-            self.wfile.flush()
+    def emit(self, name, data):
+        self.wfile.write(f'event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n'.encode('utf-8'))
+        self.wfile.flush()
 
-        def first(name, data):
-            if name == 'typing':                                          # the words are kept by now: this talk has its ground
-                spot = next((x for x in h.world.places(pid) if x['id'] == 'pl-' + sid.rsplit('-', 1)[1]), None)
-                if spot:
-                    emit('place', {'action': 'new' if new else 'stay', 'place': spot['id'], 'place_view': spot})
-            emit(name, data)
+    def events(self):
         try:
             self.send_response(200)
             for k, v in {**GUARD, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'Connection': 'close', 'X-Accel-Buffering': 'no'}.items():
@@ -426,7 +481,29 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
         except OSError:
             pass                                                          # nobody listens any more: the turn notices it by itself and gives the talk back
-        h.talks.turn(p, sid, text.strip(), first)
+
+    def aside(self, pid: str, text):
+        """One answer outside of every talk: the sentences of a breathing round."""
+        text, h = self.words(text), self.house
+        p, name = h.talks.begin_aside(pid)
+        self.close_connection = True
+        self.events()
+        h.talks.aside(p, name, text, self.emit)
+
+    def stream(self, pid: str, sid: str, text):
+        text = self.words(text)
+        h, new = self.house, not self.house.store.history(pid, sid)
+        p, h.spoke = h.talks.begin(pid, sid), time.time()
+        self.close_connection, emit = True, self.emit
+
+        def first(name, data):
+            if name == 'typing':                                          # the words are kept by now: this talk has its ground
+                spot = next((x for x in h.world.places(pid) if x['id'] == 'pl-' + sid.rsplit('-', 1)[1]), None)
+                if spot:
+                    emit('place', {'action': 'new' if new else 'stay', 'place': spot['id'], 'place_view': spot})
+            emit(name, data)
+        self.events()
+        h.talks.turn(p, sid, text, first)
 
 
 class Server(ThreadingHTTPServer):

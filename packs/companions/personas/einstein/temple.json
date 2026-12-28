@@ -1,0 +1,43 @@
+{
+  "spec": "temple-card/1",
+  "persona": "einstein",
+  "name": "The Hall of Bent Space",
+  "line": "under a roof that has the shape of space around a star",
+  "building": {
+    "plan": "curve",
+    "order": "ionic",
+    "middle": "the altar under the throat of the sheet, where the light comes through",
+    "tables": [
+      "a clock for each helper of this world",
+      "a brass rail for a ride beside a beam of light"
+    ]
+  },
+  "land": {
+    "kind": "far-stars",
+    "hour": "deep night, the galaxy overhead",
+    "weather": "clear, no wind at all",
+    "sound": [
+      "wind"
+    ]
+  },
+  "colors": {
+    "light": "#ffdca6",
+    "accent": "#8fa8ff"
+  },
+  "real": {
+    "kind": "clocks",
+    "title": "The Clocks of the House",
+    "says": "One clock for each service this world leans on: the mind, the voice, the painter. A bead of light runs to it and back, for as long as it really took to answer, slowed two hundred times so that an eye can follow."
+  },
+  "play": {
+    "kind": "light-ride",
+    "title": "The Ride beside a Beam of Light",
+    "says": "The stars crowd together ahead of you, blue in front and red behind, just as a rider would see them, and the two watches on the rail part company."
+  },
+  "doors": [
+    {
+      "to": "house/einstein",
+      "title": "To his country and the blackboard"
+    }
+  ]
+}

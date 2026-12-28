@@ -1,0 +1,95 @@
+{
+ "spec": "temple/figure@1",
+ "persona": "einstein",
+ "version": "1",
+ "maker": "AEON-7",
+ "link": "https://github.com/AEON-7/philosophers-stone",
+ "licence": "Apache-2.0",
+ "may_be_changed": true,
+ "may_be_sold": true,
+ "likeness": "Imagined after Albert Einstein (1879 to 1955). Not endorsed by his heirs or by whoever manages his name.",
+ "credits": [
+  {
+   "what": "Her walks are made from recorded walks, his from measurements of them: laid on another body, feet planted again, led into loops, softened.",
+   "work": "The 100STYLE Dataset",
+   "by": "Ian Mason",
+   "link": "https://www.ianxmason.com/100style/",
+   "licence": "CC BY 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+   "files": [
+    "motion.glb"
+   ]
+  },
+  {
+   "what": "The head began as the light template of this face model and was shaped by our own code.",
+   "work": "ICT-FaceKit",
+   "by": "USC Institute for Creative Technologies",
+   "link": "https://github.com/ICT-VGL/ICT-FaceKit",
+   "licence": "MIT",
+   "files": [
+    "figure.glb"
+   ]
+  }
+ ],
+ "reach": "stays at home",
+ "living": true,
+ "wears": "tweed",
+ "outfits": {
+  "tweed": {
+   "title": "Tweed jacket, sepia shirt, wool trousers",
+   "near": "tweed.glb",
+   "far": "tweed_far.glb"
+  },
+  "velvet": {
+   "title": "Bottle-green velvet suit, sepia shirt",
+   "near": "velvet.glb",
+   "far": "velvet_far.glb"
+  }
+ },
+ "files": {
+  "contact.json": {
+   "bytes": 12122,
+   "sha256": "19160d19319df67f8e2594ebf340a0217fbdb35a9a1493ab6c29aeb441f99cca"
+  },
+  "figure.glb": {
+   "bytes": 14982628,
+   "sha256": "adb4caff1076d70398b3b85c9a8470f557315e3cf4cdb8fde79b7a4d5c7926c3"
+  },
+  "hair.bin": {
+   "bytes": 15240752,
+   "sha256": "e05cd32966e002baa4241ca758ac21364bc903daaee4bbd250ae42eb0a9119a9"
+  },
+  "living.bin": {
+   "bytes": 677536,
+   "sha256": "2fbc28218ac04387b4ff2ca460c4c71fb4aa9254bb9e35c2f2af82f02adec20a"
+  },
+  "living.json": {
+   "bytes": 4117,
+   "sha256": "f7794b226c3f6bf41eab8caf7077e6593f5f0301397fe91a7f84e0ab04af6618"
+  },
+  "look.json": {
+   "bytes": 1048,
+   "sha256": "3fed86a91f491b0adce18d95f8d626e905d048d736962c41714689956b13a585"
+  },
+  "motion.glb": {
+   "bytes": 8457448,
+   "sha256": "6253f407e36f3e569fe14128971cbb985830610de9126a81d7b84b5e6484459f"
+  },
+  "tweed.glb": {
+   "bytes": 2539904,
+   "sha256": "bca8a98cb002f48ef1e422ad7e25fe0445462541e3552ce4bfd4317339543f66"
+  },
+  "tweed_far.glb": {
+   "bytes": 808440,
+   "sha256": "6f766b3aca4568423fbaddb8fe7c42dd9ca9fde722aa8f0db58cea0899008c08"
+  },
+  "velvet.glb": {
+   "bytes": 1880344,
+   "sha256": "e534595d14b3ce99a1cef9e8c3a160a03f17625669429dd8ee48096561270b20"
+  },
+  "velvet_far.glb": {
+   "bytes": 609424,
+   "sha256": "3ab838d266598a28db6c786d0e2cf1621fb48afe2359bdfb4d381a4c86507934"
+  }
+ }
+}

@@ -22,6 +22,9 @@ const world = (again, at) => import('./begin.js').then(m => m.begin({ again, at 
     sessionStorage.setItem(SID(p), session); return open(p, rest);
   };
 
+  // ---- the gate that waits for a realm leads to the page where one is added
+  const realms = () => { if (location.hash !== '#/realms') return; history.replaceState(null, '', '#/hall'); world(true, 'Realms'); }; addEventListener('hashchange', realms);
+
   // ---- in the conversation: keep a stone
   const keep = h('button', { type: 'button', class: 'ch-tg st-keep', text: 'Keep a stone', title: 'Keep one thought of this talk. Mark the words first, if you like' });
   keep.addEventListener('pointerdown', e => e.preventDefault());               // what is marked stays marked

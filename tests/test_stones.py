@@ -15,6 +15,7 @@ import tempfile
 import time
 import tomllib
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,7 +24,7 @@ import standin_model  # noqa: E402
 import test_world  # noqa: E402
 
 from server import door, settings, trial  # noqa: E402
-from server.prompt import prompt  # noqa: E402
+from server.prompt import prompt, short  # noqa: E402
 from server.app import House  # noqa: E402
 from server.dream import forms  # noqa: E402
 from server.sparks import Marks, like  # noqa: E402
@@ -355,17 +356,27 @@ class Papers(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s = settings.Settings(Path(d))
             here = prompt(s, 'http://127.0.0.1:24780')
-            self.assertIn(str(ROOT), here)
-            self.assertIn(str(Path(d).resolve()), here)
+            self.assertIn(short(ROOT), here)
+            self.assertIn(short(Path(d)), here)
             self.assertNotIn('{', here + prompt())
             said = subprocess.run([sys.executable, str(ROOT / 'run.py'), 'prompt', '--home', d], capture_output=True, text=True, timeout=20).stdout.strip()
             self.assertEqual(said, prompt(s))
         for path in re.findall(r'(?:skills/)[\w/-]+\.md|AGENTS\.md', prompt()):
             self.assertTrue((ROOT / path).is_file(), path)
 
+    def test_a_shown_prompt_does_not_name_the_account(self):
+        with tempfile.TemporaryDirectory() as d, unittest.mock.patch.object(Path, 'home', return_value=Path(d)):
+            for given, told in ((Path(d) / 'a' / 'my stone', '~/a/my stone'), (Path(d), '~'), (Path(d + '-other'), str(Path(d + '-other').resolve()))):
+                self.assertEqual(short(given), told)
+            here = prompt(settings.Settings(Path(d) / 'world'), 'http://127.0.0.1:24780')
+            self.assertIn('What it keeps is in ~/world. (~ is my home folder.) It runs at', here)
+            self.assertNotIn(str(Path(d).resolve()), here)
+        with unittest.mock.patch.object(Path, 'home', side_effect=RuntimeError):
+            self.assertEqual(short(ROOT), str(ROOT))
+
     def test_the_skills(self):
         there = {d.parent.name: d.read_text('utf-8') for d in (ROOT / 'skills').glob('*/SKILL.md')}
-        self.assertEqual(set(there), set(re.findall(r'stone-(?:setup|harness|persona|guest)', prompt())))
+        self.assertEqual(set(there), set(re.findall(r'stone-(?:setup|harness|persona|guest|realm)', prompt())))
         known = tomllib.loads((ROOT / 'settings.example.toml').read_text('utf-8'))
         commands = re.search(r"nargs='\?', choices=\(([^)]*)\), default='run'", (ROOT / 'run.py').read_text('utf-8')).group(1)
         for name, text in there.items():

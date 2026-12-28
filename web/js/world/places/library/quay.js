@@ -2,8 +2,7 @@
 // Cleft burns from top to bottom with the light that falls inside; the lighthouse has just been lit.  One lands at the steps, walks up the avenue between
 // two double colonnades, and through the Cleft into the hall.
 import { THREE, NIGHT_LOOK, HOME, createStage, createMirror, createWalk, createMason, createField, pour, lampLight, sparks, lastLight, stillShadows } from '../common.js';
-import { veiledFigure } from '../parts.js';
-import { BookPanels, cell120, lampStand, mulberry32, merge, place, prep, box, cyl, lathe, Profile, MeshBuilder, fixWinding } from '../library-parts.js';
+import { BookPanels, cell120, lampStand, merge, place, prep, box, cyl, lathe, Profile, MeshBuilder, fixWinding } from '../library-parts.js';
 import { bookWall } from './books.js';
 import { V, UP, at, bins, arcOf, runOf, drawOrder, softLamps } from './make.js';
 import { roads } from './roads.js';
@@ -95,14 +94,9 @@ export async function quay(engine, { q }) {
     kinds.forEach((l, i) => { const h = 10 + i * 2.2, a = q ? palm(20 + i, h, 2) : null, b = palm(20 + i, h, 1), c = palm(20 + i, h, 0), lv = (k, mat) => [...(a ? [{ geo: a[k], mat, upto: 30 }] : []), { geo: b[k], mat, upto: q ? 200 : 60 }, { geo: c[k], mat, upto: 900 }], sh = shadows ? (a ? 1 : 0) : -1; const T = createField(l, lv('trunk', bark), { cell: 16, shadow: sh, name: 'palm trunks' }), Fr = createField(l, lv('fronds', leaf), { cell: 16, shadow: sh, name: 'palm fronds' }); Fr.object.userData.soft = true; all.add(T.object, Fr.object); parts.push(T, Fr); });
     B.many(merge([lathe([[1.0, 0, 0.3, true], [1.0, 0.42, 0, true], [0.96, 0.48, 0, true], [0.74, 0.48, 0, true], [0.72, 0.36, 0.2, true], [0, 0.36, 0.3, true]], q ? 28 : 12)]), trim, kerbs); }
 
-  // ---- the boats: one's own out on the water, the one that takes one home, those who have come before
+  // ---- the boats: one's own out on the water, the one that takes one home
   const h1 = hull(15, 4.4, high), own = at(-1.6, 0.2, 314.5, 0.10, 1.1), bowAt = V(0.75, 3.15, -3.7).applyMatrix4(own), boatParts = [[merge([h1.shell, h1.deck]), wood], [h1.trim, gold], [merge([place(cyl(0.03, 0.04, 2.9, 6), [1.05, 0.62, -3.7]), place(box(0.42, 0.03, 0.03), [0.88, 3.5, -3.7]), place(cyl(0.12, 0.09, 0.05, 8), [0.75, 2.95, -3.7]), place(cyl(0.02, 0.14, 0.1, 8), [0.75, 3.36, -3.7])]), bronze]];
   const home = at(JW[0] + 0.3, 0.25, JW[1] + 2.4, -Math.PI / 2 - 0.06, 0.9); const afloat = [own, home].map((m, i) => { const g = new THREE.Group(), l = []; for (const [geo, mat] of boatParts) { const o = new THREE.Mesh(geo, mat); o.receiveShadow = true; l.push(o); } g.add(...l); const f = new THREE.Group(); f.name = 'boat'; f.applyMatrix4(m); f.add(g); all.add(f); const p = V(0.75, 3.15, -3.7).applyMatrix4(m); flames.push({ at: p.toArray(), size: 0.9, k: 1.1, color: 0xffa850 }); return { g, i }; });
-  const robe = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }), people = [];
-  { const c = x => new THREE.Color(x), rnd = mulberry32(5), stand = (x, z, y, ry, k) => { people.push({ m: at(x, y, z, ry), c: c([0xe9dfcc, 0x2a3f8c, 0x7a2a22, 0xb58a4a, 0xcfc4b0][k % 5]) }); walk.post({ x, z, r: 0.36, y0: y - 0.3, y1: y + 1.8 }); };
-    people.push({ m: own.clone().multiply(at(-0.35, 0.62, -4.5, Math.PI - 0.35)), c: c(0xb9ab93) });
-    for (const [x, z, ry] of [[-10.2, 128, 1.2], [-9.4, 127.2, -1.6], [10.4, 141.2, -1.9], [-16.2, 152, 0.4], [16.8, 164, 2.6], [17.6, 163.1, -0.6], [8.6, 132.6, -2.4], [-8.6, 188.2, 2.7], [-7.8, 187.4, -0.6], [31, 190, 2.0], [-62, 188, 0.2], [66, 176, -2.6], [-6.2, 108.6, 2.6], [58.6, 196.2, 0.1]]) stand(x, z, Q, ry, Math.floor(rnd() * 5)); stand(18, 202.7, 1.78, 0.2, 0); stand(-23, 203.1, 1.6, -0.3, 4);
-    const f = createField(people, [...(q ? [{ geo: veiledFigure({ segs: 56, rows: 44 }), mat: robe, upto: 16 }] : []), { geo: veiledFigure({ segs: 16, rows: 18 }), mat: robe, upto: 90 }, { geo: veiledFigure({ segs: 8, rows: 9 }), mat: robe, upto: 700 }], { cell: 9, shadow: shadows ? (q ? 1 : 0) : -1, name: 'people' }); all.add(f.object); parts.push(f); }
 
   // ---- the gates to the neighbours
   const mason = createMason({ parent: all, walk, occluders: [], mat: trim }); mason.gateway([129.2, Q, 145], [-1, 0], { w: 2.8, h: 4.4, F, hue: 0.08 }); walk.floor({ rect: [128, 143.4, 131, 146.6] }, Q, { name: 'sill' }); walk.wall([131, 142.4], [131, 147.6], { t: 0.2 });

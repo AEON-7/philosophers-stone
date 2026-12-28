@@ -1,0 +1,44 @@
+{
+  "spec": "temple-card/1",
+  "persona": "tesla",
+  "name": "The Crown on the Plateau",
+  "line": "power without wires, under the eye of the storm",
+  "building": {
+    "plan": "crown",
+    "order": "ionic",
+    "middle": "the altar in the column of light under a copper ring carried by sixteen pylons",
+    "tables": [
+      "the egg of copper on a table of lapis"
+    ]
+  },
+  "land": {
+    "kind": "storm-plateau",
+    "hour": "night",
+    "weather": "a dry storm that stands still around one clear eye",
+    "sound": [
+      "wind",
+      "thunder",
+      "hum"
+    ]
+  },
+  "colors": {
+    "light": "#ffd9a0",
+    "accent": "#9a7bff"
+  },
+  "real": {
+    "kind": "lamp-field",
+    "title": "The Field of Lamps",
+    "says": "Each lamp in the ground is one service this world leans on: the mind, the voice, the painter. No wire goes to it. It burns while the service answers and is dark while it does not."
+  },
+  "play": {
+    "kind": "standing-egg",
+    "title": "The Egg That Stands",
+    "says": "Turn on the field under the table. The copper egg begins to spin, staggers, and stands up on its end."
+  },
+  "doors": [
+    {
+      "to": "house/tesla",
+      "title": "To his laboratory"
+    }
+  ]
+}

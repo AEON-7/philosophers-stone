@@ -627,12 +627,12 @@ export async function build(ctx, params = {}) {
     // far enough back that the whole gate, its lintel and the title stand in frame with air around them
     const [fx, fz] = toWorld(0, 24, tf);
     const focus = { pos: [fx, 1.65, fz], look: [cx, 8, cz], fov: 58 };
-    const interact = { kind: 'gate', id: g.id, title: face.title, sub: enabled ? blurb : (dormant ? 'dormant' : 'closed for now'), focus, go: enabled ? face.go : undefined,
+    const interact = { kind: 'gate', id: g.id, title: face.title, sub: enabled ? blurb : (dormant ? 'dormant' : 'closed for now'), focus, go: enabled ? face.go : dormant ? '#/realms' : undefined,
       data: { realm: blurb, state: enabled ? 'open' : (dormant ? 'dormant: waiting for a realm to be dreamed' : 'closed: the realm is resting') } };
     const proxy = hitProxy(interact, { w: 14, h: 15.5, d: 3, pos: [cx, 8, cz] }); proxy.rotation.y = r;
     G.gates.add(proxy); interactables.push(proxy);
     pois.push({ id: g.id, title: face.title, kind: 'gate', pos: [cx, cz], focus, go: enabled ? face.go : undefined });
-    labels.add({ pos: [cx, 17.4, cz], text: face.title, sub: enabled ? '' : 'dormant', kind: 'title', far: 120, priority: 1 });
+    labels.add({ pos: [cx, 17.4, cz], text: face.title, sub: enabled ? '' : dormant ? 'yours to build, or to be let in' : 'dormant', kind: 'title', far: 120, priority: 1 });
     g._live = { cx, cz, r, tf, enabled, focus };
   }
   G.gates.add(consolidate(gateStage, { shadows, name: 'gate-stone' }));

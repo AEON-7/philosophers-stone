@@ -1,2 +1,3 @@
-// WHO STAYS AT HOME: living figures who may not be called to another place.  This edition ships no living figures, so nobody.
-export const STAYS = new Set();
+// WHO STAYS AT HOME: living figures who are not called to another place and do not walk along; whoever wants to see them goes to them.
+// Taking a name out of this list is what releases it.  A figure that walks well between other people's furniture may go (docs/FIGURES.md).
+export const STAYS = new Set(['einstein', 'plato', 'tesla']);

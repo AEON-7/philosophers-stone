@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""The four companions, their figures and temples, and what the new realms ask the server for:   python3 tests/test_companions.py        (a few seconds)"""
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import standin_model  # noqa: E402
+
+from server import figures, pack  # noqa: E402
+from server.app import serve  # noqa: E402
+
+PEOPLE = ROOT / 'packs' / 'companions' / 'personas'
+FOUR = ('celina', 'einstein', 'plato', 'tesla')
+
+
+class InThePack(unittest.TestCase):
+    def test_the_four(self):
+        self.assertEqual(tuple(sorted(d.name for d in PEOPLE.iterdir())), FOUR)
+        for pid in FOUR:
+            d = PEOPLE / pid
+            p, bad = pack.read(d)
+            self.assertEqual(bad, [], pid)
+            self.assertEqual(p['origin']['kind'], 'invented' if pid == 'celina' else 'historical')
+            self.assertEqual({f.name for f in d.iterdir()}, {'persona.toml', 'temple.json', 'voice', 'figure'}, 'words, a described voice, a temple and a figure, and nothing else')
+            self.assertEqual([f.name for f in (d / 'voice').iterdir()], ['voice.toml'], 'no recording of anybody')
+            self.assertIn('kind = "described"', (d / 'voice' / 'voice.toml').read_text('utf-8'))
+
+    def test_every_file_is_the_one_on_the_label(self):
+        for pid in FOUR:
+            d = PEOPLE / pid / 'figure'
+            t = json.loads((d / 'figure.json').read_text('utf-8'))
+            self.assertEqual({f.name for f in d.iterdir()}, {*t['files'], 'figure.json'}, pid)
+            for n, said in t['files'].items():
+                b = (d / n).read_bytes()
+                self.assertEqual((len(b), hashlib.sha256(b).hexdigest()), (said['bytes'], said['sha256']), f'{pid}/{n}')
+                self.assertLess(len(b), 26 * 1024 * 1024, 'GitHub warns from 50 MB on, and phones long before')
+            for k in ('maker', 'licence', 'likeness', 'may_be_changed', 'may_be_sold'):
+                self.assertIn(k, t)
+            self.assertEqual({c['work'] for c in t['credits']}, {'The 100STYLE Dataset', 'ICT-FaceKit'}, pid)
+
+    def test_a_name_leads_nowhere_else(self):
+        people = type('P', (), {'all': lambda s: {'x': 1}, 'get': lambda s, i: {'folder': self.tmp, 'name': 'X'} if i == 'x' else None})()
+        self.tmp = Path(tempfile.mkdtemp(prefix='stone-figure-'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        d = self.tmp / 'figure'
+        d.mkdir()
+        (self.tmp / 'persona.toml').write_text('secret')
+        (d / 'figure.glb').write_bytes(b'glTF')
+        (d / 'link.glb').symlink_to(self.tmp / 'persona.toml')
+        (d / 'figure.json').write_text(json.dumps({'files': {'figure.glb': {'bytes': 4}, 'link.glb': {'bytes': 6}, '../persona.toml': {'bytes': 6}, 'odd.exe': {'bytes': 1}}}))
+        f = figures.Figures(people)
+        self.assertTrue(f.file('x', 'figure.glb'))
+        for n in ('link.glb', '../persona.toml', '..', 'odd.exe', 'gone.glb', ''):
+            self.assertIsNone(f.file('x', n), n)
+        self.assertEqual(f.all(), {}, 'a figure that is not whole is none')
+        (d / 'figure.json').write_text(json.dumps({'files': {'figure.glb': {'bytes': 4}}, 'v': 2}))
+        self.assertEqual(list(f.all()), ['x'])
+        (d / 'figure.glb').write_bytes(b'glT')
+        self.assertEqual(f.all(), {}, 'nor is one that was cut short')
+
+
+class InTheWorld(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix='stone-four-'))
+        cls.model = standin_model.start()
+        cls.s = serve(cls.tmp, 0)
+        cls.s.house.settings.set('ai', base_url=cls.model.url)
+        cls.s.house.settings.set('world', started=True)
+        threading.Thread(target=cls.s.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.s.shutdown()
+        cls.s.server_close()
+        cls.model.shutdown()
+        cls.model.server_close()
+        shutil.rmtree(cls.tmp, True)
+
+    def ask(self, method, path, body=None, **head):
+        c = http.client.HTTPConnection('127.0.0.1', self.s.server_address[1], timeout=30)
+        c.request(method, path, json.dumps(body or {}) if method == 'POST' else None, {**({'Content-Type': 'application/json'} if method == 'POST' else {}), **{k.replace('_', '-'): v for k, v in head.items()}})
+        r = c.getresponse()
+        d = r.read()
+        c.close()
+        return r.status, d, r.headers
+
+    def get(self, path):
+        code, d, _ = self.ask('GET', path)
+        self.assertEqual(code, 200, path)
+        return json.loads(d)
+
+    def test_who_is_there_in_person(self):
+        m = self.get('/x/meta')
+        self.assertEqual(sorted(m['figures']), sorted(FOUR))
+        self.assertTrue(m['switches']['temples'])
+        for pid in FOUR:
+            self.assertEqual(self.get('/x/temples/' + pid)['card']['persona'], pid)
+        self.assertIsNone(self.get('/x/temples/tobren')['card'])
+
+    def test_files_in_pieces(self):
+        p, whole = '/x/figures/celina/motion.glb', (PEOPLE / 'celina' / 'figure' / 'motion.glb').read_bytes()
+        code, d, head = self.ask('GET', p)
+        self.assertEqual((code, d == whole), (200, True))
+        self.assertEqual(self.ask('GET', p, If_None_Match=head['ETag'])[0], 304)
+        code, d, h2 = self.ask('GET', p, Range='bytes=10-19')
+        self.assertEqual((code, d, h2['Content-Range']), (206, whole[10:20], f'bytes 10-19/{len(whole)}'))
+        self.assertEqual(self.ask('GET', p, Range='bytes=10-19', If_Range='"another"')[0], 200)
+        self.assertEqual(self.ask('GET', p, Range=f'bytes={len(whole)}-')[0], 416)
+        for bad in ('/x/figures/celina/persona.toml', '/x/figures/celina/..%2fpersona.toml', '/x/figures/celina/../persona.toml', '/x/figures/tobren/figure.glb', '/x/figures/nobody/figure.json'):
+            self.assertIn(self.ask('GET', bad)[0], (400, 404), bad)
+
+    def test_the_breath_is_told_only_when_allowed(self):
+        say = lambda **b: json.loads(self.ask('POST', '/x/breath', b)[1])
+        self.assertEqual(say(do='keep', rhythm='box', seconds=10)['rounds'], 0, 'too short to count')
+        self.assertEqual(say(do='keep', rhythm='box', seconds=90)['today'], 90)
+        self.assertEqual(self.ask('POST', '/x/breath', {'do': 'keep', 'rhythm': 'nonsense', 'seconds': 90})[0], 400)
+        self.assertEqual(self.s.house.breath.told(), '')
+        self.assertTrue(say(do='tell', tell=True)['tell'])
+        self.assertIn('breathed', self.s.house.breath.told())
+        self.assertEqual(say(do='forget')['seconds'], 0)
+        self.assertEqual(self.s.house.breath.told(), '')
+
+    def test_a_word_outside_every_talk_leaves_nothing(self):
+        code, d, head = self.ask('POST', '/x/alive/plato/send', {'text': 'Count with me.'})
+        self.assertEqual(code, 200)
+        self.assertIn('event: ', d.decode())
+        self.assertIn(b'Count with me', json.dumps(self.model.seen[-1]).encode())
+        self.assertFalse(list(self.tmp.glob('data/**/plato/*.jsonl')) + list(self.tmp.glob('data/talks/plato/*')), 'it is written down nowhere')
+        self.assertEqual(self.ask('POST', '/x/alive/nobody/send', {'text': 'x'})[0], 404)
+
+    def test_the_lamps_name_no_computer(self):
+        d = json.dumps(self.get('/api/realm/network'))
+        for w in ('127.0.0.1', 'http', '192.168'):
+            self.assertNotIn(w, d)
+
+    def test_one_can_live_without_them(self):
+        self.s.house.settings.set('world', packs=['starter'])
+        try:
+            self.assertEqual(self.get('/x/meta')['figures'], {})
+            self.assertEqual(self.ask('GET', '/x/figures/celina/figure.glb')[0], 404)
+            self.assertEqual({p['persona'] for p in self.get('/api/personas')['personas'] if p['persona'] != 'commons'}, {'tobren', 'ivenna'})
+        finally:
+            self.s.house.settings.set('world', packs=['companions', 'starter'])
+
+    def test_a_figure_can_be_given_to_somebody_else(self):
+        d = self.tmp / 'data' / 'personas' / 'ada'
+        shutil.copytree(PEOPLE / 'celina' / 'figure', d / 'figure')
+        (d / 'persona.toml').write_text('name = "Ada"\nwords = "You are Ada, and you listen first."\n[origin]\nkind = "invented"\n')
+        self.assertIn('ada', self.get('/x/meta')['figures'])
+        shutil.rmtree(d)
+
+
+if __name__ == '__main__':
+    unittest.main()

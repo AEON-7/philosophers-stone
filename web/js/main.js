@@ -11,6 +11,7 @@ import { createLabels } from './core/labels.js';
 import { api as calls } from './core/api.js';
 import { withLocalKey } from './core/local-key.js';
 import { whoComes } from './core/local.js';
+import { switched } from './core/switched.js';
 import { createRealms } from './world/realms.js';
 import { createHud } from './ui/hud.js';
 import { watchPicture } from './core/lost.js';
@@ -74,6 +75,8 @@ const bells = whoComes(ctx).then(async who => {
   try { const { createBell } = await import('./ui/bell.js'); ctx.bell = createBell(ctx); } catch (e) { console.warn('no bell:', e && e.message); return; }
   try { const { createTogetherUi } = await import('./ui/together.js'); ctx.together = createTogetherUi(ctx); } catch (e) { console.warn('not together:', e && e.message); }
 });
+// what they dreamed about the stones: his alone, behind the switch `dreams` (docs/STONE-DREAMS.md); nobody waits for it
+switched(ctx, ['dreams']).then(async on => { if (on) { const { createDreams } = await import('./ui/dreams.js'); ctx.dreams = createDreams(ctx); } }).catch(e => console.warn('no dreams:', e && e.message));
 await Promise.race([bells, new Promise(r => setTimeout(r, 1500))]);
 engine.start();
 await realms.start();

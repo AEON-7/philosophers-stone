@@ -63,7 +63,7 @@ export function things(realm) {
 }
 
 /** The realm as it is now.  host: the living figure's (figure/host.js) or null; body: what she can do (body.js). */
-export function collect({ realm, nav, inspected = null, persona, host = null, body = null, may = [], exhibits = null, feel = {}, look = true, board = false }) {
+export function collect({ realm, nav, inspected = null, persona, host = null, body = null, may = [], exhibits = null, feel = {}, look = true, board = false, others = null }) {
   const place = addressOf(realm), n = nav.state, st = host && host.state === 'in' && host.figure ? host.figure.state : null, all = things(realm);
   const spots = st ? host.figure.places || [] : [], can = body ? body.can() : null;
   const spot = st && spots.find(s => s.id === st.place), walking = !!(st && st.mode !== 'idle' && st.mode !== 'wait');
@@ -81,7 +81,7 @@ export function collect({ realm, nav, inspected = null, persona, host = null, bo
   return {
     place, half: (realm && realm.place && realm.place.halves && realm.place.halves.length > 1 && realm.place.half) || '', halves: (realm && realm.place && realm.place.halves) || [], me, feel,
     him: { x: n.x, z: n.z, looks: seen && seen.id && seen.title ? { id: String(seen.id), title: String(ours ? ours.title : seen.title).slice(0, 80), at: seenAt ? [...seenAt] : null, ...(WORK.test(seen.id) ? { kind: String(seen.kind || ''), by: String((seen.data && seen.data.by) || '') } : {}) } : null },
-    things: all, others: other, exhibits: exhibits || [], spots: spots.map(s => ({ id: s.id, title: s.title || '' })), can, may, look, board: !!board,
+    things: all, others: others || other, exhibits: exhibits || [], spots: spots.map(s => ({ id: s.id, title: s.title || '' })), can, may, look, board: !!board,
   };
 }
 

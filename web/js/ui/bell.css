@@ -1,0 +1,40 @@
+/* The bell and its card (bell.js). Colours, type and glass are ui.css's own. */
+.bell-spot { position: relative; display: grid; place-items: center; }
+.orb.bell[aria-pressed="true"] { opacity: 1; color: var(--gold); border-color: var(--hair-strong); }
+.orb.bell.waiting .glyph { animation: bell-breathe 2.8s ease-in-out infinite; transform-origin: 50% 12%; }
+@keyframes bell-breathe { 0%, 100% { opacity: .55; transform: rotate(-3deg); } 50% { opacity: 1; transform: rotate(3deg); } }
+.bell-line { position: absolute; left: calc(100% + 12px); top: 50%; transform: translate(-6px, -50%); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .45s, transform .45s;
+  padding: 7px 16px; border-radius: 18px; background: var(--glass); border: 1px solid var(--hair); color: var(--parchment); font-size: 18px; }
+.bell-line.on { opacity: 1; transform: translate(0, -50%); }
+.bell-line em { margin-left: 12px; color: var(--gold-dim); font-family: var(--display); font-style: normal; font-size: 13px; letter-spacing: .12em; }
+.bell-card { position: absolute; z-index: 7; top: calc(var(--ui-gap) + var(--safe-t)); left: calc(var(--ui-gap) + 66px); width: min(390px, calc(100vw - 96px)); max-height: min(660px, calc(100vh - 2 * var(--ui-gap))); overflow: auto;
+  padding: 14px; border-radius: 10px; opacity: 0; transform: translateY(-6px); transition: opacity .22s, transform .22s; }
+.bell-card.on { opacity: 1; transform: none; }
+.bell-card[hidden] { display: none; }
+.bell-in { width: 100%; box-sizing: border-box; min-height: 44px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--parchment); font: inherit; font-size: 21px; }
+.bell-in::placeholder { color: var(--mist-dim); font-style: italic; }
+#hud .bell-in:focus-visible { outline: none; box-shadow: none; border-bottom-color: var(--gold); }
+.bell-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.bell-opt { min-height: 56px; }
+.bell-opt .mono.bell-face, .bell-mate .mono.bell-face { position: relative; overflow: hidden; width: 40px; height: 40px; padding: 0; box-sizing: content-box; }
+.bell-face img { position: absolute; max-width: none; }
+.bell-opt[aria-disabled="true"] { opacity: .55; cursor: default; }
+.bell-foot { margin: 8px 12px 2px; color: var(--mist-dim); font-style: italic; font-size: 16px; }
+.bell-mates { display: grid; gap: 12px; padding-bottom: 12px; margin-bottom: 6px; border-bottom: 1px solid var(--hair); }
+.bell-mates[hidden] { display: none; }
+.bell-mate { display: grid; grid-template-columns: 42px 1fr; gap: 4px 14px; align-items: center; padding: 4px 6px; }
+.bell-say b { display: block; font-family: var(--display); font-weight: 400; letter-spacing: .08em; color: var(--gold); }
+.bell-say span { color: var(--mist); font-size: 16px; }
+.bell-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 4px; }
+.bell-acts .btn { flex: 1 1 auto; min-width: 0; max-width: 100%; justify-content: center; padding: 0 12px; font-size: 13px; letter-spacing: .08em; white-space: normal; }
+.bell-with::before { content: ''; flex: none; width: 9px; height: 9px; margin-right: 2px; border: 1px solid var(--gold); transform: rotate(45deg); display: inline-block; }
+.bell-with[aria-checked="true"]::before { background: var(--gold); box-shadow: 0 0 10px rgba(231, 201, 122, .8); }
+.bell-acts .bell-with { border-color: var(--hair); }
+.bell-with[aria-checked="true"] { color: var(--gold); }
+body.panel-open .bell-line, body.veiled .bell-line { opacity: 0; }
+@media (max-width: 700px) {
+  .bell-card { position: fixed; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 10px; right: 10px; width: auto; max-height: 70vh; }
+  .bell-line { white-space: normal; width: max-content; max-width: calc(100vw - 110px); }
+}
+@media (prefers-reduced-motion: reduce) { .orb.bell.waiting .glyph { animation: none; } .bell-card, .bell-line { transition: none; } }
+.bell-many { width: 100%; margin-top: 10px; justify-content: center; white-space: normal; } .bell-many[hidden] { display: none; }

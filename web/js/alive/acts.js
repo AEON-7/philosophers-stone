@@ -40,8 +40,9 @@ export function resolve(target, { spots = [], halves = [], half = '', names = {}
   const list = Object.keys(names).map(id => ({ id, title: id.replace(/-/g, ' ') })), n = pickName(key, list) || pickName(key.replace(/-/g, ' '), list);
   if (!n && ROOMS[persona]?.[key] && scopeOf(placeById(persona)) !== place) return resolve(ROOMS[persona][key][1], { may, place, half });                       // her own house, from elsewhere: [[go garden]] is hers
   if (!n) return null;
-  const at = names[n.id] === 'temple:*' ? 'temple:' + persona : names[n.id];
-  return at === place ? { is: 'here', id: at } : may.includes(at) ? { is: 'place', id: at, name: n.id } : { is: 'shut', id: at };
+  const [at, room = ''] = (names[n.id] === 'temple:*' ? 'temple:' + persona : names[n.id]).split('/');                      // (einstein-office: one room of a place)
+  if (at === place) return !room || room === half ? { is: 'here', id: at } : halves.includes(room) ? { is: 'half', id: room } : { is: 'here', id: at };
+  return may.includes(at) ? { is: 'place', id: at, name: n.id, ...(room ? { half: room } : {}) } : { is: 'shut', id: at };
 }
 
 export function createActs({ body, names = () => ({}), world, offer = () => {}, arrived = () => {}, onward = () => null, picture = () => {}, felt = () => {}, dev = () => {}, clock = () => performance.now() / 1000 }) {
