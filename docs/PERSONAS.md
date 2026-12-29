@@ -2,6 +2,8 @@
 
 A persona is a folder:
 
+In the folder of your world, `world`:
+
     data/personas/<id>/persona.toml       your own
     data/personas/<id>/corpus/*.md, *.txt
     packs/<pack>/personas/<id>/...        the same, in a pack that can be passed on

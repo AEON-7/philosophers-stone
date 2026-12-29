@@ -7,7 +7,7 @@ license: Apache-2.0
 # Build a realm
 
 Paths are meant from the project's folder. Read `docs/REALMS.md` and `realms/still-pond/index.js` first: the one is the rule, the other the pattern.
-Work only in `data/realms/<id>/`. Do not change the platform for a realm.
+Work only in `world/data/realms/<id>/` (`python3 run.py check` names the folder of the world). Do not change the platform for a realm.
 
 ## 1. Agree on it
 
@@ -21,10 +21,10 @@ Then say in three sentences what you will build, and begin.
 
 ## 2. Begin small
 
-    cp -r realms/still-pond data/realms/<id>
+    mkdir -p world/data/realms && cp -r realms/still-pond world/data/realms/<id>
 
-Write the label new: `title`, `sub`, `about`, `maker` (ask how they want to be named), `licence` (ask; for giving it away freely: Apache-2.0 or CC BY 4.0), `version`,
-and replace the `LICENSE` to match. Take out what you do not need. Open `http://127.0.0.1:24780/#/realm/<id>` and see that it stands before you add anything.
+Write the label new: `title`, `sub`, `about`, `maker` (ask how they want to be named), `licence` (ask, never choose for them: `Realm Licence 1.0` if others may use it in their own worlds for life but not pass it on or sell it, its text is
+`realms/REALM-LICENCE.md`; `Apache-2.0` or `CC BY 4.0` for giving it away freely, which cannot be taken back), `version`, and replace the `LICENSE` to match; in `credits`, say that it began with The Still Pond (AEON-7, Apache-2.0). Take out what you do not need. Open `http://127.0.0.1:24780/#/realm/<id>` and see that it stands before you add anything.
 
 ## 3. Build it in this order
 

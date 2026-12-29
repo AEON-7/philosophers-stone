@@ -41,6 +41,17 @@ What they are: [STONES.md](STONES.md).
 | `POST /x/dreams` `{at_night?, hour?, memory?}`, `POST /x/dreams/begin` `{persona?}` | changes the settings; lets somebody, or everybody who has reason to, dream now |
 | `POST /x/memory/<id>` `{text}` | writes a memory page |
 
+## Updates
+
+What an update is and what it leaves alone: [UPDATES.md](UPDATES.md).
+
+| | |
+|---|---|
+| `GET /x/updates` | which version runs, whether a newer one is known or under way, the one before, the kept copies |
+| `POST /x/updates/look` | asks github.com for the newest version: `newer: {number, date, changes, bytes, commit}` or `null` |
+| `POST /x/updates/take` `{commit}`, `POST /x/updates/back` | fetches, tries and begins that version; goes back to the one before. `doing` in `GET /x/updates` says how far it is |
+| `POST /x/updates/realms` | asks for each realm that came from a link whether its maker has changed it since |
+
 ## Pictures and films
 
 What they are and who makes them: [ART.md](ART.md).

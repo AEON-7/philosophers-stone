@@ -1,4 +1,4 @@
-"""A stand-in for the three questions server/realms.py asks GitHub: which commit, which files, and each file.  It serves folders of this computer as repositories.
+"""A stand-in for the questions server/realms.py and server/update.py ask GitHub: which commit, which files, each file, and the last commit of a folder.  It serves folders of this computer as repositories.
 
     hub = Hub({'ada/pond': Path('…/pond')}); hub.start();  then  realms.API = realms.RAW = hub.url          hub.asked: every path that was asked for"""
 from __future__ import annotations
@@ -8,19 +8,19 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 
 class Hub(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, repos: dict[str, Path], port=0):
-        super().__init__(('127.0.0.1', port), H)
+    def __init__(self, repos: dict[str, Path], port=0, host='127.0.0.1'):
+        super().__init__((host, port), H)
         self.repos, self.asked, self.extra, self.spoil = dict(repos), [], [], ''          # extra: rows put into every tree; spoil: a file that arrives changed
 
     @property
     def url(self):
-        return f'http://127.0.0.1:{self.server_address[1]}'
+        return f'http://{self.server_address[0]}:{self.server_address[1]}'
 
     def start(self):
         threading.Thread(target=self.serve_forever, daemon=True).start()
@@ -43,6 +43,9 @@ class H(BaseHTTPRequestHandler):
         hub.asked.append(self.path)
         p = path.strip('/').split('/')
         try:
+            if p[0] == 'repos' and p[3] == 'commits' and len(p) == 4:                        # the last one that touched a folder, seen from ?sha=
+                at = parse_qs(self.path.partition('?')[2])['sha'][0]
+                return self.say(json.dumps([{'sha': hub.commit('/'.join(p[1:3])) if at == 'HEAD' else at}]).encode())
             if p[0] == 'repos' and p[3] == 'commits':
                 return self.say(hub.commit('/'.join(p[1:3])).encode())
             if p[0] == 'repos' and p[3] == 'git':

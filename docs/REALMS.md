@@ -20,11 +20,13 @@ Say to it: *Build me a realm with the skill stone-realm*, and then in a few sent
 
 ## Build one yourself
 
+In the folder of your world, `world`:
+
     data/realms/<id>/realm.toml       the label
     data/realms/<id>/index.js         the realm
     data/realms/<id>/...              pictures, models and sounds it loads
 
-The quickest way is a copy of the example: `cp -r realms/still-pond data/realms/my-pond`, then reload the page. It is one file of a hundred lines, with a
+The quickest way is a copy of the example: `mkdir -p world/data/realms && cp -r realms/still-pond world/data/realms/my-pond`, then reload the page. It is one file of a hundred lines, with a
 sky, water, columns, a gate and seven lamps one can wake.
 
 `index.js` exports one function. The smallest that works:
@@ -68,7 +70,7 @@ export async function build(ctx) {
 ```toml
 title = "The Still Pond"
 maker = "AEON-7"
-licence = "Apache-2.0"            # what others may do with it; the full text lies beside it as LICENSE
+licence = "Apache-2.0"            # what others may do with it: see below; the full text lies beside it as LICENSE
 version = "1.0"
 picture = "picture.webp"          # .webp, .jpg or .png, wide, at most 1 MB
 
@@ -79,6 +81,21 @@ link = "https://github.com/AEON-7/philosophers-stone"
 credits = "what you took from others, from whom, and under which licence"
 hue = 0.52                        # the colour of its gate, 0 to 1
 ```
+
+## Its licence
+
+You made it, so you say what others may do with it. Write the name into `realm.toml` and put the text beside it as `LICENSE`. Your world shows both, in plain words, to whoever looks at the realm.
+
+| You want | `licence =` | the text |
+|---|---|---|
+| People use it in their own worlds for life, change it for themselves, and do not pass it on or sell it | `"Realm Licence 1.0"` | [realms/REALM-LICENCE.md](../realms/REALM-LICENCE.md) |
+| Everybody may use, change, pass on and sell it, as long as your name goes along | `"Apache-2.0"` | [LICENSE](../LICENSE) |
+| The same, for a realm that is mostly pictures and models | `"CC BY 4.0"` | <https://creativecommons.org/licenses/by/4.0/legalcode.txt> |
+
+- **An open licence stays.** Whoever has a copy under Apache or Creative Commons keeps those rights, also if you choose another licence for the next version.
+- **You began with a copy of The Still Pond?** Choose what you like, and say so in `credits`: "began with The Still Pond by AEON-7, Apache-2.0".
+- **A public repository is public.** On GitHub everybody can see and fork what is in it, whatever its licence allows them to do with it afterwards. There is no other way of handing over a realm here yet.
+- The Realm Licence is short and in plain words. No lawyer has read it so far. Ask one before you earn money with it.
 
 ## Share it
 

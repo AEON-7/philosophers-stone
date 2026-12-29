@@ -1,6 +1,6 @@
 # Your world in one command:   docker compose up -d        then open http://127.0.0.1:24780
 # The same with voices:        docker compose --profile voice up -d        needs an NVIDIA card, about 6 GB of its memory for both parts: docs/VOICE.md
-# Everything it keeps stands beside this file, in ./world, as plain files.  More: docs/DOCKER.md
+# Everything it keeps stands beside this file, in ./world, as plain files; an update never changes it.  More: docs/DOCKER.md, docs/UPDATES.md
 name: philosophers-stone
 services:
   world:
@@ -13,12 +13,13 @@ services:
     ports:                                 # keep the 127.0.0.1: there is no sign-in yet, so nobody else in your network may reach it
       - "127.0.0.1:${STONE_PORT:-24780}:${STONE_PORT:-24780}"
     volumes:
-      - ./world:/world
+      - ./world:/world                     # your world: settings, talks, stones, personas, your own realms, keys
+      - ./app:/app                         # newer versions, fetched when you say so under "Your world", "Updates"; may be deleted at any time
     # - ~/Notes:/notes:ro                  # your own notes as books of the Grand Library, only to be read: docs/LIBRARY.md
     extra_hosts:                           # so that an AI on this computer can be reached from inside
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
-    read_only: true                        # only ./world can be written to
+    read_only: true                        # only ./world and ./app can be written to
     tmpfs: ["/tmp:mode=1777,size=64m"]     # for `try`, whose small world is thrown away again
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]

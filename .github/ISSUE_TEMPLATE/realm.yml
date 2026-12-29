@@ -29,6 +29,18 @@ body:
       description: Pictures are welcome.
     validations:
       required: true
+  - type: dropdown
+    id: licence
+    attributes:
+      label: Its licence
+      description: The same as in realm.toml, with its text beside it as LICENSE. What each one means is in docs/REALMS.md, "Its licence".
+      options:
+        - Realm Licence 1.0 (to use in one's own worlds for life, not to pass on)
+        - Apache-2.0
+        - CC BY 4.0
+        - Another one (say which in the next field)
+    validations:
+      required: true
   - type: textarea
     id: others
     attributes:

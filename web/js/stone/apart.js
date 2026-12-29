@@ -12,7 +12,7 @@ export async function build(ctx, { realm: id, sub }) {
   const r = (await ask('/x/realms')).realms.find(x => x.id === id); if (!r || !r.room) throw new Error('it is not here any more');
   const q = new URLSearchParams({ realm: id, ...(sub ? { sub } : {}), ...(ctx.query?.get('quality') ? { quality: ctx.query.get('quality') } : {}) });
   const frame = h('iframe', { class: 'st-apart', sandbox: 'allow-scripts', allow: '', referrerpolicy: 'no-referrer', title: r.title, src: r.room + '?' + q });
-  const more = h('p', { class: 'st-apart-more', hidden: true, text: SAFE });
+  const more = h('p', { class: 'st-apart-more', hidden: true, text: SAFE + (r.means ? ` ${r.licence}: ${r.means}` : '') });
   const plate = h('div', { class: 'st-apart-plate' }, h('button', { type: 'button', class: 'btn', text: 'Leave', onclick: () => ctx.go('#/hall') }),
     h('button', { type: 'button', class: 'st-apart-who', 'aria-expanded': 'false', onclick: e => { more.hidden = !more.hidden; e.currentTarget.setAttribute('aria-expanded', String(!more.hidden)); } }, h('b', { text: r.title }), h('span', { text: ` by ${r.maker} · ${r.licence}` })), more);
   let hear, timer, rest; const wake = () => { clearTimeout(rest); ctx.engine.start(); };            // the big world rests behind the room; the next step out of it wakes it

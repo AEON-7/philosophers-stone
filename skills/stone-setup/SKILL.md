@@ -16,10 +16,11 @@ world that only chats is not set up yet.
 
 - Not there yet? Ask where it should live, then `git clone --depth 1 https://github.com/AEON-7/philosophers-stone`.
 - Python 3.11 or newer (`python3 --version`), or Docker with compose. One of the two is enough; there are no packages to install.
-- `python3 run.py check` makes `settings.toml` if there is none, and says what is missing. With Docker: `docker compose run --rm world check`; the
+- `python3 run.py check` makes the folder `world` with `settings.toml` if there is none, and says what is missing. All of theirs is in there: `settings.toml`, `data/`, `secrets/`; an older world may lie directly in the project's folder, and `check` names the place. With Docker: `docker compose run --rm world check`; the
   person's files then lie in `world/`.
 - Does it say `started = true`, or are there talks in `data/`? Then somebody lives here already: change only what you were asked to, and copy
   `settings.toml`, `data/` and `secrets/` aside first.
+- A newer version: only when they ask for it, `docs/UPDATES.md`.
 - See what the computer has: memory, graphics card and what is free on it. That decides what you recommend.
 
 Read `docs/STONES.md` (what for) and `docs/FIRST-START.md` (how, with a table of the settings for a small model, a large one and a harness).

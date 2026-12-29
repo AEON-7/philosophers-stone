@@ -31,7 +31,7 @@ A key is written by the person into the file, or by you with permissions 600. Ne
 
 ## 2. The settings
 
-`python3 run.py check` makes `settings.toml` and says what is missing; every line in it is explained there. These are the ones that matter:
+`python3 run.py check` makes the folder `world` with `settings.toml` in it, and says what is missing. Everything of this person goes in there, also `data/` and `secrets/`; every line in it is explained there. These are the ones that matter:
 
 | | a small model at home | a large model or a service | a harness |
 |---|---|---|---|

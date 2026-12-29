@@ -19,11 +19,13 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, quote, unquote, urlencode
 
+from .settings import ROOT
 from .store import NotFound, put
+from .update import number
 
 NEW, OLD = ('2026-07-28',), ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 META = 'io.modelcontextprotocol/'
-SERVER = {'name': 'philosophers-stone', 'title': 'Philosopher’s Stone', 'version': '1.0'}
+SERVER = {'name': 'philosophers-stone', 'title': 'Philosopher’s Stone', 'version': number(ROOT) or '1.0'}
 TOOK = 6 * 3600                                               # a task that was taken and never finished is given out again after this
 
 ABOUT = """This is somebody's Philosopher's Stone: a world in which a person and the personas who live there look for the few thoughts that everything else can lean on. A thought is held out as a spark. The person alone keeps it as a stone, questions it, melts two into one, or lets it go. A stone that matters most, is sure and has held against three challenges is a philosopher's stone.

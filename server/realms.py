@@ -34,6 +34,14 @@ KINDS = {'.js', '.mjs', '.json', '.glb', '.bin', '.png', '.jpg', '.jpeg', '.webp
 PICTURES = {'.png', '.jpg', '.jpeg', '.webp'}
 FILES, WHOLE, ONE, PICTURE, LABEL = 400, 100 * 1024 * 1024, 25 * 1024 * 1024, 1024 * 1024, 16 * 1024
 API, RAW = 'https://api.github.com', 'https://raw.githubusercontent.com'
+MEANS = (                                                                  # the usual licences in one sentence; the text itself is what counts
+    (r"(philosophers stone )?realm licence( 1\.0)?", 'For your own world, for life. You may change it for yourself; its files may not be passed on or sold.'),
+    (r'apache( license| licence)?( 2(\.0)?)?|mit( license| licence)?', 'You may use, change, pass on and sell it, as long as its licence and credit go along.'),
+    (r'cc0( 1\.0)?', 'You may do with it what you like.'),
+    (r'cc by( [34]\.0)?', 'You may use, change and pass it on, also for money, as long as its maker is named.'),
+    (r'cc by sa( [34]\.0)?', 'You may use, change and pass it on, also for money, as long as its maker is named and the same licence stays on it.'),
+    (r'cc by nc( [34]\.0)?', 'You may use, change and pass it on, but not for money, and its maker is named.'),
+)
 LIST = 'AEON-7/philosophers-stone/main/realms/list.json'            # the shared list, kept by the makers of this platform
 WORDS = {'title': 60, 'sub': 140, 'maker': 60, 'licence': 60, 'version': 20, 'about': 600, 'link': 200, 'picture': 120, 'credits': 1200}
 NEEDED = {'title': 'its name', 'maker': 'who made it', 'licence': 'what others may do with it, for example "CC BY 4.0" or "MIT"', 'version': 'for example "1.0"', 'picture': 'the name of a picture beside it'}
@@ -89,6 +97,12 @@ def faults(names: dict[str, int], t: dict) -> list[str]:
     return out
 
 
+def means(licence: str) -> str:
+    """What somebody may do with it, in one sentence; empty for a licence that is not known here."""
+    s = ' '.join(re.sub(r'[-_,]+', ' ', re.sub(r"['’]", '', licence.lower())).split()).replace('realm license', 'realm licence')
+    return next((words for rx, words in MEANS if re.fullmatch(rx, s)), '')
+
+
 def names(d: Path) -> dict[str, int]:
     return {f.relative_to(d).as_posix(): f.stat().st_size for f in sorted(d.rglob('*')) if f.is_file() and not f.is_symlink() and f.name != 'from.json' and not any(p.startswith('.') for p in f.relative_to(d).parts)}
 
@@ -108,8 +122,15 @@ def notes(d: Path) -> list[str]:
             out.append(f'{n}: names its own folder with /realms/…; write new URL("picture.webp", import.meta.url) instead, it may lie elsewhere')
         if re.search(r'(?:/home/|/Users/|[A-Z]:\\\\Users)', text):
             out.append(f'{n}: names a folder of your computer')
-    if not any(n.upper().startswith('LICEN') for n in names(d)):
+    f = next((n for n in names(d) if n.upper().startswith('LICEN')), '')
+    if not f:
         out.append('there is no LICENSE file; the licence named in realm.toml should lie beside it in full')
+        return out
+    said, text = read(d)['licence'].lower(), ' '.join((d / f).read_text('utf-8', 'replace').replace('’', "'").split()).lower()
+    for word, title, where in (('realm licen', "philosopher's stone realm licence", 'realms/REALM-LICENCE.md'), ('apache', 'apache license', 'the file LICENSE of this project')):
+        if (word in said) != (title in text[:4000]):
+            out.append(f'realm.toml and {f} name different licences' + (f'; the text for "{read(d)["licence"]}" is {where}' if word in said else ''))
+            break
     return out
 
 
@@ -127,7 +148,7 @@ class Realms:
         for d in sorted(self.base.iterdir()) if self.base.is_dir() else ():
             if ID.fullmatch(d.name) and (d / 'index.js').is_file():
                 t, came = read(d), self.came(d)
-                out.append({**t, 'id': d.name, 'title': t['title'] or d.name.replace('-', ' ').title(), 'apart': bool(came), 'from': came, 'picture': f'/x/realms/{d.name}/picture' if self._picture(d, t) else ''})
+                out.append({**t, 'means': means(t['licence']), 'id': d.name, 'title': t['title'] or d.name.replace('-', ' ').title(), 'apart': bool(came), 'from': came, 'picture': f'/x/realms/{d.name}/picture' if self._picture(d, t) else ''})
         return out
 
     @staticmethod
@@ -143,7 +164,7 @@ class Realms:
 
     def rows(self) -> list[dict]:
         """For the gates and lists of the page (web/js/stone/world.js)."""
-        return [{k: r[k] for k in ('id', 'title', 'sub', 'hue', 'apart', 'maker', 'licence')} for r in self.all()]
+        return [{k: r[k] for k in ('id', 'title', 'sub', 'hue', 'apart', 'maker', 'licence', 'means')} for r in self.all()]
 
     @staticmethod
     def _picture(d: Path, t: dict) -> Path | None:
@@ -241,7 +262,7 @@ class Realms:
                     shutil.rmtree(old, ignore_errors=True)
             self._waiting[name] = {'folder': d, 'from': here, 'at': time.time()}
         known = next((r['id'] for r in self.all() if r['from'] and (r['from']['repo'].lower(), r['from']['path']) == (here['repo'].lower(), path)), '')
-        return {**t, 'look': name, 'from': here, 'files': len(sizes), 'bytes': sum(sizes.values()), 'picture': f'/x/realms/{name}/picture', 'known': known, 'listed': any(self._same(r, here) for r in self.shared()['realms'])}
+        return {**t, 'means': means(t['licence']), 'look': name, 'from': here, 'files': len(sizes), 'bytes': sum(sizes.values()), 'picture': f'/x/realms/{name}/picture', 'known': known, 'listed': any(self._same(r, here) for r in self.shared()['realms'])}
 
     @staticmethod
     def _same(r: dict, here: dict) -> bool:
@@ -329,6 +350,8 @@ def tell(folder: str, link='') -> int:
         print('  missing:', b)
     for b in look:
         print('  look at:', b)
+    if t['licence']:
+        print(f'  licence: {t["licence"]}. {means(t["licence"]) or "What it allows stands in its text."}')
     if bad:
         return 1
     print('\nIt can be shared.' if not look else '\nIt can be shared, once you have looked at the points above.')

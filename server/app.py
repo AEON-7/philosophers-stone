@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import begin, search
+from . import begin, search, update
 from .connect import Refused, load
 from .art import Art
 from .breath import Breath
@@ -32,6 +32,7 @@ from .settings import LOCAL, ROOT, Settings
 from .sparks import Sparks
 from .store import NotFound, Store
 from .talk import Busy, Talks
+from .update import Updates
 from .voice import MAX_HEAR, Voice
 from .world import World
 
@@ -69,6 +70,7 @@ class House:
         self.talks.breath = self.breath
         self.library = Library(self.settings, self.personas, self.store, self.dreams)
         self.circles = self.library.graph.circles = Circles(self)
+        self.updates = Updates(self)
         self._checked, self._check, self._lock = 0.0, None, threading.Lock()
 
     def check(self, fresh=False) -> dict:
@@ -101,6 +103,7 @@ class House:
             except Exception as e:
                 print(f'night: {type(e).__name__}: {e}', flush=True)
             try:
+                update.remember(self.settings)
                 self.library.write()
             except Exception as e:
                 print(f'library: {type(e).__name__}: {e}', flush=True)
@@ -276,6 +279,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({'error': 'agents speak to this address with POST: docs/HARNESS.md'}, 405, Allow='POST')
         if path == '/license':
             return self.send(200, (ROOT / 'LICENSE').read_bytes(), 'text/plain; charset=utf-8')
+        if path == '/realm-licence':
+            return self.send(200, (ROOT / 'realms' / 'REALM-LICENCE.md').read_bytes(), 'text/plain; charset=utf-8')
         if path.startswith('/realms/'):
             if h.realms.room(path[8:].partition('/')[0]):                 # a fetched one is given out only into its own room
                 raise Fault(404, 'there is nothing here')
@@ -298,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
             '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
             '/x/voice': lambda: h.voice.state(q.get('fresh') == '1'), '/x/sparks': lambda: {'sparks': h.sparks.shown(q.get('all') != '1', q.get('persona', ''))}, '/x/dreams': h.dreams.state, '/x/door': self.doorstep,
             '/x/circle': h.circles.all, '/x/library': h.library.shown, '/x/library/pulse': h.library.pulse, '/x/library/vault': h.library.vault,
-            '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
+            '/x/updates': h.updates.state, '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
         }
         if path in fixed:
             return self.json(fixed[path]())
@@ -351,7 +356,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def doorstep(self) -> dict:
         s, h = self.house.settings.all(), self.house
-        return {'open': s['door']['open'], 'talks': s['door']['talks'], 'books': s['door']['books'], 'hold_out': s['stones']['hold_out'], 'seen': h.door.seen(), 'waiting': len(h.door.waiting()), 'path': '/mcp', 'folder': '' if h.settings.inside else str(ROOT), 'inside': h.settings.inside}
+        return {'open': s['door']['open'], 'talks': s['door']['talks'], 'books': s['door']['books'], 'hold_out': s['stones']['hold_out'], 'seen': h.door.seen(), 'waiting': len(h.door.waiting()), 'path': '/mcp', 'folder': '' if h.settings.inside else str(update.base()), 'inside': h.settings.inside}
 
     def agent(self):
         h = self.house
@@ -419,6 +424,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({'books': h.library.find(str(b.get('q') or ''))})
         if path == '/x/library/vault':
             return self.json(h.library.set(b))
+        if path == '/x/updates/look':
+            return self.json(h.updates.look())
+        if path == '/x/updates/take':
+            return self.json(h.updates.take(str(b.get('commit') or '')))
+        if path == '/x/updates/back':
+            return self.json(h.updates.back())
+        if path == '/x/updates/realms':
+            return self.json(h.updates.realms())
         if path == '/x/realms/look':
             return self.json(h.realms.look(str(b.get('link') or '')[:400]))
         if path == '/x/realms/take':

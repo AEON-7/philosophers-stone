@@ -18,6 +18,8 @@ No Docker yet? The [README](../README.md#quick-start) has a block for a fresh Ub
     git pull                        # a newer version of the project; then:
     docker compose up -d --build
 
+Or with one button in your world: [UPDATES.md](UPDATES.md). Newer versions are then put into `app/`, beside `world/`.
+
 "Permission denied" from Docker on Linux? Put `sudo` before `docker`, or [let your account use it](https://docs.docker.com/engine/install/linux-postinstall/).
 
 The first start builds the image. It downloads Python's own image once and nothing else.

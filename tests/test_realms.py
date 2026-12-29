@@ -102,6 +102,38 @@ class Fetched(unittest.TestCase):
     def let_in(self, link='https://github.com/ada/pond'):
         return self.post('/x/realms/take', {'look': self.post('/x/realms/look', {'link': link})['look']})
 
+    def test_what_a_licence_allows_is_said_in_plain_words(self):
+        for name, word in (('Realm Licence 1.0', 'for life'), ("Philosopher’s Stone Realm License", 'for life'), ('Apache-2.0', 'sell'), ('MIT', 'sell'), ('CC BY 4.0', 'named'), ('CC-BY-NC-4.0', 'not for money'), ('CC0', 'like')):
+            self.assertIn(word, realms.means(name), name)
+        for name in ('', 'My own rules', 'CC BY-NC-ND 4.0', 'All rights reserved', 'not MIT'):
+            self.assertEqual(realms.means(name), '', name)
+        self.assertIn('sell', self.post('/x/realms/look', {'link': 'https://github.com/ada/pond'})['means'])
+        code, text, head = self.ask('GET', '/realm-licence')
+        self.assertEqual((code, head['Content-Type']), (200, 'text/plain; charset=utf-8'))
+        self.assertIn('for as long as you live', ' '.join(text.decode().split()))
+
+    def test_a_label_and_a_text_that_do_not_fit_are_told(self):
+        d = self.tmp / 'mine'
+        shutil.copytree(ROOT / 'realms' / 'still-pond', d)
+        self.assertEqual(realms.notes(d), [])
+        toml = (d / 'realm.toml').read_text('utf-8')
+        (d / 'realm.toml').write_text(toml.replace('"Apache-2.0"', '"Realm Licence 1.0"'), 'utf-8')
+        self.assertIn('realms/REALM-LICENCE.md', ' '.join(realms.notes(d)))
+        shutil.copyfile(ROOT / 'realms' / 'REALM-LICENCE.md', d / 'LICENSE')
+        self.assertEqual(realms.notes(d), [])
+        (d / 'realm.toml').write_text(toml, 'utf-8')
+        self.assertIn('different licences', ' '.join(realms.notes(d)))
+
+    def test_a_changed_realm_is_seen_and_taken_only_on_a_yes(self):
+        self.let_in()
+        r = self.post('/x/updates/realms')['realms']
+        self.assertEqual([(x['title'], x['link']) for x in r], [('The Pond', '')])
+        (self.tmp / 'ada' / 'more.txt').write_text('new')
+        r = self.post('/x/updates/realms')['realms'][0]
+        self.assertTrue(r['link'].startswith('https://github.com/ada/pond/tree/'))
+        self.assertFalse((self.home / 'data/realms/pond/more.txt').exists())
+        self.assertEqual(self.post('/x/realms/look', {'link': r['link']})['known'], 'pond')
+
     def test_looking_lets_nothing_in(self):
         r = self.post('/x/realms/look', {'link': 'https://github.com/ada/pond'})
         self.assertEqual((r['title'], r['maker'], r['licence'], r['files'], r['listed']), ('The Pond', 'Ada', 'MIT', 4, False))

@@ -5,7 +5,7 @@ import os
 import sys
 import urllib.request
 
-HOME, PORT, FIRST = '/world', os.environ.get('STONE_PORT') or '24780', 1000
+HOME, APP, PORT, FIRST = '/world', '/app', os.environ.get('STONE_PORT') or '24780', 1000
 
 
 def become_owner() -> None:
@@ -18,6 +18,8 @@ def become_owner() -> None:
     if uid == 0 and not mapped and not os.listdir(HOME):         # Docker has just made the folder: give it to the first person of this computer
         uid = gid = FIRST
         os.chown(HOME, uid, gid)
+    if uid and os.path.isdir(APP) and os.stat(APP).st_uid == 0 and not mapped and not os.listdir(APP):      # the folder for newer versions: the same person
+        os.chown(APP, uid, gid)
     if uid:                                                      # a folder of root's, or a Docker without root: stay who we are
         os.setgroups([])
         os.setgid(gid)
@@ -30,4 +32,6 @@ if __name__ == '__main__':
         urllib.request.urlopen(f'http://127.0.0.1:{PORT}/license', timeout=4).read()
         sys.exit(0)
     become_owner()
+    if os.path.isdir(APP):
+        os.environ['STONE_APP'] = APP                            # newer versions are put there (docs/UPDATES.md)
     os.execv(sys.executable, [sys.executable, '/stone/run.py', do, '--home', HOME, *(['--port', PORT] if do in ('run', 'mcp') else []), *sys.argv[2:]])

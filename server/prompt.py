@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .settings import ROOT
+from .update import base
 
 HOME = 'https://github.com/AEON-7/philosophers-stone'
 AWAY = f'If it is not on my computer yet: it lives at {HOME}. Ask me where to put it, and get it from there.'
@@ -28,6 +29,9 @@ def prompt(settings=None, at='') -> str:
     runs = f' It runs at {at}.' if at else ''
     if settings.inside:
         return text.replace('{where}', f'It is on my computer already, in Docker.{runs} Its folder is the one with its compose.yaml; ask me if you do not find it.')
-    kept = '' if settings.home.resolve() == ROOT.resolve() else f' What it keeps is in {short(settings.home)}.'
-    tilde = ' (~ is my home folder.)' if '~' in short(ROOT) + kept else ''
-    return text.replace('{where}', f'It is on my computer already, in the folder {short(ROOT)}.{kept}{tilde}{runs}')
+    at_home = base()                                                  # a fetched version comes and goes; the folder that came along stays
+    kept = '' if settings.home.resolve() == at_home.resolve() else f' What it keeps is in {short(settings.home)}.'
+    if ROOT != at_home:
+        kept += f' The version that runs was fetched later; the guides that fit it are in {short(ROOT)}.'
+    tilde = ' (~ is my home folder.)' if '~' in short(at_home) + kept else ''
+    return text.replace('{where}', f'It is on my computer already, in the folder {short(at_home)}.{kept}{tilde}{runs}')

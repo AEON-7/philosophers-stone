@@ -112,8 +112,11 @@ Run these in the folder `philosophers-stone`. After the Ubuntu block, put `sudo`
 | Does every part work with my model? | `docker compose run --rm world try` | `python3 run.py try` |
 | Stop | `docker compose down` | Ctrl+C |
 | Start again | `docker compose up -d` | `python3 run.py` |
-| Get a newer version | `git pull`, then `docker compose up -d --build` | `git pull`, then `python3 run.py` |
-| Where your world lies | in the folder `world` | in `settings.toml`, `data` and `secrets` |
+| Get a newer version | in your world: **Your world → Updates** | the same |
+| The same by hand | `git pull`, then `docker compose up -d --build` | `git pull`, then `python3 run.py` |
+| Where your world lies | in the folder `world` | in the folder `world` |
+
+An update brings new software and never changes the folder `world`; a copy of it is kept first: [docs/UPDATES.md](docs/UPDATES.md).
 
 - **A model on this same computer, and your world in Docker?** Write its address as always, `http://127.0.0.1:<port>/v1`. On Linux the model has to listen for more than its own computer: [docs/DOCKER.md](docs/DOCKER.md).
 - **Your world runs on another computer?** It answers only there, because there is no sign-in yet. Run `ssh -L 24780:127.0.0.1:24780 you@that-computer` where you sit, keep it open, and
@@ -228,15 +231,15 @@ will travels on: say where it came from, show the realms you build, and send bac
 
 | | |
 |---|---|
-| `settings.toml` | the one settings file, made at the first start; every line is explained in `settings.example.toml` |
-| `data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Back it up, never publish it |
+| `world/settings.toml` | the one settings file, made at the first start; every line is explained in `settings.example.toml` |
+| `world/data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Back it up, never publish it |
 | `packs/` | world packs. `starter` holds two invented people |
 | `server/` | the small server, standard library only; `server/connect/` holds the connectors |
 | `web/` | the world itself: three.js and plain JavaScript modules, no build step |
 | `voice/` | the voice stack, a program of its own: speaking, listening, designing voices |
 | `compose.yaml` | the same world in a container; `Dockerfile` and `docker/` belong to it |
 | `skills/`, `AGENTS.md` | for your AI agent: how to set this up, connect a harness, make a persona, be a good guest |
-| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [gatherings](docs/GATHERINGS.md), [your library](docs/LIBRARY.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
+| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [updates](docs/UPDATES.md), [gatherings](docs/GATHERINGS.md), [your library](docs/LIBRARY.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
 
 ## Safety
 
@@ -263,8 +266,11 @@ Copyright 2026 AEON-7. [Apache License 2.0](LICENSE): use it, change it, build o
 - **A wish, not a condition:** leave the line "Built with Philosopher's Stone" where people can see it. It stands at the
   end of the codex' settings and on the page `/credits`.
 - **The name** Philosopher's Stone says where your work comes from; it is not a name for your own product (section 6).
-- **What grows in your world is yours:** your personas, talks, stones, pictures and realms in `data/` are not touched by this licence.
+- **What grows in your world is yours:** your personas, talks, stones, pictures and realms in `world/` are not touched by this licence.
 - **What you send in** for this repository comes under the same licence (section 5).
+- **Realms, characters and personas offered separately,** free or for money, are not part of this: each carries the licence its maker chose, and your world shows it before you let one in. For those
+  that should not be passed on there is a ready one, the [Realm Licence](realms/REALM-LICENCE.md): yours to use in your own worlds for life. What comes along in this repository, its realms and
+  its four figures too, stays under Apache 2.0.
 
 What was made by others is named in [THIRD-PARTY.md](THIRD-PARTY.md); it keeps its own licences.
 

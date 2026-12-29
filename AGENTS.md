@@ -16,7 +16,8 @@
 - Several personas in one talk, and walking with them: `docs/GATHERINGS.md`.
 - Pictures and films, and which ComfyUI workflow would do: `docs/ART.md`.
 - What all of it is for: `docs/STONES.md`. Joining a harness, as the mind of the personas or as a guest: `docs/HARNESS.md`; the same in pictures, to show to a person: `docs/HARNESS-GUIDE.md`.
-- A person's world is `settings.toml`, `data/` and `secrets/`. Never commit them, never copy them elsewhere, never print
+- A person's world is the folder `world`: `settings.toml`, `data/` and `secrets/`. Where these pages say `settings.toml` or `data/…`, they mean the ones in there (in an older world: directly in the project's
+  folder; `python3 run.py check` names the place). Updates, and what lies where: `docs/UPDATES.md`. Never commit them, never copy them elsewhere, never print
   what is in `secrets/`. Do not read talks, dreams or memory pages unless you were asked to. Never keep a stone
   yourself: hold the thought out, the person decides.
 - Files under `web/js` listed as `copy` in `tools/export/allow.txt` come from the source repository through
@@ -27,6 +28,7 @@
 - No build step, no packages: Python's standard library and plain JavaScript modules.
 - `voice/` is a program of its own in a container of its own. Only `voice/engine.py` may need packages; `voice/stack.py` and the world do not.
 - Before a commit: `python3 tests/test_world.py`, `python3 tests/test_stones.py`, `python3 tests/test_library.py`, `python3 tests/test_circle.py`, `python3 tests/test_voice.py` and `python3 tools/check_leaks.py`, all without a finding.
+- Realms offered separately have the licence their maker chose; `realms/REALM-LICENCE.md` is the ready one for those that are not to be passed on. Never choose one for a person.
 - The licence is Apache 2.0 (`LICENSE`, never edited). `NOTICE` names the project and its maker and stays short: whoever
   passes this on must carry it along. New parts by others: only under MIT, BSD, Apache 2.0, CC0, CC BY or OFL, and named in `THIRD-PARTY.md`.
 - What the README calls free must be in this edition: photograph it here (`?shot=1&quality=high`), never elsewhere.

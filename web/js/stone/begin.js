@@ -6,6 +6,7 @@ import { door, helper } from './agents.js';
 import { artist } from './art.js';
 import { holds, vault } from './books.js';
 import { realmsPage } from './realms.js';
+import { updatesPage } from './updates.js';
 import { finder, keyHelp, meant, programs } from './find.js';
 
 const ARCH = { doric: 'Plain columns, a low roof', ionic: 'Slender columns with scrolls', dome: 'A round hall under a dome', ziggurat: 'Steps that climb', obelisk: 'One tall stone', pagoda: 'Roofs above roofs' };
@@ -20,7 +21,7 @@ export async function begin({ again = false, at = '' } = {}) {                  
   let state = await ask('/x/begin'), step = 0, made = null, busy = false;
   const s = sheet(again ? 'Your world' : 'Philosopher’s Stone', { wide: true, stay: !again });
   const draft = { name: '', title: '', words: '', greeting: '', origin: 'invented', note: '', hue: 0.6, arch: 'dome', corpus: [] };
-  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], [books, 'Books'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => { const n = steps.indexOf(page) + 1; show(n + (!again && steps[n] === books && !state.world.realms.includes('library'))); };       // (no library, no question about its books)
+  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], [books, 'Books'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents'], [updates, 'Updates']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => { const n = steps.indexOf(page) + 1; show(n + (!again && steps[n] === books && !state.world.realms.includes('library'))); };       // (no library, no question about its books)
   const nav = (next, text = 'Go on', skip) => h('div', { class: 'st-nav' }, step > 0 && button('Back', () => show(step - 1), 'quiet'), h('span', { class: 'grow' }), skip && button(skip, () => (steps[step] === persona ? enter() : show(step + 1)), 'quiet'), h('button', { type: 'submit', class: 'btn primary', text }), next);
   function show(n) {
     step = n; s.say(''); s.body.textContent = '';
@@ -44,7 +45,7 @@ export async function begin({ again = false, at = '' } = {}) {                  
     return f;
   }
 
-  let added = false; function realms() { return realmsPage(s, { changed() { if (!added) s.el.addEventListener('close', () => setTimeout(() => location.reload(), 60)); added = true; } }); }
+  let added = false, link = ''; function updates() { return updatesPage(s, { realm(l) { link = l; show(steps.indexOf(realms)); } }); } function realms() { const l = link; link = ''; return realmsPage(s, { link: l, changed() { if (!added) s.el.addEventListener('close', () => setTimeout(() => location.reload(), 60)); added = true; } }); }
 
   function ai() {
     const a = state.ai, url = h('input', { class: 'field plain', value: a.base_url, placeholder: 'http://127.0.0.1:1234/v1', autocomplete: 'off', spellcheck: 'false', inputmode: 'url' });

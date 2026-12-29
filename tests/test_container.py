@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import invented_vault  # noqa: E402
 import standin_model  # noqa: E402
+from server import update  # noqa: E402
+from standin_github import Hub  # noqa: E402
+from test_update import software  # noqa: E402
 
 
 def docker(*a, **k):
@@ -40,7 +43,7 @@ class Container(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp(prefix='stone-container-'))
         cls.home, cls.port, cls.name = cls.tmp / 'world', free_port(), f'stone-test-{os.getpid()}'
         cls.notes = invented_vault.make(cls.tmp / 'notes', 5)   # as docs/LIBRARY.md says: somebody's own notes, only to be read
-        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.notes}:/notes:ro"]\n    restart: "no"\n')
+        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.tmp}/app:/app", "{cls.notes}:/notes:ro"]\n    restart: "no"\n')
         cls.env = {**os.environ, 'STONE_PORT': str(cls.port)}
         cls.good('build')
         cls.good('up', '-d', '--wait')                          # waits for the health check: it is part of the test
@@ -89,7 +92,7 @@ class Container(unittest.TestCase):
 
     def test_3_nothing_private_comes_into_the_image(self):
         got = docker('run', '--rm', '--entrypoint', 'ls', 'philosophers-stone', '-A', '/stone').stdout.split()
-        self.assertEqual(sorted(got), ['LICENSE', 'NOTICE', 'THIRD-PARTY.md', 'docker', 'packs', 'realms', 'run.py', 'server', 'settings.example.toml', 'web'])
+        self.assertEqual(sorted(got), ['CHANGES.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY.md', 'docker', 'packs', 'realms', 'run.py', 'server', 'settings.example.toml', 'web'])
 
     def test_4_a_talk_with_a_model_on_this_computer_survives_a_new_container(self):
         gate = docker('network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}').stdout.strip()
@@ -135,6 +138,38 @@ class Container(unittest.TestCase):
         self.assertGreater(json.loads(self.ask('POST', '/x/library/vault', {'folder': '/notes'})[1])['notes'], 10)
         self.assertIn('The garden, in one page', self.ask('GET', '/x/library')[1])
         self.assertNotEqual(self.compose('exec', '-T', 'world', 'touch', '/notes/x').returncode, 0)
+
+    def test_7_it_fetches_a_newer_version_and_becomes_it(self):
+        gate = docker('network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}').stdout.strip()
+        if not sys.platform.startswith('linux') or not re.fullmatch(r'[\d.]+', gate):
+            self.skipTest('the stand-in for GitHub cannot be reached from the container here')
+        hub = Hub({update.SOURCE: software(self.tmp / 'newer', '9.4')}, host=gate).start()
+        self.addCleanup(hub.server_close)
+        self.addCleanup(hub.shutdown)
+        begin = ("import os, sys; sys.path[:0] = ['/stone', '/stone/docker']; import start; start.become_owner(); os.environ['STONE_APP'] = '/app'; sys.argv = ['run.py', 'run', '--home', '/world', '--port', '%d']; "
+                 "from server import realms; realms.API = realms.RAW = '%s'; import run; sys.exit(run.main())") % (self.port, hub.url)
+        (self.tmp / 'begin.yaml').write_text(json.dumps({'services': {'world': {'entrypoint': ['python3', '-c', begin], 'command': []}}}))
+        with_it = lambda *a: docker('compose', '-p', self.name, '-f', ROOT / 'compose.yaml', '-f', self.tmp / 'test.yaml', '-f', self.tmp / 'begin.yaml', *a, env=self.env)
+        before = (self.home / 'settings.toml').read_bytes()
+        r = with_it('up', '-d', '--wait')
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        d = json.loads(self.ask('GET', '/x/updates')[1])
+        self.assertEqual((d['can'], d['inside'], d['fetched']), (True, True, False), d)
+        n = json.loads(self.ask('POST', '/x/updates/look', {})[1])['newer']
+        self.assertEqual(self.ask('POST', '/x/updates/take', {'commit': n['commit']})[0], 200)
+        for _ in range(150):
+            try:
+                d = json.loads(self.ask('GET', '/x/updates')[1])
+            except (OSError, http.client.HTTPException, ValueError):
+                d = {}
+            if d.get('number') == '9.4' or d.get('said'):
+                break
+            time.sleep(0.2)
+        self.assertEqual((d.get('number'), d.get('fetched')), ('9.4', True), d)
+        self.good('up', '-d', '--wait')                                  # the usual start: a new container goes on with it
+        self.assertEqual(json.loads(self.ask('GET', '/x/updates')[1])['number'], '9.4')
+        self.assertEqual((self.home / 'settings.toml').read_bytes(), before)
+        self.assertEqual((self.tmp / 'app').stat().st_uid, self.home.stat().st_uid)
 
     def test_6_a_folder_of_somebody_else_stays_theirs(self):
         r = docker('run', '--rm', '--tmpfs', '/world:uid=1234,gid=1235', '--entrypoint', 'sh', 'philosophers-stone', '-c',
