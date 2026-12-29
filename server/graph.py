@@ -20,7 +20,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from .store import put
+from .store import SESSION, put
 
 SPEC, MOST = 'temple/graph@1', 1_800_000
 PRIVATE = ('talk', 'memory', 'gathering')                 # what a guest at the door reads only where the person lets them read their talks
@@ -82,6 +82,7 @@ class Item:
 class Graph:
     def __init__(self, store, personas, dreams):
         self.store, self.personas, self.dreams, self.circles = store, personas, dreams, None      # circles: server/circle.py, tied in by app.py
+        self.tidy = None                                  # server/tidy.py: what belongs together
         self.state, self.done, self.trouble, self.old = None, {}, '', set()       # old: made room for newer ones; the note stays, as one of the person's
 
     @property
@@ -118,6 +119,40 @@ class Graph:
         for c in self.circles.kept() if self.circles else ():
             add(f'gathering/{c["id"]}', '*gatherings', 'gathering', c['title'] or 'A gathering', c['made'], (c['at'], c['next']), 'Gatherings/' + safe(date(c['made']) + ' ' + line(c['title'] or 'A gathering', 60)),
                 lambda to, c=c: tame(self.circles.as_text(c['id'])) + '\n\nWith ' + ', '.join(to(f'memory/{p}', name) for p, name in c['with']) + '.')
+        for kid, rows in self.tidy.ties().items() if self.tidy else ():
+            if (it := out.get(kid)) and (rows := [r for r in rows if r[0][0] == '/' or r[0] in out]):       # (what lies in a folder the person named is shown in the library only)
+                it.key, it.body = (*it.key, json.dumps(rows)), lambda to, body=it.body, rows=rows: body(to) + self.related(rows, to)
+        return out
+
+    @staticmethod
+    def related(rows, to) -> str:
+        out = []
+        for what, title, why in rows:
+            t = f'[[{what[1:-3]}|{line(title, 90)}]]' if what[0] == '/' else to(what, line(title, 90))
+            if t.startswith('[['):
+                out.append(f'- {t} (both speak of {", ".join(why[:-1])} and {why[-1]})')
+        return '\n\n## Related\n\n' + '\n'.join(out) if out else ''
+
+    def said(self, kid: str) -> str:
+        """What a kept thing really says, without the words that this program puts around it."""
+        kind, _, i = kid.partition('/')
+        if kind == 'stone':
+            return self.store.stone(int(i))['claim']
+        if kind == 'memory':
+            return self.dreams.read_page(i)
+        if kind == 'talk':
+            return '\n'.join(m['content'] for m in self.store.history(SESSION.match(i)[1], i))
+        return self.circles.as_text(i) if self.circles else ''
+
+    def leads_to(self, items: dict) -> dict:
+        """{ kept id: the kept ids its note leads to by itself }"""
+        out, talks = {k: set() for k in items}, {k[5:] for k in items if k.startswith('talk/')}
+        for s in self.store.stones(True):
+            if f'stone/{s["id"]}' in out:
+                out[f'stone/{s["id"]}'] |= {f'memory/{s["persona"]}', *(f'stone/{n}' for n in s.get('from', ())), *([f'stone/{s["into"]}'] if s.get('into') else ()), *([f'talk/{s["session"]}'] if s.get('session') in talks else ())}
+        for k, it in items.items():
+            if k.startswith('talk/'):
+                out[k].add('memory/' + it.who)
         return out
 
     @staticmethod

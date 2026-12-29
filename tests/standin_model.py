@@ -34,6 +34,17 @@ def night(said: str) -> str:
     return '\n'.join(out)
 
 
+def again(said: str) -> str:
+    """What learning asks for (server/lessons.py): a better answer with a lesson, or which of two answers is the better one."""
+    if 'You look back at one of your own answers' in said:
+        if '#hopeless' in said:
+            return 'I would say the same once more.'
+        return 'Mend the roof first, and the cellar after it has rained once.\n\n[[lesson: when I am asked what to do first, I name one thing and say why.]]'
+    first, second = said.split('THE FIRST ANSWER')[1].split('THE SECOND ANSWER')
+    a, b, none = re.search(r'single word: (\w+) for the first, (\w+) for the second, (\w+) if', said).groups()
+    return a if '#first' in said or 'Mend the roof first' in first else b if 'Mend the roof first' in second else none
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -83,7 +94,9 @@ class H(BaseHTTPRequestHandler):
         text = '' if '#nothing' in said else (f'{name} here, a stand-in and no real model. This is turn {n} of our talk. You said: “{" ".join(said.split())[:160]}”.\n\n'
                                               'Let me hold it to the light once. *What would have to be true for this to fail?*\n\nA good question is a lamp that does not go out when you look away.')
         if 'It is night and the person is asleep' in said:
-            text = night(said)
+            text = again(said) if 'You look back at one of your own answers' in said else night(said)
+        elif 'Which one is the better answer' in said:
+            text = again(said)
         elif text:
             system, before = ms[0]['content'] if ms[0]['role'] == 'system' else '', ' '.join(m['content'] for m in ms[1:-1])
             if 'What is my boat called' in said:

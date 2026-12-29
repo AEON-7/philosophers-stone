@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 from . import graph
-from .prompt import short
+from .prompt import short, shown
 from .store import NotFound, put
 
 SPEC = 'temple/library@1'
@@ -172,7 +172,7 @@ class Library:
         return f if f and os.path.isdir(f) else ''
 
     def where(self) -> str:
-        return short(self.settings.path(self.named()) if self.named() else self.own())
+        return short(self.settings.path(self.named())) if self.named() else shown(self.settings, self.own())
 
     def vault(self) -> dict:
         """notes: those of the person in the folder that counts, theirs or the own one; mine: more of them in the own one beside theirs; kept: written by this world;
@@ -182,7 +182,7 @@ class Library:
             self.look(True)
             there, own = not given or bool(self.folder()), sum(r[0] == '/' for r in self.notes) - len(self.mine)
             theirs = sum(r[0] != '/' for r in self.notes)
-            return {'folder': given, 'path': self.where(), 'own': not given, 'there': there, 'notes': theirs if given else own, 'mine': own if given else 0, 'kept': len(self.mine), 'graph': short(self.own()),
+            return {'folder': given, 'path': self.where(), 'own': not given, 'there': there, 'notes': theirs if given else own, 'mine': own if given else 0, 'kept': len(self.mine), 'graph': shown(self.settings, self.own()),
                     'links': sum(map(len, self.to.values())), 'loose': sum(t not in self.to.get(e.id, {}) and '://' not in t for e in self.books.values() for t in e.out),
                     'show_kept': self.settings.get('library', 'kept'), 'pictures': len(self.pics), 'inside': self.settings.inside,
                     'words': self.graph.trouble if there else 'There is no such folder' + (' in the container. docs/LIBRARY.md says how to let it in.' if self.settings.inside else ' on this computer.')}
@@ -308,7 +308,7 @@ class Library:
             if self.settings.get('world', 'started') and not self.own().is_dir():       # its own vault is made on its first evening, and not before
                 self.own().mkdir(parents=True, exist_ok=True)
             t, people = self.clock(), self.personas.all()
-            about = (self.named(), self.settings.get('library', 'kept'), tuple(people))
+            about = (self.named(), self.settings.get('library', 'kept'), tuple(people), self.graph.tidy and self.graph.tidy.stamp())
             other = about != self.about
             if not now and not other and 0 <= t - self.looked < LOOK_S:
                 return
@@ -349,6 +349,12 @@ class Library:
                 if to and to.id != e.id:
                     self.to.setdefault(e.id, {})[t] = to.id
                     self.back.setdefault(to.id, {})[e.id] = 1
+        kept = {e.kid: e.id for e in self.books.values() if e.kid}
+        for kid, rows in self.graph.tidy.ties().items() if self.graph.tidy else ():       # what belongs with a note of a folder that is only read: each of the two books names the other
+            for what, *_ in rows:
+                a, b = kept.get(kid), self.notes[what].id if what in self.notes else None
+                if a and b and what[0] != '/':
+                    self.back.setdefault(a, {})[b] = self.back.setdefault(b, {})[a] = 1
 
     def _lead(self, here, target):
         """As in Obsidian: a path from the root or from here, else a name; of several with one name, the nearest.  First in the same vault, then in the other."""

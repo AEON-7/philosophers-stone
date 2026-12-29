@@ -43,7 +43,8 @@ class Container(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp(prefix='stone-container-'))
         cls.home, cls.port, cls.name = cls.tmp / 'world', free_port(), f'stone-test-{os.getpid()}'
         cls.notes = invented_vault.make(cls.tmp / 'notes', 5)   # as docs/LIBRARY.md says: somebody's own notes, only to be read
-        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.tmp}/app:/app", "{cls.notes}:/notes:ro"]\n    restart: "no"\n')
+        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.tmp}/app:/app", "{cls.notes}:/notes:ro", "{cls.tmp}/disk:/backups"]\n    restart: "no"\n')
+        (cls.tmp / 'disk').mkdir()                              # as docs/BACKUP.md says: another disk for the backups
         cls.env = {**os.environ, 'STONE_PORT': str(cls.port)}
         cls.good('build')
         cls.good('up', '-d', '--wait')                          # waits for the health check: it is part of the test
@@ -131,6 +132,7 @@ class Container(unittest.TestCase):
 
     def test_5c_their_own_notes_become_books(self):
         v = json.loads(self.ask('GET', '/x/library/vault')[1])
+        self.assertEqual((v['path'], json.loads(self.ask('GET', '/x/backup')[1])['own']), ('world/data/vault', 'world/backups'), 'as it lies beside compose.yaml')
         self.assertEqual((v['own'], v['there'], v['inside'], (self.home / 'data/vault').is_dir()), (True, True, True, True))
         code, d = self.ask('POST', '/x/library/vault', {'folder': '/nowhere'})
         self.assertEqual(code, 400)
@@ -138,6 +140,33 @@ class Container(unittest.TestCase):
         self.assertGreater(json.loads(self.ask('POST', '/x/library/vault', {'folder': '/notes'})[1])['notes'], 10)
         self.assertIn('The garden, in one page', self.ask('GET', '/x/library')[1])
         self.assertNotEqual(self.compose('exec', '-T', 'world', 'touch', '/notes/x').returncode, 0)
+
+    def test_5d_a_backup_goes_outside_and_the_world_goes_back_to_it(self):
+        look = lambda: json.loads(self.ask('GET', '/x/backup')[1])
+
+        def until(ok):
+            end = time.time() + 30
+            while time.time() < end:
+                try:
+                    if ok(d := look()):
+                        return d
+                except (OSError, ValueError, http.client.HTTPException):
+                    pass                                         # it begins again just now
+                time.sleep(0.2)
+            self.fail(f'it did not come: {look()}')
+        self.assertEqual([o['path'] for o in look()['offers']], ['/backups'])
+        d = json.loads(self.ask('POST', '/x/backup', {'place': '/backups'})[1])
+        self.assertEqual((d['place'], d['trouble']), ('/backups', ''))
+        self.ask('POST', '/x/memory/tobren', {'text': 'From before.'})
+        self.ask('POST', '/x/backup/now', {})
+        d = until(lambda d: d['copies'] and not d['doing'])
+        self.assertTrue((self.tmp / 'disk' / d['copies'][0]['file']).is_file())
+        self.assertEqual((self.tmp / 'disk' / d['copies'][0]['file']).stat().st_uid, self.home.stat().st_uid)
+        self.ask('POST', '/x/memory/tobren', {'text': 'From afterwards.'})
+        self.ask('POST', '/x/backup/back', {'id': d['copies'][0]['id']})
+        until(lambda n: n['boot'] != d['boot'])
+        self.assertEqual((self.home / 'data' / 'memory' / 'tobren.md').read_text('utf-8').strip(), 'From before.')
+        self.assertIn('back', [c['why'] for c in look()['copies']])
 
     def test_7_it_fetches_a_newer_version_and_becomes_it(self):
         gate = docker('network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}').stdout.strip()

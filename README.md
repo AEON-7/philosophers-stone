@@ -18,7 +18,7 @@ We are building it as a force for good, for people who carry the hard questions:
 surviving honest doubt. The alchemists searched for one stone that turns lead into gold. We search for it in ideas.
 
 > This is young, and it has been tried on Linux only. Not tried by us yet: Mac and Windows, pictures with a real ComfyUI or a paid
-> service, a gathering with a real model, the memory graph opened in Obsidian itself, and agents or harnesses other than Claude Code. If something breaks there, please say so.
+> service, a gathering with a real model, lessons with a small model, the memory graph opened in Obsidian itself, and agents or harnesses other than Claude Code. If something breaks there, please say so.
 
 **[Quick start: one block to copy](#quick-start)** · [Let your AI agent set it up](#use-your-ai-agent-of-choice-to-set-all-this-up)
 
@@ -139,7 +139,7 @@ If it is not on my computer yet: it lives at https://github.com/AEON-7/philosoph
 
 1. Read AGENTS.md in its folder, then skills/stone-setup/SKILL.md, and follow that. The skills beside it are for the steps in between: stone-harness connects you or another harness, stone-persona makes somebody worth talking with, stone-library gives me a new memory graph or takes the notes I have, stone-guest tells you how to use this world with me from day to day, and stone-realm builds new places in it.
 2. Look at what is there. Then ask me everything you need to know in one message, and say what you recommend for my computer, and why.
-3. Set up what I choose: the model, the personas, their memory, my memory graph, the stones and the dreams at night; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
+3. Set up what I choose: the model, the personas, their memory, my memory graph, the stones and the dreams at night; a backup every day, to a place I name; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
 4. Prove it with "run.py check" and "run.py try", and mend what does not work. Do not tell me that it is ready before they do.
 5. Then tell me what you set, what you left out, what you could not test, and how my first evening begins.
 
@@ -170,6 +170,12 @@ service says how to get its key. In a terminal: `python3 run.py find`. All of th
 Ask somebody for a picture in the middle of a talk, and they make one. When they dream, the day becomes a painting that hangs in their temple.
 Whoever paints is up to you: ComfyUI with your own workflow, AUTOMATIC1111, or a service. **Your world → Art** looks for them, and says how to
 get a key. It is optional, and off until you switch it on: [docs/ART.md](docs/ART.md).
+
+## Learning, order, and the way back
+
+When an answer goes wrong, they look at it again at night, find a better one, and hold out to you what they have learned. You take it in, or not. Notes that belong together are
+linked while you sleep. And a backup of everything goes to a place you choose, so that you can go back to any day. All of it is asked at the first start, and off in a world you had before:
+[docs/LEARNING.md](docs/LEARNING.md), [docs/BACKUP.md](docs/BACKUP.md).
 
 ## Your harness, and any agent
 
@@ -235,14 +241,15 @@ will travels on: say where it came from, show the realms you build, and send bac
 | | |
 |---|---|
 | `world/settings.toml` | the one settings file, made at the first start; every line is explained in `settings.example.toml` |
-| `world/data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Back it up, never publish it |
+| `world/data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Never publish it |
+| `world/backups/` | backups, if you chose no other place: [docs/BACKUP.md](docs/BACKUP.md) |
 | `packs/` | world packs. `starter` holds two invented people |
 | `server/` | the small server, standard library only; `server/connect/` holds the connectors |
 | `web/` | the world itself: three.js and plain JavaScript modules, no build step |
 | `voice/` | the voice stack, a program of its own: speaking, listening, designing voices |
 | `compose.yaml` | the same world in a container; `Dockerfile` and `docker/` belong to it |
 | `skills/`, `AGENTS.md` | for your AI agent: how to set this up, connect a harness, make a persona, be a good guest |
-| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [updates](docs/UPDATES.md), [gatherings](docs/GATHERINGS.md), [your library](docs/LIBRARY.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
+| `docs/` | [the way to the stone](docs/STONES.md), [setting it up](docs/FIRST-START.md), [a mind for them](docs/MIND.md), [your harness](docs/HARNESS.md), [learning](docs/LEARNING.md), [backups](docs/BACKUP.md), [updates](docs/UPDATES.md), [gatherings](docs/GATHERINGS.md), [your library](docs/LIBRARY.md), [personas](docs/PERSONAS.md), [connectors](docs/CONNECTOR.md), [realms](docs/REALMS.md), [figures](docs/FIGURES.md), [the Forge](docs/FORGE.md), [voices](docs/VOICE.md), [pictures and films](docs/ART.md), [the calls](docs/API.md), [support](docs/SUPPORT.md) |
 
 ## Safety
 
@@ -254,6 +261,9 @@ gets to them unless you allow it.
 
     python3 tests/test_world.py        # an empty folder, the first start, a talk, a stone, a restart
     python3 tests/test_stones.py       # sparks, dreams, memory, a harness, agents at the door
+    python3 tests/test_learning.py     # lessons, and what was said before
+    python3 tests/test_tidy.py         # the order in the memory graph, and taking it back
+    python3 tests/test_backup.py       # backups, and going back to one
     python3 tests/test_library.py      # an invented vault: what is read, and what is never touched
     python3 tests/test_circle.py       # several in one talk, with a model that answers one at a time
     python3 tests/test_voice.py        # speaking and listening, with a hum instead of a model

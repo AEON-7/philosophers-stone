@@ -18,20 +18,24 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import begin, search, update
 from .connect import Refused, load
 from .art import Art
+from .backup import Backups
 from .breath import Breath
 from .circle import Circles, No
 from .door import Door, from_url, session_name
 from .dream import Dreams
 from .figures import Figures
 from .helpers import helpers
+from .lessons import Lessons
 from .library import Library
 from .pack import Personas
 from .prompt import prompt
 from .realms import Realms
+from .recall import Recall
 from .settings import LOCAL, ROOT, Settings
 from .sparks import Sparks
 from .store import NotFound, Store
 from .talk import Busy, Talks
+from .tidy import Tidy
 from .update import Updates
 from .voice import MAX_HEAR, Voice
 from .world import World
@@ -69,8 +73,12 @@ class House:
         self.figures, self.breath = Figures(self.personas), Breath(self.settings)
         self.talks.breath = self.breath
         self.library = Library(self.settings, self.personas, self.store, self.dreams)
-        self.circles = self.library.graph.circles = Circles(self)
-        self.updates = Updates(self)
+        self.circles, self.tidy = Circles(self), Tidy(self.settings, self.library)
+        self.library.graph.circles = self.circles
+        self.lessons = self.talks.lessons = Lessons(self.settings, self.personas, self.store, self.dreams)
+        self.lessons.talks, self.lessons.talking, self.talks.recall = self.talks, self.talking, Recall(self.settings, self.store, self.tidy)
+        self.dreams.after = [self.lessons.night, lambda pids, night: self.tidy.night('night' if night else 'hand')]
+        self.updates, self.backups = Updates(self), Backups(self)
         self._checked, self._check, self._lock = 0.0, None, threading.Lock()
 
     def check(self, fresh=False) -> dict:
@@ -94,12 +102,16 @@ class House:
         return stone
 
 
+    def talking(self) -> bool:
+        return bool(self.talks.now) or time.time() - self.spoke < 600
+
     def nights(self) -> None:
         """Runs beside the server.  Twice a minute it looks whether it is time to dream, never while somebody talks, and writes what was kept into the memory graph."""
         while True:
             time.sleep(30)
             try:
-                self.dreams.tick(time.time(), bool(self.talks.now) or time.time() - self.spoke < 600)
+                self.lessons.watch()
+                self.dreams.tick(time.time(), self.talking())
             except Exception as e:
                 print(f'night: {type(e).__name__}: {e}', flush=True)
             try:
@@ -107,6 +119,10 @@ class House:
                 self.library.write()
             except Exception as e:
                 print(f'library: {type(e).__name__}: {e}', flush=True)
+            try:
+                self.backups.tick(time.time())
+            except Exception as e:
+                print(f'backup: {type(e).__name__}: {e}', flush=True)
 
 
 class Fault(Exception):
@@ -306,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
             '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
             '/x/voice': lambda: h.voice.state(q.get('fresh') == '1'), '/x/sparks': lambda: {'sparks': h.sparks.shown(q.get('all') != '1', q.get('persona', ''))}, '/x/dreams': h.dreams.state, '/x/door': self.doorstep,
             '/x/circle': h.circles.all, '/x/library': h.library.shown, '/x/library/pulse': h.library.pulse, '/x/library/vault': h.library.vault,
-            '/x/updates': h.updates.state, '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
+            '/x/updates': h.updates.state, '/x/lessons': h.lessons.state, '/x/waiting': lambda: {'lessons': sum(x.get('state') == 'open' for x in h.lessons.all()), 'backup': b['trouble'] if (b := h.backups.state())['late'] else ''}, '/x/tidy': h.tidy.state, '/x/tidy/look': h.tidy.look, '/x/backup': h.backups.state, '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
         }
         if path in fixed:
             return self.json(fixed[path]())
@@ -427,6 +443,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({'books': h.library.find(str(b.get('q') or ''))})
         if path == '/x/library/vault':
             return self.json(h.library.set(b))
+        if path == '/x/backup':
+            return self.json(h.backups.set(b))
+        if path == '/x/backup/now':
+            return self.json(h.backups.now())
+        if path == '/x/backup/back':
+            return self.json(h.backups.back(str(b.get('id') or '')))
         if path == '/x/updates/look':
             return self.json(h.updates.look())
         if path == '/x/updates/take':
@@ -450,7 +472,31 @@ class Handler(BaseHTTPRequestHandler):
                 raise Fault(404, 'nobody of that name lives here')
             return self.aside(m.group(1), b.get('text'))
         if path == '/x/dreams':
-            return self.json(h.dreams.set(b))
+            d = h.dreams.set(b)
+            h.lessons.watch()                                             # from now on, and not from before
+            return self.json(d)
+        if path == '/x/dreams/page-back':
+            return self.json(h.dreams.page_back(str(b.get('id') or '')))
+        if path == '/x/lessons':
+            return self.json(h.lessons.teach(str(b.get('persona') or ''), str(b.get('words') or '')))
+        if path == '/x/lessons/look':
+            if not h.check()['ok']:
+                raise Fault(503, h.check()['words'] or 'No model answers just now.')
+            threading.Thread(target=h.lessons.night, kwargs={'night': False}, daemon=True).start()
+            return self.json(h.lessons.state())
+        m = re.fullmatch(r'/x/lessons/(\d{10}-[0-9a-f]{6})', path)
+        if m:
+            return self.json(h.lessons.decide(m.group(1), str(b.get('do')), str(b.get('words') or '')))
+        if path == '/x/tidy':
+            return self.json(h.tidy.set(b))
+        m = re.fullmatch(r'/x/tidy/(do|no)', path)
+        if m:
+            return self.json(getattr(h.tidy, m.group(1))([str(k) for k in b.get('keys') or []][:500]))
+        if path == '/x/tidy/night':
+            h.tidy.night('hand')
+            return self.json(h.tidy.state())
+        if path == '/x/tidy/back':
+            return self.json(h.tidy.back(str(b.get('night') or ''), str(b.get('key') or ''), str(b.get('since') or '')))
         if path == '/x/dreams/begin':
             if not h.check()['ok']:
                 raise Fault(503, h.check()['words'] or 'No model answers just now.')

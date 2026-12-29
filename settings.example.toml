@@ -31,10 +31,14 @@ hold_out = true                 # true: in a talk they may hold a thought out to
 at_night = false                # true: whoever you talked with turns the day over at night, twice asking the mind above; you find sparks in the morning
 hour = 3                        # after which hour, by the clock of this computer
 memory = true                   # true: a dream writes a page of what to remember (data/memory/<persona>.md), and they know it in every talk
+learn = false                   # true: after the dreams they look at answers that went wrong, try a better one, and hold a lesson out to you: docs/LEARNING.md
+recall = false                  # true: in a talk they also look up what the two of you have said in earlier ones
 
 [library]                       # the memory graph; each of its notes is a book in the Grand Library: docs/LIBRARY.md
 folder = ""                     # "": a new one, data/vault, which begins empty.  Or the path of one you have, for example an Obsidian vault; that one is only read
 kept = true                     # true: your stones, talks, gatherings and memories are written into data/vault as linked notes
+tidy = false                    # true: at night the notes in data/vault that belong together are linked; every night can be taken back: docs/LIBRARY.md
+tidy_mine = false               # true: the notes you have put into data/vault yourself are tidied as well; false: you are only shown what would be done
 
 [door]                          # agents that come from outside, by MCP at http://127.0.0.1:24780/mcp: docs/HARNESS.md
 open = true                     # true: they may see your stones, hold thoughts out to you and take tasks you gave to the door
@@ -63,6 +67,12 @@ film_model = "auto"
 size = "1024x1024"              # of a picture, for whoever lets one choose
 style = ""                      # words that go along with every one of them, for example "oil on canvas, candlelight"
 timeout = 900                   # seconds until one is given up
+
+[backup]                        # docs/BACKUP.md
+every = ""                      # a backup by itself: "hour", "day" or "week", when something has changed; empty: never
+place = ""                      # the folder they go into; empty: the folder backups beside your data.  Better: another disk, or a folder that is synced
+keep = 14                       # how many of them stay; those you make by hand are never taken away
+pictures = false                # true: pictures and films go along
 
 [server]
 host = "127.0.0.1"              # this computer only.  There is no sign-in yet, so nothing else is accepted

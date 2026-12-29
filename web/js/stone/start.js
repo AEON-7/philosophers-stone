@@ -40,13 +40,14 @@ const world = (again, at) => import('./begin.js').then(m => m.begin({ again, at 
 
   // ---- in the corner: the work
   const corner = await until(() => document.querySelector('#hud .corner'));
-  const btn = h('button', { type: 'button', class: 'orb minor st-work', title: 'The work: your stones, talks and tasks', 'aria-label': 'The work: your stones, talks and tasks', onclick: () => work(btn.dataset.n > 0 ? { tab: 'sparks' } : {}) });
+  const btn = h('button', { type: 'button', class: 'orb minor st-work', title: 'The work: your stones, talks and tasks', 'aria-label': 'The work: your stones, talks and tasks', onclick: () => work(btn.dataset.n > 0 ? { tab: btn.dataset.page || 'sparks' } : {}) });
   btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l6.5 6L12 21 5.5 9z M5.5 9h13 M12 3L9.4 9 12 21l2.6-12z"/></svg>'; corner.append(btn);
 
   // ---- how many thoughts wait: a light on that button.  What came in a dream or from an agent is said once
-  let known = null; const count = async () => {
-    const all = (await ask('/x/sparks').catch(() => null))?.sparks; if (!all) return;
-    btn.dataset.n = all.length; const text = all.length ? `The work: ${all.length} ${all.length === 1 ? 'thought waits' : 'thoughts wait'} for you` : 'The work: your stones, talks and tasks'; btn.title = text; btn.setAttribute('aria-label', text);
+  let known = null, told = ''; const count = async () => {
+    const [all, more] = await Promise.all([ask('/x/sparks').then(r => r.sparks).catch(() => null), ask('/x/waiting').catch(() => ({ lessons: 0, backup: '' }))]); if (!all) return;
+    const n = all.length + more.lessons; btn.dataset.n = n; btn.dataset.page = all.length ? 'sparks' : 'lessons'; const text = n ? `The work: ${n} ${n === 1 ? 'thought waits' : 'thoughts wait'} for you` : 'The work: your stones, talks and tasks';
+    if (more.backup && more.backup !== told) { told = more.backup; ctx.hud?.toast?.(`No backup could be made for some time. ${more.backup}`); } btn.title = text; btn.setAttribute('aria-label', text);
     const fresh = known && all.filter(x => !known.has(x.id) && x.from !== 'talk'); known = new Set(all.map(x => x.id));
     if (fresh && fresh.length) ctx.hud?.toast?.(fresh[0].from === 'agent' ? `${fresh[0].by} holds a thought out to you.` : fresh[0].from === 'dream' ? 'Somebody has dreamed. A thought waits for you.' : 'A thought waits for you.');
   };

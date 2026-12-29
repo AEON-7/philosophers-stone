@@ -13,6 +13,7 @@
   - **one they have**, for example an Obsidian vault: `[library] folder = "<its path>"`. It is only read; what is new still goes into `data/vault`.
 
   Never guess or search for a folder, and never write into one they have. `python3 run.py check` says in the line `books` which one is in use and how many notes it has.
+- Backups, where they go, and going back: `docs/BACKUP.md`. Go back only when the person has asked for it and named the day. Lessons from answers that went wrong: `docs/LEARNING.md`; the person takes them in, never you.
 - Several personas in one talk, and walking with them: `docs/GATHERINGS.md`.
 - Pictures and films, and which ComfyUI workflow would do: `docs/ART.md`.
 - What all of it is for: `docs/STONES.md`. Joining a harness, as the mind of the personas or as a guest: `docs/HARNESS.md`; the same in pictures, to show to a person: `docs/HARNESS-GUIDE.md`.
@@ -27,7 +28,7 @@
   not here yet; the head of the module itself says the most important part.
 - No build step, no packages: Python's standard library and plain JavaScript modules.
 - `voice/` is a program of its own in a container of its own. Only `voice/engine.py` may need packages; `voice/stack.py` and the world do not.
-- Before a commit: `python3 tests/test_world.py`, `python3 tests/test_stones.py`, `python3 tests/test_library.py`, `python3 tests/test_circle.py`, `python3 tests/test_voice.py` and `python3 tools/check_leaks.py`, all without a finding.
+- Before a commit: `python3 tests/test_world.py`, `python3 tests/test_stones.py`, `python3 tests/test_library.py`, `python3 tests/test_circle.py`, `python3 tests/test_voice.py`, `python3 tests/test_learning.py`, `python3 tests/test_tidy.py`, `python3 tests/test_backup.py` and `python3 tools/check_leaks.py`, all without a finding.
 - Realms offered separately have the licence their maker chose; `realms/REALM-LICENCE.md` is the ready one for those that are not to be passed on. Never choose one for a person.
 - The licence is Apache 2.0 (`LICENSE`, never edited). `NOTICE` names the project and its maker and stays short: whoever
   passes this on must carry it along. New parts by others: only under MIT, BSD, Apache 2.0, CC0, CC BY or OFL, and named in `THIRD-PARTY.md`.

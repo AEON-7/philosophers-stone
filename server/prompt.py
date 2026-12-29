@@ -21,6 +21,15 @@ def short(p: Path) -> str:
     return '~/' + inside.as_posix() if inside.parts else '~'
 
 
+def shown(settings, p: Path) -> str:
+    """A folder of the world, as the page names it: world/backups, seen from where the project was installed.  That is true in a container, too,
+    whose /world is the folder of that name beside compose.yaml.  A world that lies somewhere else is named as `short` does it."""
+    p, home, root = p.resolve(), settings.home.resolve(), base().resolve()
+    if settings.inside and (p == home or home in p.parents):
+        return '/'.join(('world', *p.relative_to(home).parts))
+    return p.relative_to(root).as_posix() if root in p.parents else short(p)
+
+
 def prompt(settings=None, at='') -> str:
     """Without settings: for somebody who has nothing yet.  With them: it says where this world is, and at which address it runs."""
     text = (Path(__file__).with_name('prompt.txt')).read_text('utf-8').strip()

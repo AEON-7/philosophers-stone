@@ -16,6 +16,7 @@ services:
       - ./world:/world                     # your world: settings, talks, stones, personas, your own realms, keys
       - ./app:/app                         # newer versions, fetched when you say so under "Your world", "Updates"; may be deleted at any time
     # - ~/Notes:/notes:ro                  # your own notes as books of the Grand Library, only to be read: docs/LIBRARY.md
+    # - /media/me/Disk/Stone:/backups    # another place for the backups, for example another disk: docs/BACKUP.md
     extra_hosts:                           # so that an AI on this computer can be reached from inside
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

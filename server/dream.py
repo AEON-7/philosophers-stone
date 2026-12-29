@@ -63,6 +63,7 @@ class Dreams:
         self.settings, self.personas, self.store, self.sparks = settings, personas, store, sparks
         self.talks = self.art = None                          # the talks know how a persona is told who they are, and the art how a dream is painted; app.py ties them together
         self.one, self.now = threading.Lock(), {}             # one dream at a time; { persona: what they are doing }
+        self.after = []                                       # what else is done in the night when the dreams are over: work(personas, night)
 
     # ---- the memory page
     def _page(self, pid: str):
@@ -79,10 +80,10 @@ class Dreams:
         except OSError:
             return ''
 
-    def write_page(self, pid: str, text: str) -> str:
+    def write_page(self, pid: str, text: str, most=PAGE_MOST) -> str:
         if not self.personas.get(pid):
             raise NotFound('nobody of that name lives here')
-        text = re.sub(r'^```\w*\n|\n```$', '', str(text).strip()).strip()[:PAGE_MOST]
+        text = re.sub(r'^```\w*\n|\n```$', '', str(text).strip()).strip()[:most]
         f = self._page(pid)
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_name(f.name + '.new')
@@ -164,7 +165,7 @@ class Dreams:
                 if self.settings.get('dream', 'memory') and talks:
                     was = self.read_page(pid)
                     page, _ = self._ask(p, 'dream-page-' + x['id'], REMEMBER.format(page=was or '(nothing yet)', talks=talks))
-                    if len(page) > 2:
+                    if len(page) > 2 and self.read_page(pid) == was:                 # unless the person has written on it meanwhile: theirs stays
                         x['memory_was'] = was
                         self.write_page(pid, page)
                 self.now[pid] = 'looking for what belongs together'
@@ -193,6 +194,16 @@ class Dreams:
             except ValueError:
                 pass
 
+    def page_back(self, did: str) -> dict:
+        """The memory page as it stood before that dream; pressed again, as it stood until then."""
+        x = next((x for x in self.dreams() if x['id'] == did), None)
+        if not x or not isinstance(x.get('memory_was'), str):
+            raise NotFound('this dream wrote no page')
+        now = self.read_page(x['persona'])
+        self.write_page(x['persona'], x['memory_was'], None)
+        put(self.store.data / 'dreams' / f'{did}.json', {**{k: v for k, v in x.items() if k != 'id'}, 'memory_was': now, 'page_back': not x.get('page_back')})
+        return self.state()
+
     def _put(self, x: dict) -> dict:
         x['ended'] = round(time.time(), 3)
         put(self.store.data / 'dreams' / f'{x["id"]}.json', x)
@@ -210,7 +221,12 @@ class Dreams:
                     self.dream(p, night)
                 finally:
                     self.now.pop(p, None)
-        if pids:
+            for work in self.after:
+                try:
+                    work(pids, night)
+                except Exception as e:
+                    print(f'night: {type(e).__name__}: {e}', flush=True)
+        if pids or night:
             threading.Thread(target=run, daemon=True).start()
         return pids
 
@@ -238,7 +254,8 @@ class Dreams:
     def tick(self, now: float, talking: bool) -> list[str]:
         """Called twice a minute.  Once after each [dream] hour everybody who has something to dream about does; a night the computer slept through is made up for."""
         f = self.store.data / 'dreams' / 'night'
-        if not self.settings.get('dream', 'at_night'):
+        dreaming = self.settings.get('dream', 'at_night')
+        if not dreaming and not self.settings.get('dream', 'learn') and not self.settings.get('library', 'tidy'):
             return []
         t = datetime.datetime.fromtimestamp(now)
         night = t.replace(hour=self.settings.get('dream', 'hour'), minute=0, second=0, microsecond=0)
@@ -247,19 +264,22 @@ class Dreams:
             last = float(f.read_text())
         except (OSError, ValueError):
             last = None
+        if last is not None and last > now + 60:                             # a clock that ran ahead: the nights count from now
+            f.write_text(str(now))
+            return []
         if last is not None and (last >= night or talking or self.now):
             return []
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(str(now))
-        return self.begin([p for p in self.personas.all() if self.due(p, now)], True) if last is not None else []       # just switched on: the first night is the next one
+        return self.begin([p for p in self.personas.all() if dreaming and self.due(p, now)], True) if last is not None else []       # just switched on: the first night is the next one
 
     def state(self) -> dict:
         s = self.settings.all()['dream']
-        return {'at_night': s['at_night'], 'hour': s['hour'], 'memory': s['memory'], 'now': dict(self.now), 'clock': time.strftime('%H:%M'), 'pages': {p: self.read_page(p) for p in self.personas.all()},
+        return {'at_night': s['at_night'], 'hour': s['hour'], 'memory': s['memory'], 'learn': s['learn'], 'recall': s['recall'], 'now': dict(self.now), 'clock': time.strftime('%H:%M'), 'pages': {p: self.read_page(p) for p in self.personas.all()},
                 'due': [p for p in self.personas.all() if self.due(p, time.time())], 'dreams': self.dreams()[:40]}
 
     def set(self, b: dict) -> dict:
-        new = {k: b[k] for k in ('at_night', 'memory') if isinstance(b.get(k), bool)}
+        new = {k: b[k] for k in ('at_night', 'memory', 'learn', 'recall') if isinstance(b.get(k), bool)}
         if isinstance(b.get('hour'), int) and not isinstance(b['hour'], bool) and 0 <= b['hour'] <= 23:
             new['hour'] = b['hour']
         if new:

@@ -50,6 +50,9 @@ Wait for the answers. Do not invent a persona, a name or a key.
 | their memory graph, the books of the library | `[library] folder`: `""` for a new one, or the path of the one they have; the skill `stone-library` | `docs/LIBRARY.md` |
 | stones | `[stones] hold_out = true` | `docs/STONES.md` |
 | dreams | `[dream] at_night = true` and `hour`, or your own harness dreams for them | `docs/STONES.md` |
+| learning | `[dream] learn` (lessons from answers that went wrong) and `recall` (earlier talks), as they answered; you never take a lesson in for them | `docs/LEARNING.md` |
+| order in the memory graph | `[library] tidy = true`; `tidy_mine` only if they say so in as many words | `docs/LIBRARY.md` |
+| backups | `[backup] every = "day"` and `place`, the folder they name; `run.py check` has a line `backup` | `docs/BACKUP.md` |
 | voices, pictures | `[voice]`, `[art]` | `docs/VOICE.md`, `docs/ART.md` |
 | the world | `[world] name`, `framework`, `realms`, and `started = true` at the very end | `settings.example.toml` |
 | you, as a guest | the skill `stone-harness`, then `stone-guest` | `docs/HARNESS.md` |
@@ -62,7 +65,7 @@ whether it should start with the computer, and use what the system has for that,
 ## 4. Prove it
 
     python3 run.py check        # until it says "All is ready."
-    python3 run.py try          # about eight questions to their model, in a world that is thrown away again
+    python3 run.py try          # about ten questions to their model, in a world that is thrown away again
     python3 run.py              # then open the address it says
 
 `try` names each part that does not work yet and what helps. Go through it again after every change. If a part stays "NOT YET", say so to the

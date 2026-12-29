@@ -15,12 +15,14 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from server import update  # noqa: E402
+from server.settings import Settings  # noqa: E402
 from standin_github import Hub  # noqa: E402
 
 BEGIN = "import sys; sys.path[0] = {root!r}; from server import realms; realms.API = realms.RAW = {url!r}; import run; sys.exit(run.main())"
@@ -213,6 +215,41 @@ class Whole(unittest.TestCase):
         d = self.start()
         self.assertFalse((self.old / 'world').exists())
         self.assertEqual(len(d['copies']), 1, 'which version it had is not known, so a copy is kept')
+
+
+class Arrives(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp(prefix='stone-arrive-test-'))
+        self.addCleanup(shutil.rmtree, self.home, True)
+        self.s = Settings(self.home)
+        (self.home / 'data' / 'stones').mkdir(parents=True)
+        (self.home / 'data' / 'stones' / '1.json').write_text('{}')
+        (self.home / 'data' / 'version.json').write_text('{"number": "0.1"}')
+
+    def test_nothing_about_the_copy_keeps_the_world_from_beginning(self):
+        for error in (UnicodeEncodeError('utf-8', 'x', 0, 1, 'surrogates not allowed'), OSError(28, 'No space left on device'), RuntimeError('x')):
+            (self.home / 'data' / 'version.json').write_text('{"number": "0.1"}')
+            with unittest.mock.patch.object(update, 'keep_copy', side_effect=error):
+                self.assertIn('could not be kept', update.arrive(self.s))
+        (self.home / 'data' / 'version.json').write_text('{"number": "0.1"}')
+        with unittest.mock.patch.object(Path, 'write_text', side_effect=OSError(28, 'No space left on device')):
+            self.assertIn('A copy of your world from before', update.arrive(self.s))
+
+    @unittest.skipIf(os.name == 'nt', 'such names do not exist there')
+    def test_a_name_that_is_no_text(self):
+        with open(os.path.join(os.fsencode(self.home), b'data', b'caf\xe9.md'), 'wb') as f:
+            f.write(b'x')
+        self.assertIn('A copy of your world from before', update.arrive(self.s))
+        with zipfile.ZipFile(next((self.home / 'backups').glob('*.zip'))) as z:
+            self.assertEqual(sorted(z.namelist()), ['data/caf%E9.md', 'data/stones/1.json', 'data/version.json', 'settings.toml'])
+
+    def test_a_clock_that_ran_ahead(self):
+        (self.home / 'backups').mkdir()
+        for i in range(4):
+            (self.home / 'backups' / f'2099-01-0{i + 1} 00.00.00, before 9.{i}.zip').write_bytes(b'x')
+        name = update.keep_copy(self.s, '1.5')
+        self.assertTrue((self.home / 'backups' / name).exists())
+        self.assertEqual(len(list((self.home / 'backups').iterdir())), 3)
 
 
 if __name__ == '__main__':

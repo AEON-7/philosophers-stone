@@ -37,6 +37,34 @@ to the talk it comes from, to the stones it was melted from, and to whoever you 
 - The stones, talks and memories themselves lie elsewhere in `data/`. Changing a note changes no stone and nothing that a persona remembers.
 - `kept = false` takes the written notes away again, except those you have changed. `true` writes them anew.
 
+## Their order
+
+At night, when `tidy = true`, the notes in `data/vault` that belong together are linked: a stone with an earlier talk about the same thing, a talk with a note of yours. The first start asks about it;
+later it is under **Your world → Books → Their order**.
+
+    [library]
+    tidy = true          # link what belongs together in what the world has written
+    tidy_mine = false    # true: also tidy the notes you have put into data/vault yourself
+
+Plain rules do it, on this computer: two notes are linked when they share several rare words, and each is among the nearest of the other. No model is asked. A note gets at most three such
+links, under "Related", with the words they share.
+
+**Your own notes in `data/vault`** are not changed unless you say so. "Show me what would be done" lists it, line by line, and you press what you like:
+
+| | |
+|---|---|
+| a link | to a note that speaks of the same |
+| a link that led nowhere | when there is exactly one note of nearly that name |
+| a tag | written in two ways: the more frequent one stands |
+| two notes with the same words | one stays, the other leads on to it |
+
+With `tidy_mine = true` the first three are done at night. The last is only ever done when you press it. Notes in which something looks like a password are not touched, nor those you changed within the last hour.
+
+**Everything can be taken back**, one change, one night, or everything since a certain night, under "What was done". What you have written since stays: only what was done here is taken out. Where you changed the
+same lines, the note is left as you have it. What you took back is not done again.
+
+A folder of your own that you named above is only read here, too.
+
 ## Reading
 
 - **On the shelf:** walk up to it and click a spine.
@@ -80,5 +108,5 @@ The container sees only `world/`, so the new graph is `world/data/vault`. To let
 
 ## How much it holds
 
-It was tried with an invented vault of 5,000 notes: half a second for the first look, and hardly anything after that. A world with 600 talks and 300 stones wrote its notes in one second. At most 40,000 files are looked at, a note may have 2 MB, a picture 12 MB. The folder is looked at again every
+It was tried with an invented vault of 5,000 notes: half a second for the first look, and hardly anything after that. Finding what belongs together among 1,500 notes took half a second. A world with 600 talks and 300 stones wrote its notes in one second. At most 40,000 files are looked at, a note may have 2 MB, a picture 12 MB. The folder is looked at again every
 few seconds while you are in the hall, so a note you have just written stands there without a new start.

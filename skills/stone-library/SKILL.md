@@ -73,6 +73,11 @@ name is not quite right.
 Set `folder` to another path, or back to `""`. The shelves are filled anew by themselves within seconds, without a new start. Nothing is moved or copied, and `data/vault` stays
 where it is. If they want their old notes *in* the new graph, they copy the files themselves, or tell you to, and then you copy and do not move.
 
+## 6. Their order
+
+`[library] tidy = true` lets the world link, at night and by plain rules, what belongs together in `data/vault`; ask before you switch it on. `tidy_mine = true` also lets it change notes that they (or you, for them)
+have laid there: only when they say so in as many words. They see what was done, and take it back, under "Your world", "Books". You may name them what you would link or join; do it in their notes only after a yes.
+
 ## Never
 
 - write into, change, move, rename or delete anything in the folder they have, unless they ask you to do exactly that

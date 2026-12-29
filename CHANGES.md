@@ -2,6 +2,15 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.5, 2026-12-29
+
+- Backups by themselves, every hour, day or week, to a place you choose: another disk, a stick, or a folder that is synced. You can go back to any of them, and bring your world to another computer.
+- They learn from answers that went wrong: at night they find a better one and hold a lesson out to you. You decide what they take in, and it is counted whether it helps.
+- In a talk they can look up what you have said to each other before.
+- At night, notes that belong together are linked. Every change can be taken back, and notes of your own are only touched when you say so.
+- The memory page can be put back to before a dream.
+- None of this begins by itself in a world you have already: switch it on under "Your world" (Books, Backup) and "The work" (Dreams, Lessons).
+
 ## 1.4, 2026-12-29
 
 - Celina has a licence of her own and is no longer under Apache 2.0. She stays with you in your own worlds, free of charge; she may not be taken out or used for money, music, videos or another character without a written yes.

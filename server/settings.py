@@ -73,7 +73,8 @@ class Settings:
                  'max_tokens': int, 'thinking': str, 'memory_chars': int, 'timeout': (int, float), 'host': str, 'port': int, 'data': str, 'link': str, 'label': str,
                  'session': str, 'hold_out': bool, 'at_night': bool, 'hour': int, 'memory': bool, 'open': bool, 'talks': bool,
                  'speak': bool, 'listen': bool, 'speak_url': str, 'listen_url': str, 'design_url': str, 'speak_model': str, 'listen_model': str, 'language': str,
-                 'folder': str, 'kept': bool, 'books': bool, 'make': bool, 'dreams': str, 'url': str, 'film_url': str, 'film_model': str, 'size': str, 'style': str}
+                 'folder': str, 'kept': bool, 'books': bool, 'make': bool, 'dreams': str, 'url': str, 'film_url': str, 'film_model': str, 'size': str, 'style': str,
+                 'learn': bool, 'recall': bool, 'tidy': bool, 'tidy_mine': bool, 'every': str, 'place': str, 'keep': int, 'pictures': bool}
         out += [f'[minds] {k}: an address that begins with http:// or https://' for k, v in s['minds'].items() if not (isinstance(v, str) and re.match(r'^https?://[^\s/]+', v))]
         for part, values in s.items():
             for k, v in values.items() if part != 'minds' else ():
@@ -103,6 +104,10 @@ class Settings:
             out.append('[art] dreams: "picture", "film", or empty')
         if not re.fullmatch(r'\d{3,4}x\d{3,4}', s['art']['size']):
             out.append('[art] size: for example "1024x1024"')
+        if s['backup']['every'] not in ('', 'hour', 'day', 'week'):
+            out.append('[backup] every: "hour", "day", "week", or empty for never')
+        if not 1 <= s['backup']['keep'] <= 1000:
+            out.append('[backup] keep: from 1 to 1000')
         if v['host'] not in LOCAL:
             out.append('[server] host: only this computer (127.0.0.1). There is no sign-in yet, so the world is not shown to others')
         if s['support']['link'] and not s['support']['link'].startswith('https://'):
@@ -139,7 +144,9 @@ class Settings:
             if left:
                 new = [f'{k} = {toml(v)}' for k, v in left.items()]
                 if last is None:
-                    lines += ['', f'[{part}]', *new]
+                    while lines and not lines[-1].strip():
+                        lines.pop()
+                    lines += ['', f'[{part}]', *new, '']
                 else:
                     lines[last + 1:last + 1] = new
             text = '\n'.join(lines)

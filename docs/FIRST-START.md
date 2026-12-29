@@ -16,14 +16,16 @@ Ask these together, in the person's language, and do not guess an answer:
 2. What should the personas think with: a model on this computer, a service, or the harness you live in? Which address, which model, is a key needed?
    If they do not know: may you look? `python3 run.py find --in here` asks this computer only, `python3 run.py find` their home network too ([MIND.md](MIND.md)).
 3. Who should live there: Celina, Plato, Einstein and Tesla (the pack `companions`, in person), the two invented people of the pack `starter`, somebody new, or all of them? For somebody new: who are they, how do they speak, are there texts of theirs?
-4. May they dream at night? It asks the model twice for every persona that was talked with that day.
+4. May they dream at night? It asks the model twice for every persona that was talked with that day. May they also learn from answers that went wrong (at most nine questions more, and only when
+   something did), look up earlier talks, and link what belongs together in the memory graph? The last two ask no model ([LEARNING.md](LEARNING.md), [LIBRARY.md](LIBRARY.md)).
 5. Should they have voices? It takes about 5.5 GB of a graphics card ([VOICE.md](VOICE.md)).
 6. Should they make pictures, when asked and after a dream? Is there a ComfyUI, or a service they pay for? ([ART.md](ART.md))
 7. May you yourself come in as a guest, and may you read the talks? (No is a good answer to the second.)
 8. A **new memory graph** for the library, or **one they have**, for example an Obsidian vault? Every note stands as a book in the Grand Library. A new one begins empty in `data/vault`, and their stones, talks and memories are
    written there as linked notes; for one they have, ask for the path and write it under `[library] folder`. That one is only read ([LIBRARY.md](LIBRARY.md), skill [stone-library](../skills/stone-library/SKILL.md)).
    And may you search and read those books at the door? (No is a good answer here, too.)
-9. Should it start with the computer? It has to be running for the dreams at night and for guests.
+9. A **backup** by itself, every day? Where to: beside the world, or better to another disk or a folder that is synced? It holds their talks and is not encrypted ([BACKUP.md](BACKUP.md)).
+10. Should it start with the computer? It has to be running for the dreams at night and for guests.
 
 No model yet? It can come later. `started = true` is right all the same: the world stands and the library works, and the personas answer as soon as there is a model.
 
@@ -44,6 +46,8 @@ A key is written by the person into the file, or by you with permissions 600. Ne
 | `[ai] max_tokens` | 2000 for 8k of context, otherwise 4000 | 4000 | 4000 |
 | `[stones] hold_out` | true | true | true |
 | `[dream] at_night`, `memory` | as they answered; true | the same | the same. If your harness dreams for them, `at_night = false` |
+| `[dream] learn`, `recall`; `[library] tidy` | as they answered | the same | the same; `recall = false` if it looks up earlier talks itself |
+| `[backup] every`, `place` | `"day"`; the folder they named | the same | the same |
 | `[door] open`, `talks` | true; as they answered | the same | the same |
 | `[server] port` | 24780; another one only if that is taken | the same | the same |
 | `[world] name`, `framework`, `realms`, `packs`, `started` | their answers; `started = true` at the end | the same | the same |
@@ -64,7 +68,7 @@ Read it to them. It is their page, and the first dream goes on from there.
 ## 4. See whether it works
 
     python3 run.py check        # until it says "All is ready."
-    python3 run.py try          # speaks with the model about eight times
+    python3 run.py try          # speaks with the model about ten times
     python3 run.py
 
 `check` and `try` open no port and may run beside a world that is awake. `try` names every part that does not work yet and what to do. Do not tell the person that it is ready before it says "Everything works.", or

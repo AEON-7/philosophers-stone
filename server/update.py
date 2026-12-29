@@ -133,6 +133,26 @@ def again() -> None:
 base_was = str(base())                                                    # read once: `again` takes the note out of the environment
 
 
+def kept_files(data: Path, pictures=False):
+    """(path, its name in a zip) of everything in data/.  No link is followed, and what is hidden at the top is left out.  A folder that cannot be read is an error, not a silence."""
+    def no(e):
+        if not isinstance(e, FileNotFoundError):                             # it was let go at this very moment
+            raise e
+    for d, dirs, names in os.walk(data, onerror=no):
+        here = Path(d)
+        dirs[:] = sorted(x for x in dirs if not (here / x).is_symlink() and not (here == data and (x.startswith('.') or x == 'lost+found' or x == 'art' and not pictures)))
+        for n in sorted(names):
+            f = here / n
+            if (here == data and n.startswith('.')) or f.is_symlink() or not f.is_file():
+                continue
+            yield f, 'data/' + in_zip(f.relative_to(data).as_posix())
+
+
+def in_zip(name: str) -> str:
+    """A zip knows only names that can be written down: a letter from an old disk that is none becomes %E9."""
+    return ''.join(f'%{ord(c) - 0xdc00:02X}' if '\udc80' <= c <= '\udcff' else '_' if '\ud800' <= c <= '\udfff' else c for c in name)
+
+
 def keep_copy(settings, new: str) -> str:
     """settings.toml and data as one zip in backups/, without pictures, films and keys.  The newest three stay."""
     root, to = settings.home, settings.home / 'backups'
@@ -145,21 +165,16 @@ def keep_copy(settings, new: str) -> str:
         with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=5, strict_timestamps=False) as z:
             os.chmod(tmp, 0o600)
             z.write(settings.file, 'settings.toml')
-            for d, dirs, files in os.walk(data):                          # links are not followed
-                here = Path(d)
-                dirs[:] = sorted(x for x in dirs if not (here == data and x == 'art'))
-                for name in sorted(files):
-                    g = here / name
-                    if g.is_file() and not g.is_symlink():
-                        try:
-                            z.write(g, 'data/' + g.relative_to(data).as_posix())
-                        except FileNotFoundError:                         # it was replaced at this very moment
-                            continue
+            for g, inside in kept_files(data):
+                try:
+                    z.write(g, inside)
+                except FileNotFoundError:                                 # it was replaced at this very moment
+                    continue
         tmp.replace(f)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
-    for old in sorted(x for x in to.iterdir() if COPY.fullmatch(x.name))[:-COPIES]:
+    for old in sorted(x for x in to.iterdir() if COPY.fullmatch(x.name) and x != f)[:1 - COPIES]:          # the new one stays in any case, also when a clock ran ahead once
         old.unlink(missing_ok=True)
     return f.name
 
@@ -179,9 +194,12 @@ def arrive(settings) -> str:
     if settings.data.is_dir():
         try:
             words = f'This is version {mine}' + (f', it was {was}' if was else '') + f'. A copy of your world from before is in backups: {keep_copy(settings, mine)}'
-        except OSError as e:
-            words = f'This is version {mine}. A copy of your world could not be kept ({e.strerror or type(e).__name__}); your world itself is untouched.'
-        f.write_text(json.dumps({'number': mine, 'was': was, 'at': round(time.time())}) + '\n', 'utf-8')
+        except Exception as e:                                               # whatever it is: the world begins all the same
+            words = f'This is version {mine}. A copy of your world could not be kept ({getattr(e, "strerror", "") or type(e).__name__}); your world itself is untouched.'
+        try:
+            f.write_text(json.dumps({'number': mine, 'was': was, 'at': round(time.time())}) + '\n', 'utf-8')
+        except OSError:
+            pass
     return words
 
 
@@ -373,13 +391,13 @@ class Updates:
     # ---- putting in place
     def quiet(self) -> bool:
         h = self.house
-        return not (h.talks.now or h.dreams.now or h.art.busy)                # (a talk of several has its place in talks.now too)
+        return not (h.talks.now or h.dreams.now or h.tidy.now or h.art.busy)                # (a talk of several has its place in talks.now too)
 
     def switch(self, use: str, new: str) -> None:
         """Waits until nobody speaks or dreams, notes what comes next, and ends this server; run.py goes on from there."""
         self.doing = {'step': 'wait', 'number': new}
         end = time.monotonic() + 900
-        while not self.quiet():
+        while not self.quiet() or self.house.backups.lock.locked():
             if time.monotonic() > end:
                 raise ValueError('Somebody has been speaking or dreaming all the time. Try it again later.')
             time.sleep(0.5)

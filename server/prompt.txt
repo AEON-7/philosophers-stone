@@ -5,7 +5,7 @@ It is an open-source world that runs on my own computer. In it I talk with perso
 
 1. Read AGENTS.md in its folder, then skills/stone-setup/SKILL.md, and follow that. The skills beside it are for the steps in between: stone-harness connects you or another harness, stone-persona makes somebody worth talking with, stone-library gives me a new memory graph or takes the notes I have, stone-guest tells you how to use this world with me from day to day, and stone-realm builds new places in it.
 2. Look at what is there. Then ask me everything you need to know in one message, and say what you recommend for my computer, and why.
-3. Set up what I choose: the model, the personas, their memory, my memory graph, the stones and the dreams at night; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
+3. Set up what I choose: the model, the personas, their memory, my memory graph, the stones and the dreams at night; a backup every day, to a place I name; voices and pictures if I want them; and your own harness, as the mind of my personas, as a guest, or both.
 4. Prove it with "run.py check" and "run.py try", and mend what does not work. Do not tell me that it is ready before they do.
 5. Then tell me what you set, what you left out, what you could not test, and how my first evening begins.
 

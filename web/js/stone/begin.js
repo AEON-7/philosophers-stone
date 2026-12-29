@@ -7,6 +7,8 @@ import { artist } from './art.js';
 import { holds, vault } from './books.js';
 import { realmsPage } from './realms.js';
 import { updatesPage } from './updates.js';
+import { backupPage } from './backup.js';
+import { orderPart } from './order.js';
 import { finder, keyHelp, meant, programs } from './find.js';
 
 const ARCH = { doric: 'Plain columns, a low roof', ionic: 'Slender columns with scrolls', dome: 'A round hall under a dome', ziggurat: 'Steps that climb', obelisk: 'One tall stone', pagoda: 'Roofs above roofs' };
@@ -21,7 +23,7 @@ export async function begin({ again = false, at = '' } = {}) {                  
   let state = await ask('/x/begin'), step = 0, made = null, busy = false;
   const s = sheet(again ? 'Your world' : 'Philosopher’s Stone', { wide: true, stay: !again });
   const draft = { name: '', title: '', words: '', greeting: '', origin: 'invented', note: '', hue: 0.6, arch: 'dome', corpus: [] };
-  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], [books, 'Books'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents'], [updates, 'Updates']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => { const n = steps.indexOf(page) + 1; show(n + (!again && steps[n] === books && !state.world.realms.includes('library'))); };       // (no library, no question about its books)
+  const names = new Map([[world, 'Name'], [ai, 'Mind'], [voice, 'Voice'], [books, 'Books'], ...(again ? [[art, 'Art'], [realms, 'Realms'], [agents, 'Agents']] : []), [backup, 'Backup'], ...(again ? [[updates, 'Updates']] : []), [persona, 'Somebody'], [temple, 'Temple']]), steps = [...names.keys()], after = page => { const n = steps.indexOf(page) + 1; show(n + (!again && steps[n] === books && !state.world.realms.includes('library'))); };       // (no library, no question about its books)
   const nav = (next, text = 'Go on', skip) => h('div', { class: 'st-nav' }, step > 0 && button('Back', () => show(step - 1), 'quiet'), h('span', { class: 'grow' }), skip && button(skip, () => (steps[step] === persona ? enter() : show(step + 1)), 'quiet'), h('button', { type: 'submit', class: 'btn primary', text }), next);
   function show(n) {
     step = n; s.say(''); s.body.textContent = '';
@@ -68,13 +70,14 @@ export async function begin({ again = false, at = '' } = {}) {                  
     const tell = () => { const c = state.check; models(c.models, state.ai.model); seen.className = 'st-check-line ' + (c.ok ? 'good' : ''); seen.textContent = c.ok ? `It answers: ${c.model}.` : state.ai.base_url ? c.words : ''; };
     if (!ANSWERS.some(([v]) => v === a.session)) what.append(h('option', { value: a.session, text: `Something that wants the header ${a.session}`, selected: true }));
     url.addEventListener('change', () => { const m = meant(all, url.value); which.value = m?.id || ''; if (m?.session) what.value = m.session; help.show(m && m.kind !== 'home' ? m : null); wants(m); say(); });
-    const hold = h('input', { type: 'checkbox', checked: state.hold_out }), night = h('input', { type: 'checkbox', checked: again ? state.at_night : true });
-    const save = async () => { state = await ask('/x/begin/ai', { base_url: url.value, model: named(), key: key.value, session: what.value, hold_out: hold.checked, at_night: night.checked }); key.value = ''; tell(); };
+    const hold = h('input', { type: 'checkbox', checked: state.hold_out }), [night, learn, recall] = ['at_night', 'learn', 'recall'].map(k => h('input', { type: 'checkbox', checked: again ? state[k] : true }));
+    const save = async () => { state = await ask('/x/begin/ai', { base_url: url.value, model: named(), key: key.value, session: what.value, hold_out: hold.checked, at_night: night.checked, learn: learn.checked, recall: recall.checked }); key.value = ''; tell(); };
     const f = form(async () => { await save(); if (state.check.ok) after(ai); else s.say('It is kept, but nobody answers there yet. Change the address, or go on and do it later.', true); },
       h('p', { class: 'st-lede', text: 'What should your personas speak through? Anything that answers like OpenAI’s chat interface will do: a model on this computer, a service you have a key for, or the harness your agents live in.' }),
       search.el, label('Or say what it is', which),
       label('Its address', url, 'It usually ends in /v1.'), label('Its key', key, 'Kept in a file only you can read, and sent to this address only.'), help.el, h('div', { class: 'st-two top' }, h('div', { class: 'st-l' }, label('The model', model), own, note), label('What answers there?', what)),
-      h('fieldset', {}, h('legend', { text: 'How they look for the philosopher’s stone with you' }), h('label', { class: 'st-check' }, hold, 'In a talk they hold a thought out to you when it deserves it'), h('label', { class: 'st-check' }, night, 'At night they turn the day over and question your stones; each asks the model twice')), seen, nav(null, 'Try it', 'Later'));
+      h('fieldset', {}, h('legend', { text: 'How they look for the philosopher’s stone with you' }), h('label', { class: 'st-check' }, hold, 'In a talk they hold a thought out to you when it deserves it'), h('label', { class: 'st-check' }, night, 'At night they turn the day over and question your stones; each asks the model twice'),
+        h('label', { class: 'st-check' }, learn, 'At night they also learn from answers that went wrong; that is at most nine questions more'), h('label', { class: 'st-check' }, recall, 'In a talk they look up what you have said to each other before')), seen, nav(null, 'Try it', 'Later'));
     tell(); if (!a.base_url) search.look(['here']); return f;                             // the first time it looks at this computer by itself; at the network only when asked
   }
 
@@ -96,8 +99,14 @@ export async function begin({ again = false, at = '' } = {}) {                  
 
   function books() {
     const box = h('div', {}, h('p', { class: 'st-lede', text: 'One moment…' }));
-    ask('/x/library/vault').then(v => { const page = vault(s, v); box.replaceWith(form(async () => { const now = await page.save(); if (!again || now.own) { after(books); if (!now.own) s.say(holds(now), !now.notes); } else s.say(`It is kept. ${now.notes ? 'Its books stand on the shelves now.' : 'No note was found there yet.'}`, !now.notes); }, page.el, nav(again && h('button', { type: 'button', class: 'btn', text: 'Go on', onclick: () => after(books) }), again ? 'Save' : 'Go on'))); }).catch(e => s.say(e.message, true));
-    return box;
+    Promise.all([ask('/x/library/vault'), ask('/x/tidy')]).then(([v, d]) => { const page = vault(s, v, again ? null : d); if (again) box.after(orderPart(s, d)); box.replaceWith(form(async () => { const now = await page.save(); if (!again || now.own) { after(books); if (!now.own) s.say(holds(now), !now.notes); } else s.say(`It is kept. ${now.notes ? 'Its books stand on the shelves now.' : 'No note was found there yet.'}`, !now.notes); }, page.el, nav(again && h('button', { type: 'button', class: 'btn', text: 'Go on', onclick: () => after(books) }), again ? 'Save' : 'Go on'))); }).catch(e => s.say(e.message, true));
+    return h('div', {}, box);
+  }
+
+  function backup() {
+    const box = h('div', {}, h('p', { class: 'st-lede', text: 'One moment…' }));
+    ask('/x/backup').then(d => { const page = backupPage(s, d, again); box.replaceWith(form(async () => { const now = await page.save(); if (!again) after(backup); else s.say(now.trouble || (now.every ? 'It is kept. The first one is made in the next minute, if there is something new.' : 'It is kept.'), !!now.trouble); }, page.el, nav(again && h('button', { type: 'button', class: 'btn', text: 'Go on', onclick: () => after(backup) }), again ? 'Save' : 'Go on', again ? '' : 'Later'))); }).catch(e => s.say(e.message, true));
+    return h('div', {}, box);
   }
 
   function agents() {

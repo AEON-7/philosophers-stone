@@ -14,7 +14,7 @@ def state(h, fresh=False) -> dict:
     s = h.settings.all()
     f = h.settings.path(s['ai']['key_file']) if s['ai']['key_file'] else None
     return {'started': bool(s['world']['started']), 'world': {k: s['world'][k] for k in ('name', 'framework', 'realms', 'packs')}, 'ai': {'base_url': s['ai']['base_url'], 'model': s['ai']['model'], 'session': s['ai']['session'], 'has_key': bool(f and f.is_file() and f.stat().st_size)},
-            'inside': h.settings.inside, 'hold_out': s['stones']['hold_out'], 'at_night': s['dream']['at_night'], 'check': h.check(fresh), 'personas': [{'id': p['id'], 'name': p['name'], 'title': p.get('title', ''), 'hue': p['look']['hue'], 'arch': p['look']['arch'], 'own': h.settings.data in Path(p['folder']).parents} for p in h.personas.all().values()],
+            'inside': h.settings.inside, 'hold_out': s['stones']['hold_out'], **{k: s['dream'][k] for k in ('at_night', 'learn', 'recall')}, 'check': h.check(fresh), 'personas': [{'id': p['id'], 'name': p['name'], 'title': p.get('title', ''), 'hue': p['look']['hue'], 'arch': p['look']['arch'], 'own': h.settings.data in Path(p['folder']).parents} for p in h.personas.all().values()],
             'packs': sorted(d.name for d in PACKS.iterdir() if (d / 'personas').is_dir()), 'realms': list(REALMS), 'archs': SCHEMA['properties']['look']['properties']['arch']['enum'], 'faults': h.settings.faults() + h.personas.faults}
 
 
@@ -50,7 +50,7 @@ def ai(h, b: dict) -> dict:
     if isinstance(session, str) and session and not re.fullmatch(r'[A-Za-z][A-Za-z0-9-]{1,60}', session):
         raise ValueError('session: "hermes", "openclaw", "user", or the name of a header')
     h.settings.set('ai', base_url=url, model=' '.join(str(b.get('model') or 'auto').split())[:200], **({'session': session} if isinstance(session, str) else {}))
-    for part, k in (('stones', 'hold_out'), ('dream', 'at_night')):
+    for part, k in (('stones', 'hold_out'), ('dream', 'at_night'), ('dream', 'learn'), ('dream', 'recall')):
         if isinstance(b.get(k), bool):
             h.settings.set(part, **{k: b[k]})
     return state(h, True)
@@ -68,6 +68,7 @@ def persona(h, b: dict) -> dict:
 
 def done(h, b: dict) -> dict:
     h.settings.set('world', started=b.get('started') is not False)
+    h.lessons.watch()
     h.library.look(True)                                      # the vault of this world is there from now on
     return state(h)
 

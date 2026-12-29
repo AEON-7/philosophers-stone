@@ -10,18 +10,22 @@ import argparse
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 if sys.version_info < (3, 11):
     sys.exit('Python 3.11 or newer is needed; this is ' + sys.version.split()[0])
 
-from server import update  # noqa: E402
+from server import backup, update  # noqa: E402
 from server.app import House, serve  # noqa: E402
 from server.settings import Settings  # noqa: E402
 
 
 def check(home: Path) -> int:
     """For a person and for an agent: every fault in the files, and the next thing to do."""
+    if backup.going(Settings(home).data):                 # to open it now would be to stand in the way
+        print('This world is on the way back to a backup. Start it once with  python3 run.py ; it goes on by itself. Then check again.')
+        return 1
     h = House(home)
     s, people = h.settings.all(), h.personas.all()
     bad = h.settings.faults() + h.personas.faults
@@ -44,6 +48,8 @@ def check(home: Path) -> int:
     s = h.settings.all()
     print('stones   ' + ('they may hold a thought out to you in a talk' if s['stones']['hold_out'] else 'nobody holds a thought out; only you keep one by hand ([stones] hold_out = false)'))
     print('dreams   ' + (f'at night, after {s["dream"]["hour"]}:00' if s['dream']['at_night'] else 'not at night ([dream] at_night = false); you can let them dream in "The work"') + (', with a memory page' if s['dream']['memory'] else ', without a memory page'))
+    on = [w for k, v, w in (('dream', 'learn', 'from answers that went wrong they learn at night'), ('dream', 'recall', 'they look up earlier talks'), ('library', 'tidy', 'what belongs together is linked at night')) if s[k][v]]
+    print('learning ' + ('; '.join(on) or 'off ([dream] learn, recall; [library] tidy)'))
     h.library.writes = False                              # a world may be running beside this one: only that one writes
     b = h.library.vault()
     print('books    ' + (f'{b["notes"]} notes in {b["path"]}, ' + ('the memory graph of this world' if b['own'] else f'which is only read; {b["mine"]} in {b["graph"]}, the memory graph of this world') + f', and {b["kept"]} it has written there itself' if b['there'] else f'not yet: {b["path"]}. {b["words"]}'))
@@ -52,6 +58,10 @@ def check(home: Path) -> int:
     seen, port = h.door.seen(), h.settings.inside and os.environ.get('STONE_PORT') or s['server']['port']
     print('door     ' + ('shut' if not s['door']['open'] else f'open for agents at http://127.0.0.1:{port}/mcp' + (', who may read your talks' if s['door']['talks'] else '') + (f'; here last: {next(iter(seen))}' if seen else '; nobody has come yet')))
     print(f'kept     {sum(len(h.store.talks(p)) for p in people)} talks, {len(h.store.stones())} stones, {len(h.sparks.all())} sparks that wait for you, {len(h.store.tasks())} tasks in {h.settings.data}')
+    k = h.backups.state()
+    print('backup   ' + ({'hour': 'every hour', 'day': 'every day', 'week': 'every week'}.get(k['every'], 'not by itself ([backup] every = "")') + f', into {k["where"]}' + (f'; {len(k["copies"])} there, the newest of {time.strftime("%Y-%m-%d %H:%M", time.localtime(k["copies"][0]["at"]))}' if k['copies'] else '; none yet')))
+    if k['trouble'] and k['every']:
+        print('WRONG    backup: ' + k['trouble'])
     todo = [w for w, open_ in (('name the world: [world] name', not s['world']['name']), ('connect a model: [ai] base_url and model', not c['ok']), ('make a persona: data/personas/<id>/persona.toml, or packs = ["starter"]', not people),
                                ('point to the folder of notes that is there, or to none for a new one: [library] folder', not b['there']), ('say that the first start is done: [world] started = true', not s['world']['started'])) if open_]
     print('\n'.join('to do    ' + t for t in todo) if todo else 'All is ready.')
@@ -92,7 +102,11 @@ def main() -> int:
         from server.trial import trial
         return trial(o.home, o.mine)
     try:
-        words = update.arrive(Settings(o.home))
+        words = '\n'.join(w for w in (backup.finish(Settings(o.home)), update.arrive(Settings(o.home))) if w)
+    except (ValueError, OSError) as e:
+        print(e)
+        return 1
+    try:
         s = serve(o.home, o.port)
     except ValueError as e:
         print(e)
@@ -111,7 +125,7 @@ def main() -> int:
     except KeyboardInterrupt:
         print('\nThe world sleeps. Everything is kept.')
     if went:
-        print('Another version goes on from here.', flush=True)
+        print('Another version goes on from here.' if s.house.updates.doing else 'The world begins again.', flush=True)
         s.server_close()
         update.again()
     return 0

@@ -24,7 +24,7 @@ them apart, stop the world and move the three into a new folder `world` beside `
 4. **Go back.** The version before stays here, under "Updates".
 
 Before another version starts for the first time, it puts a copy of your world into `world/backups/`: the settings and everything in `data/` except pictures and films, without your
-keys. The newest three stay. To return to one, stop the world and unpack it over the folder `world`.
+keys. The newest three stay. You can go back to one under **Your world → Backup**, where you also choose how often a backup is made by itself, and where to: [BACKUP.md](BACKUP.md).
 
 ## By hand
 

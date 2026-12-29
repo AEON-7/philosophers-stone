@@ -91,7 +91,7 @@ class OwnVault(Base):
 
     def test_no_file_of_the_project_names_another_folder(self):
         import tomllib
-        self.assertEqual(tomllib.loads((ROOT / 'settings.example.toml').read_text('utf-8'))['library'], {'folder': '', 'kept': True})
+        self.assertEqual(tomllib.loads((ROOT / 'settings.example.toml').read_text('utf-8'))['library'], {'folder': '', 'kept': True, 'tidy': False, 'tidy_mine': False})
 
 
 class NamedFolder(Base):

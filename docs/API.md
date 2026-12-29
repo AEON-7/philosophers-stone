@@ -38,8 +38,37 @@ What they are: [STONES.md](STONES.md).
 | `POST /x/sparks` `{persona, kind, claim, stones?, why?, by?}` | holds one out. `kind`: `stone`, `doubt`, `better`, `melt` |
 | `POST /x/sparks/<id>` `{do, words?, tier?, confidence?, room?}` | the person decides: `keep` or `let go`; a doubt: `held`, `open`, `shatter` or `let go`. `{spark, stone?}` |
 | `GET /x/dreams` | the settings, who dreams just now, who has something to dream about, the memory pages, the last forty dreams |
-| `POST /x/dreams` `{at_night?, hour?, memory?}`, `POST /x/dreams/begin` `{persona?}` | changes the settings; lets somebody, or everybody who has reason to, dream now |
+| `POST /x/dreams` `{at_night?, hour?, memory?, learn?, recall?}`, `POST /x/dreams/begin` `{persona?}` | changes the settings; lets somebody, or everybody who has reason to, dream now |
+| `POST /x/dreams/page-back` `{id}` | puts the memory page back to before that dream; once more brings the page of the dream again |
 | `POST /x/memory/<id>` `{text}` | writes a memory page |
+
+## Lessons, and the order of the notes
+
+What they are: [LEARNING.md](LEARNING.md), [LIBRARY.md](LIBRARY.md).
+
+| | |
+|---|---|
+| `GET /x/lessons` | `{learn, busy, waits, kinds, lessons: [{id, persona, kind, ask, worse, next, better, lesson, state, taken, count}]}`. `state`: `open`, `taken` or `rests`; `count`: answers since, faults since, answers before, faults before, what follows from it |
+| `POST /x/lessons` `{persona, words}` | a lesson from the person |
+| `POST /x/lessons/look` | looks now instead of at night; needs `learn` |
+| `POST /x/lessons/<id>` `{do, words?}` | the person decides: `take`, `words`, `rest` or `no` |
+| `GET /x/tidy` | the settings, how many links there are, and the last nights with every change |
+| `POST /x/tidy` `{tidy?, tidy_mine?}`, `POST /x/tidy/night` | changes the settings; does now what the night would do |
+| `GET /x/tidy/look` | what would be done with the person's own notes, line by line. Changes nothing |
+| `POST /x/tidy/do`, `/x/tidy/no` `{keys}` | does these; or never proposes them again |
+| `POST /x/tidy/back` `{night, key?}` or `{since}` | takes back one change, a night, or everything since a night. `left`: notes left alone, because the person changed the same lines since |
+
+## Backups
+
+What they are: [BACKUP.md](BACKUP.md).
+
+| | |
+|---|---|
+| `GET /x/backup` | the settings, where they lie, what is wrong, what is being done, and `copies: [{id, at, bytes, world, name, why, talks, stones, mine}]`, the newest first; `came` says why the world could not go back, when it could not |
+| `POST /x/backup` `{every?, place?, keep?, pictures?}` | changes the settings |
+| `POST /x/backup/now` | makes one |
+| `POST /x/backup/back` `{id}` | goes back to it. The world begins again; `boot` in `GET /x/backup` is another one then |
+| `GET /x/waiting` | how many lessons wait for the person, and what is wrong when no backup could be made for some time |
 
 ## Updates
 

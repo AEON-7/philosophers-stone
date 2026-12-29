@@ -24,6 +24,8 @@ The word before the colon stays as it is, in every language. The person sees the
 HOLD_STONES = '''The same way, when this talk speaks against one of your stones: [[doubt {a}: what speaks against it]], with the number that stands before it in your list. When you can say one more truly: [[better {a}: the new words]].'''
 HOLD_MELT = 'When two of them turn out to be one thought: [[melt {a} {b}: what they say together]].'
 OUT = 'You have held these thoughts out in this talk already. Do not hold them out again, and do not promise to:'
+LEARNED = 'What you have learned from answers of yours that went wrong. Hold to it, and do not speak of it.'
+BEFORE = 'From your earlier talks with this person, what seems to touch this. It was said on the day that stands over it; what they say now counts more. Use it only where it helps.'
 READ = 'From your own texts, what seems to touch this. Use it where it helps, and do not claim to quote what is not written here.'
 
 
@@ -96,7 +98,7 @@ class Talks:
     def __init__(self, settings, personas, store, sparks, dreams=None):
         self.settings, self.personas, self.store, self.sparks, self.dreams = settings, personas, store, sparks, dreams
         self.library, self.lock, self.now = Library(), threading.Lock(), set()
-        self.art = self.breath = None                                   # server/art.py, server/breath.py; app.py ties them in
+        self.art = self.breath = self.lessons = self.recall = None      # server/art.py, breath.py, lessons.py, recall.py; app.py ties them in
 
     def system(self, p: dict, question: str, hold=True, session='') -> str:
         """Who the persona is, what they remember, their stones, how a thought is held out, and what of their texts fits."""
@@ -106,6 +108,8 @@ class Talks:
         page = self.dreams.page(p['id']) if self.dreams else ''
         if page:
             text += f'\n\n{PAGE}\n{page[:total // 6]}'
+        if self.lessons and (learned := self.lessons.told(p['id'])):
+            text += f'\n\n{LEARNED}\n' + '\n'.join('- ' + x for x in learned)
         lines, room = [], total // 6
         for s in stones:
             line = f'- ({s["id"]}) {s["claim"]}' + (' (still an open question)' if s['unresolved'] else '')
@@ -124,6 +128,8 @@ class Talks:
             text += f'\n\n{can}'
         if hold and self.breath and (line := self.breath.told()):
             text += f'\n\n{line}'
+        if hold and self.recall and (before := self.recall.find(p['id'], question, session, total // 8)):
+            text += f'\n\n{BEFORE}\n\n' + '\n\n'.join(before)
         found = self.library.find(p['corpus'], question, total // 4)
         if found:
             text += f'\n\n{READ}\n\n' + '\n\n'.join(f'[{name}]\n{piece}' for name, piece in found)

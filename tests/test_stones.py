@@ -151,6 +151,30 @@ class Home(unittest.TestCase):
         self.set('dream', memory=False)
         self.assertNotIn('Juniper', h.talks.system(h.personas.get('tobren'), ''))
 
+    def test_what_the_person_writes_while_they_dream_stays(self):
+        d = self.h.dreams
+        self.say('tobren', 'My boat is called Marigold.')
+        real = d._ask
+
+        def ask(p, dream, words):
+            if 'page' in dream:
+                d.write_page('tobren', '- Written by hand just now.')
+            return real(p, dream, words)
+        d._ask = ask
+        x = d.dream('tobren')
+        self.assertEqual((x['state'], d.read_page('tobren')), ('done', '- Written by hand just now.'))
+        self.assertNotIn('memory_was', x)
+
+    def test_a_long_page_comes_back_whole(self):
+        d, long = self.h.dreams, '- A line about boats.\n' * 900 + '- The end.'
+        d.write_page('tobren', 'x')
+        d._page('tobren').write_text(long)
+        self.say('tobren', 'My boat is called Marigold.')
+        x = d.dream('tobren')
+        self.assertNotEqual(d.read_page('tobren'), long)
+        d.page_back(x['id'])
+        self.assertEqual(d.read_page('tobren'), long)
+
     def test_a_dream_that_fails_loses_nothing(self):
         self.say('tobren', 'My boat is called Marigold.')
         self.set('ai', base_url='http://127.0.0.1:9/v1')
@@ -177,6 +201,9 @@ class Home(unittest.TestCase):
         self.assertEqual(d.tick(at(2, 4), False), [])
         self.assertEqual(d.tick(at(5, 9), False), ['tobren'], 'the computer slept through the night')
         self.assertEqual(len(began), 2)
+        self.assertEqual(d.tick(at(20, 9), False), ['tobren'])
+        self.assertEqual(d.tick(at(6, 9), False), [], 'the clock had run ahead ...')
+        self.assertEqual(d.tick(at(7, 9), False), ['tobren'], '... and the nights go on all the same')
 
     def test_a_harness_that_keeps_the_talks(self):
         for how in ('hermes', 'user'):
@@ -396,7 +423,7 @@ class Papers(unittest.TestCase):
         text = (ROOT / 'docs' / 'HARNESS.md').read_text('utf-8') + (ROOT / 'docs' / 'STONES.md').read_text('utf-8')
         for t in door.TOOLS:
             self.assertIn(f'`{t["name"]}`', text)
-        for part, keys in (('ai', ('session', 'timeout')), ('minds', ()), ('stones', ('hold_out',)), ('dream', ('at_night', 'hour', 'memory')), ('door', ('open', 'talks'))):
+        for part, keys in (('ai', ('session', 'timeout')), ('minds', ()), ('stones', ('hold_out',)), ('dream', ('at_night', 'hour', 'memory', 'learn', 'recall')), ('door', ('open', 'talks'))):
             self.assertIn(f'[{part}]', text)
             for k in keys:
                 self.assertRegex(text, rf'\b{re.escape(k)}\b')

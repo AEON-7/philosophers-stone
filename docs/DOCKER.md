@@ -32,6 +32,8 @@ to you. Copy that folder to back it up. To take a world you began with `python3 
 
 **Another port:** write `STONE_PORT=8080` into a file `.env` beside `compose.yaml`. The port in `settings.toml` does not count here.
 
+**Backups** go into `world/backups`, or into another folder that you let in with one line: [BACKUP.md](BACKUP.md).
+
 **The clock** in a container is UTC. If they dream at night, write `TZ=Europe/Berlin`, or where you live, into the same file.
 
 **Agents** come in through the same door as without Docker, `http://127.0.0.1:24780/mcp`: [HARNESS.md](HARNESS.md). For a harness that only starts programs:
