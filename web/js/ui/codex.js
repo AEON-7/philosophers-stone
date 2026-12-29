@@ -178,7 +178,7 @@ export function createCodex(ctx, ui) {
       h('button', { class: 'btn', type: 'button', text: 'Show the controls', onclick: () => { close(); setTimeout(() => ui.setHelp(true), 300); } })));
     const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', text });
     p.append(h('div', { class: 'set-group', id: 'cx-credits' }, h('h3', { class: 'set-h', text: 'Credits' }),
-      h('p', { class: 'set-note', id: 'cx-made' }, 'Built with ', out('https://github.com/AEON-7/philosophers-stone', 'Philosopher’s Stone'), ', by ', out('https://github.com/AEON-7', 'AEON-7'), '. Apache License 2.0.'),
+      h('p', { class: 'set-note', id: 'cx-made' }, 'Built with ', out('https://github.com/AEON-7/philosophers-stone', 'Philosopher’s Stone'), ', by ', out('https://github.com/AEON-7', 'AEON-7'), '. Apache License 2.0; Celina has a licence of her own.'),
       h('p', { class: 'set-note' }, 'It stands on ', out('https://threejs.org/', 'three.js'), ' (MIT). Set in Cinzel and Cormorant Garamond (SIL Open Font License). Everything this world is made of, and by whom: ', out('/credits', 'credits'), '.')));
   }
   function syncSettings() {

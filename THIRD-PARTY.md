@@ -15,4 +15,4 @@ Everything here that others made, under its own licence. The licence texts lie b
 
 The server uses Python's standard library only. No voices, music or AI models are shipped. The people of the two packs and their texts were written for them; Plato, Albert Einstein and Nikola Tesla are portraits, and nobody has endorsed them.
 
-The pictures in `docs/pictures` and `web/assets/previews` were made for this project, under its own licence. Most were photographed in this edition; the temple at the top of the README and the five stones are stills from the project's film, and the previews show places that are not part of this edition.
+The pictures in `docs/pictures` and `web/assets/previews` were made for this project, under its own licence, except the five that show Celina: they are under hers, `packs/companions/personas/celina/LICENSE`. Most were photographed in this edition; the temple at the top of the README and the five stones are stills from the project's film, and the previews show places that are not part of this edition.

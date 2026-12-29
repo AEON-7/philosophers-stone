@@ -7,12 +7,14 @@ Four come with this world, in the pack `companions`: Celina, Plato, Albert Einst
 
 ## Use one of them for somebody of your own
 
+Plato, Einstein and Tesla may be used that way. **Celina may not:** she belongs to AEON-7 and has [a licence of her own](../packs/companions/personas/celina/LICENSE).
+
 Copy the folder `figure` beside your persona, and write the new name into it:
 
-    cp -r packs/companions/personas/celina/figure data/personas/ada/figure
-    # in data/personas/ada/figure/figure.json:  "persona": "ada"
+    cp -r packs/companions/personas/plato/figure data/personas/linus/figure
+    # in data/personas/linus/figure/figure.json:  "persona": "linus"
 
-They stand in their temple when you reload the page. The licence of these four allows it, also changed, and also for something you sell. Two credits travel with
+They stand in their temple when you reload the page. The licence of these three (Apache 2.0) allows it, also changed, and also for something you sell. Two credits travel with
 them; they stand in `figure.json` and on the page `/credits`. The faces of Plato, Einstein and Tesla are portraits: do not give them to somebody else as if they were theirs.
 
 ## What a figure is
@@ -23,7 +25,7 @@ them; they stand in `figure.json` and on the page `/credits`. The faces of Plato
     data/personas/<id>/figure/<outfit>.glb     what they wear, near and far
     data/personas/<id>/figure/...              the hair, and small tables for the feet, the hands and the folds
 
-The label says, and the page `/credits` shows it: `maker`, `licence`, `may_be_changed`, `may_be_sold`, `likeness` (whose face it is, or "nobody"), and `credits`, which travel with the
+The label says, and the page `/credits` shows it: `maker`, `licence`, `may_be_changed`, `may_be_sold`, `likeness` (whose face it is, or "nobody"), `may` (optional: one sentence of your own instead of the two), and `credits`, which travel with the
 figure wherever it goes. `files` gives the size and the SHA-256 of each file; the server hands out only what is listed there.
 
 If one of the files is missing, or the computer is too slow, the statue stands there instead.

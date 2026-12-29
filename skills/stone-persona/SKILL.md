@@ -26,6 +26,9 @@ Never write words for a living person who has not agreed, and do not build someb
 - the question they always ask
 - **where they disagree.** "You do not agree out of kindness; when something is wrong you say what, and why." Whoever agrees with everything finds no stone.
 
+A figure they may use for somebody of their own: `docs/FIGURES.md`. Celina's never, nor her name or her words: she has a licence of her own
+(`packs/companions/personas/celina/LICENSE`).
+
 Leave out how stones, sparks, dreams and memory work: the world tells that to everybody. Leave out lists of rules; a person is not a manual.
 
 Then, if it helps: two to four `[[rooms]]` by the subjects the person lives with, since their stones stand there; texts as `.md` or `.txt` in `corpus/`;

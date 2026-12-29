@@ -2,6 +2,11 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.4, 2026-12-29
+
+- Celina has a licence of her own and is no longer under Apache 2.0. She stays with you in your own worlds, free of charge; she may not be taken out or used for money, music, videos or another character without a written yes.
+- The page of credits links to her licence.
+
 ## 1.3, 2026-12-29
 
 - "Updates" in Your world: look for a newer version, read what is new, take it with one button, and go back if you do not like it.

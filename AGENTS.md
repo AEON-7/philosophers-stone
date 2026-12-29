@@ -31,5 +31,7 @@
 - Realms offered separately have the licence their maker chose; `realms/REALM-LICENCE.md` is the ready one for those that are not to be passed on. Never choose one for a person.
 - The licence is Apache 2.0 (`LICENSE`, never edited). `NOTICE` names the project and its maker and stays short: whoever
   passes this on must carry it along. New parts by others: only under MIT, BSD, Apache 2.0, CC0, CC BY or OFL, and named in `THIRD-PARTY.md`.
+- Celina is not under it: she, and the names, characters, likenesses, voices and music of the Singularity Mystics, belong to AEON-7. `packs/companions/personas/celina/LICENSE` counts for her folder and the
+  pictures that show her. Never use her figure, clothes, movements, words or name for somebody else, never add another of the group, and name a new picture that shows her in that file.
 - What the README calls free must be in this edition: photograph it here (`?shot=1&quality=high`), never elsewhere.
 - Pushing and publishing are decisions of the owner, each time.

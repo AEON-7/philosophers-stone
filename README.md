@@ -37,6 +37,9 @@ edition; what they become is up to you and your talks.
 > based on public records and data. They should not be considered real-life representations of those people, but a fun, playful way to interact with depictions of
 > well-known personas. Nobody they depict, and no heir or company, has endorsed them.
 
+> **Celina belongs to AEON-7.** She is a character of the music group Singularity Mystics and lives here as a guest, under [a licence of her own](packs/companions/personas/celina/LICENSE), not under Apache 2.0:
+> meet her in your own world, but do not take her out for something else.
+
 Plato, Einstein and Tesla say so themselves when asked. You can bring in anybody else, invent somebody, or live without all of them: [docs/PERSONAS.md](docs/PERSONAS.md).
 
 ## Where you can walk
@@ -259,7 +262,7 @@ gets to them unless you allow it.
 
 ## Licence and credit
 
-Copyright 2026 AEON-7. [Apache License 2.0](LICENSE): use it, change it, build on it, sell what you build, at home or in a company.
+Copyright 2026 AEON-7. [Apache License 2.0](LICENSE): use it, change it, build on it, sell what you build, at home or in a company. **One exception: Celina.**
 
 - **Whoever passes on a copy, or something built from it, keeps the text of [NOTICE](NOTICE) with it.** It names this
   project and links to where it comes from. Files you changed say so. That is the licence, section 4.
@@ -268,9 +271,12 @@ Copyright 2026 AEON-7. [Apache License 2.0](LICENSE): use it, change it, build o
 - **The name** Philosopher's Stone says where your work comes from; it is not a name for your own product (section 6).
 - **What grows in your world is yours:** your personas, talks, stones, pictures and realms in `world/` are not touched by this licence.
 - **What you send in** for this repository comes under the same licence (section 5).
+- **Celina is not under Apache 2.0.** She is a character of the Singularity Mystics, a music group. The names, characters, likenesses, voices and music of that group belong to AEON-7 and are not
+  licensed by this project. Her folder and the pictures that show her have [a licence of their own](packs/companions/personas/celina/LICENSE): free to meet in your own worlds; not to be taken out,
+  used for money, music, videos or another character without a written yes. Building a product? Delete `packs/companions/personas/celina` and the pictures it names; the world runs without her.
 - **Realms, characters and personas offered separately,** free or for money, are not part of this: each carries the licence its maker chose, and your world shows it before you let one in. For those
-  that should not be passed on there is a ready one, the [Realm Licence](realms/REALM-LICENCE.md): yours to use in your own worlds for life. What comes along in this repository, its realms and
-  its four figures too, stays under Apache 2.0.
+  that should not be passed on there is a ready one, the [Realm Licence](realms/REALM-LICENCE.md): yours to use in your own worlds for life. The realms that come along in
+  this repository and the figures of Plato, Einstein and Tesla are under Apache 2.0.
 
 What was made by others is named in [THIRD-PARTY.md](THIRD-PARTY.md); it keeps its own licences.
 

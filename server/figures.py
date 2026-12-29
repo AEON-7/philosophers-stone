@@ -3,6 +3,7 @@
     <the persona's folder>/figure/figure.json      which files belong to the figure, their sizes, who made it, what it may be used for
     <the persona's folder>/figure/*.glb, *.bin     the body, the walk, the hair, the clothes
     <the persona's folder>/temple.json             the building and the land of a temple of their own
+    <the persona's folder>/LICENSE                 only for somebody who is not under the licence of the project
 
 Only what figure.json names, with the size it says, is given out: a half copied figure is no figure, and the statue stays."""
 from __future__ import annotations
@@ -60,7 +61,13 @@ class Figures:
         return {pid: {'open': 'public'} for pid in self.personas.all() if (files := self.label(pid).get('files')) and 'figure.glb' in files and all(self.file(pid, n) for n in files)}
 
     def credits(self) -> list[tuple[str, dict]]:
-        return [(self.personas.get(pid)['name'], self.label(pid)) for pid in self.all()]
+        return [(self.personas.get(pid)['name'], {**self.label(pid), 'text': f'/licence/{pid}' if self.licence(pid) else ''}) for pid in self.all()]
+
+    def licence(self, pid: str):
+        """The file LICENSE beside a persona that has a licence of its own, or None."""
+        p = self.personas.get(pid)
+        f = p and p['folder'] / 'LICENSE'
+        return f if f and f.is_file() and not f.is_symlink() and f.stat().st_size <= MANIFEST else None
 
     def temple(self, pid: str) -> dict | None:
         """The card of a temple of their own.  The page reads its words against its own vocabulary; here only the outline is checked."""

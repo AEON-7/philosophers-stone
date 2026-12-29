@@ -77,7 +77,7 @@ def credits(settings, figures=()) -> str:
     link = lambda t: re.sub(r'(https://[^\s&<]+)', r'<a href="\1" rel="noopener noreferrer">\1</a>', t)
     title, _, rest = (ROOT / 'NOTICE').read_text('utf-8').strip().partition('\n')          # whoever builds on this may add paragraphs of their own there
     out = [f'<h1>Built with {html.escape(title.strip())}</h1>', *(f'<p>{link(html.escape(" ".join(t.split())))}</p>' for t in re.split(r'\n\s*\n', rest) if t.strip()),
-           '<p>Licensed under the <a href="/license">Apache License 2.0</a>.</p>']
+           '<p>Licensed under the <a href="/license">Apache License 2.0</a>, except what names another licence on this page.</p>']
     for block in re.split(r'\n\s*\n', (ROOT / 'THIRD-PARTY.md').read_text('utf-8')):
         t = html.escape(block.strip())
         t = re.sub(r'&lt;(https://[^\s&]+)&gt;', r'<a href="\1" rel="noopener noreferrer">\1</a>', t)
@@ -94,8 +94,11 @@ def credits(settings, figures=()) -> str:
     for name, t in figures:
         w = lambda k, d=t: html.escape(' '.join(str(d.get(k) or '').split()))[:300]
         rights = ', '.join(('may' if t.get(k) else 'may not') + ' be ' + v for k, v in (('may_be_changed', 'changed'), ('may_be_sold', 'used for something one sells')))
+        rights, licence = w('may') or rights, w('licence') or 'no licence named'
+        if t.get('text'):
+            licence = f'<a href="{html.escape(t["text"], quote=True)}">{licence}</a>'
         others = '; '.join(f'{w("work", c)} by {w("by", c)}, {w("licence", c)}' for c in (t.get('credits') or [])[:20] if isinstance(c, dict))
-        rows.append(f'<li><b>{html.escape(name)}</b>: made by {w("maker") or "nobody said whom"}, {w("licence") or "no licence named"}; {rights}. Whose likeness: {w("likeness") or "not said"}{"" if w("likeness").endswith(".") else "."}{" In it: " + others + "." if others else ""}</li>')
+        rows.append(f'<li><b>{html.escape(name)}</b>: made by {w("maker") or "nobody said whom"}, {licence}; {rights}. Whose likeness: {w("likeness") or "not said"}{"" if w("likeness").endswith(".") else "."}{" In it: " + others + "." if others else ""}</li>')
     if rows:
         out.append('<h2>The figures who live here</h2><ul>' + ''.join(rows) + '</ul>')
     s = settings.all()['support']

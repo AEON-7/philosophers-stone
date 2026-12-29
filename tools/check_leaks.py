@@ -6,7 +6,7 @@
     python3 tools/check_leaks.py --private DIR        also the private words in DIR/words.txt (never part of this repository)
 
 General rules need no list: addresses of a home network, home folders, e-mail addresses, keys and tokens, file kinds that
-have no business here, and files over the size limit.  Ends with 0 when nothing was found, 1 when something was, 2 when
+have no business here, files over the size limit, and Celina without her own licence.  Ends with 0 when nothing was found, 1 when something was, 2 when
 the check itself could not run.  A finding names the file, the line and the rule; it never repeats a key.
 """
 import argparse, fnmatch, hashlib, os, re, subprocess, sys
@@ -113,6 +113,25 @@ def scan(path, data, rules, allowed=()):
     return out
 
 
+def guests(names):
+    """Celina belongs to AEON-7 and is a guest here: she is in only with her own licence, and nothing of hers lies outside her folder and the pictures that licence names."""
+    out, home = [], re.compile(r'(packs/[a-z0-9-]+/personas/celina)/(.+)')
+    read = lambda n: (ROOT / n).read_text('utf-8', 'replace') if (ROOT / n).is_file() else ''
+    folders = {m.group(1) for n in names if (m := home.fullmatch(n))}
+    named = {m for d in folders for m in re.findall(r'[\w-]+(?:/[\w-]+)*\.webp', read(d + '/LICENSE'))}
+    for d in sorted(folders):
+        if not read(d + '/LICENSE').startswith('The Celina Licence'):
+            out.append((d + '/LICENSE', 0, 'Celina without a licence of her own', ''))
+        if (d + '/figure/figure.json') in names and not re.search(r'"licence": "Celina Licence', read(d + '/figure/figure.json')):
+            out.append((d + '/figure/figure.json', 0, 'a label that gives Celina away under another licence', ''))
+    for n in names:
+        if 'celina' in n.lower() and not home.fullmatch(n) and n not in named:
+            out.append((n, 0, 'something of Celina outside what her licence names', ''))
+        elif n.endswith('figure.json') and not home.fullmatch(n) and re.search(r'"persona": "celina"', read(n)):
+            out.append((n, 0, "Celina's figure in another place", ''))
+    return out
+
+
 def git(*a, **k):
     return subprocess.run(['git', '-C', str(ROOT), *a], check=True, capture_output=True, **k).stdout
 
@@ -157,6 +176,7 @@ def main():
         data = (ROOT / name).read_bytes()
         known.add((hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest(), name))          # the id git gives to these very bytes
         found += [(name, *f) for f in scan(name, data, rules, allowed)]
+    found += guests([name for name in files()])
     if not a.no_history:
         for sha, name, data in history(known):
             blobs += 1

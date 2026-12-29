@@ -281,6 +281,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, (ROOT / 'LICENSE').read_bytes(), 'text/plain; charset=utf-8')
         if path == '/realm-licence':
             return self.send(200, (ROOT / 'realms' / 'REALM-LICENCE.md').read_bytes(), 'text/plain; charset=utf-8')
+        m = re.fullmatch(r'/licence/([a-z0-9][a-z0-9_-]{0,39})', path)
+        if m and (f := h.figures.licence(m.group(1))):                    # somebody who is not under the licence of the project
+            return self.send(200, f.read_bytes(), 'text/plain; charset=utf-8')
         if path.startswith('/realms/'):
             if h.realms.room(path[8:].partition('/')[0]):                 # a fetched one is given out only into its own room
                 raise Fault(404, 'there is nothing here')

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -21,6 +22,7 @@ from server.app import serve  # noqa: E402
 
 PEOPLE = ROOT / 'packs' / 'companions' / 'personas'
 FOUR = ('celina', 'einstein', 'plato', 'tesla')
+SHOW_HER = tuple(f'docs/pictures/{n}.webp' for n in ('celina', 'gathering', 'gathering-walk', 'stone-rough', 'guide/talk'))      # a new picture with her in it belongs here and into her licence
 
 
 class InThePack(unittest.TestCase):
@@ -31,7 +33,7 @@ class InThePack(unittest.TestCase):
             p, bad = pack.read(d)
             self.assertEqual(bad, [], pid)
             self.assertEqual(p['origin']['kind'], 'invented' if pid == 'celina' else 'historical')
-            self.assertEqual({f.name for f in d.iterdir()}, {'persona.toml', 'temple.json', 'voice', 'figure'}, 'words, a described voice, a temple and a figure, and nothing else')
+            self.assertEqual({f.name for f in d.iterdir()}, {'persona.toml', 'temple.json', 'voice', 'figure'} | ({'LICENSE'} if pid == 'celina' else set()), 'words, a described voice, a temple and a figure, and nothing else')
             self.assertEqual([f.name for f in (d / 'voice').iterdir()], ['voice.toml'], 'no recording of anybody')
             self.assertIn('kind = "described"', (d / 'voice' / 'voice.toml').read_text('utf-8'))
 
@@ -47,6 +49,53 @@ class InThePack(unittest.TestCase):
             for k in ('maker', 'licence', 'likeness', 'may_be_changed', 'may_be_sold'):
                 self.assertIn(k, t)
             self.assertEqual({c['work'] for c in t['credits']}, {'The 100STYLE Dataset', 'ICT-FaceKit'}, pid)
+
+    def test_celina_is_under_a_licence_of_her_own(self):
+        """She is a character of a music group and belongs to AEON-7.  Nothing here may give her away under the licence of the project."""
+        words = lambda f: ' '.join((ROOT / f).read_text('utf-8').split())
+        own = 'packs/companions/personas/celina/LICENSE'
+        for pid in FOUR:
+            t = json.loads((PEOPLE / pid / 'figure' / 'figure.json').read_text('utf-8'))
+            self.assertEqual((t['licence'], t['may_be_changed'], t['may_be_sold']), ('Celina Licence 1.0', False, False) if pid == 'celina' else ('Apache-2.0', True, True), pid)
+        text = words(own)
+        for f in ('persona.toml', 'voice/voice.toml'):
+            self.assertRegex((PEOPLE / 'celina' / f).read_text('utf-8').split('\n')[0], r'^# Celina belongs to AEON-7 and is not under Apache 2\.0', f)
+        for f in ('packs/companions/personas/celina', *SHOW_HER):
+            self.assertIn(f, text, 'her licence names it')
+            self.assertTrue((ROOT / f).exists(), f)
+        self.assertEqual({Path(m).name for m in re.findall(r'docs/pictures/[\w/-]+\.webp', text)}, {Path(f).name for f in SHOW_HER})
+        for f in ('NOTICE', 'README.md', 'THIRD-PARTY.md', 'AGENTS.md', 'packs/companions/README.md', 'docs/FIGURES.md', 'skills/stone-persona/SKILL.md'):
+            self.assertRegex(words(f), r'(packs/companions/)?personas/celina/LICENSE', f)
+        self.assertIn('Celina is not under the Apache License', words('NOTICE'))
+        self.assertNotRegex(words('README.md') + words('packs/companions/README.md') + words('docs/FIGURES.md'), r'(?i)four figures[^.]{0,40}apache|licence of these four')
+
+    def test_the_leak_check_guards_her(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import check_leaks as c
+        self.addCleanup(setattr, c, 'ROOT', c.ROOT)
+        her, d = 'packs/companions/personas/celina', Path(tempfile.mkdtemp(prefix='stone-guard-'))
+        self.addCleanup(shutil.rmtree, d, True)
+        self.assertEqual(c.guests([f.relative_to(ROOT).as_posix() for top in ('packs', 'docs', 'web') for f in (ROOT / top).rglob('*') if f.is_file()]), [])
+        c.ROOT = d
+
+        def put(name, text):
+            (d / name).parent.mkdir(parents=True, exist_ok=True)
+            (d / name).write_text(text)
+            return name
+        own, label = put(her + '/LICENSE', 'The Celina Licence\ndocs/pictures/celina.webp'), put(her + '/figure/figure.json', '{"persona": "celina", "licence": "Celina Licence 1.0"}')
+        self.assertEqual(c.guests([own, label, put('docs/pictures/celina.webp', 'x')]), [])
+        self.assertTrue(c.guests([put('web/assets/celina-face.webp', 'x')]))
+        self.assertTrue(c.guests([put('packs/x/personas/ada/figure/figure.json', '{"persona": "celina"}')]))
+        put(label, '{"persona": "celina", "licence": "Apache-2.0"}')
+        self.assertTrue(c.guests([own, label]))
+        put(own, 'Apache License')
+        self.assertTrue(c.guests([own]))
+
+    def test_nobody_wears_what_is_hers(self):
+        hers = {hashlib.sha256(f.read_bytes()).hexdigest(): f.name for f in (PEOPLE / 'celina').rglob('*') if f.is_file()}
+        for f in (*(ROOT / 'packs').rglob('*'), *(ROOT / 'web').rglob('*'), *(ROOT / 'realms').rglob('*')):
+            if f.is_file() and PEOPLE / 'celina' not in f.parents and f.suffix in ('.glb', '.bin', '.json', '.toml', '.webp'):
+                self.assertNotIn(hashlib.sha256(f.read_bytes()).hexdigest(), hers, f)
 
     def test_a_name_leads_nowhere_else(self):
         people = type('P', (), {'all': lambda s: {'x': 1}, 'get': lambda s, i: {'folder': self.tmp, 'name': 'X'} if i == 'x' else None})()
@@ -108,6 +157,17 @@ class InTheWorld(unittest.TestCase):
             self.assertEqual(self.get('/x/temples/' + pid)['card']['persona'], pid)
         self.assertIsNone(self.get('/x/temples/tobren')['card'])
 
+    def test_the_credits_say_whose_she_is(self):
+        code, text, head = self.ask('GET', '/licence/celina')
+        self.assertEqual((code, text), (200, (PEOPLE / 'celina' / 'LICENSE').read_bytes()))
+        self.assertTrue(head['Content-Type'].startswith('text/plain'))
+        for who in ('plato', 'tobren', 'nobody', '..', '%2e%2e%2fplato'):
+            self.assertIn(self.ask('GET', '/licence/' + who)[0], (400, 404), who)
+        rows = {m[0]: m[1] for m in re.findall(r'<li><b>([^<]+)</b>: (.*?)</li>', self.ask('GET', '/credits')[1].decode(), re.S)}
+        self.assertIn('<a href="/licence/celina">Celina Licence 1.0</a>; free to meet in your own worlds; not to be taken out or used for money', rows['Celina'])
+        self.assertNotIn('Apache', rows['Celina'])
+        self.assertIn('Apache-2.0; may be changed', rows['Plato'])
+
     def test_files_in_pieces(self):
         p, whole = '/x/figures/celina/motion.glb', (PEOPLE / 'celina' / 'figure' / 'motion.glb').read_bytes()
         code, d, head = self.ask('GET', p)
@@ -155,7 +215,7 @@ class InTheWorld(unittest.TestCase):
 
     def test_a_figure_can_be_given_to_somebody_else(self):
         d = self.tmp / 'data' / 'personas' / 'ada'
-        shutil.copytree(PEOPLE / 'celina' / 'figure', d / 'figure')
+        shutil.copytree(PEOPLE / 'plato' / 'figure', d / 'figure')
         (d / 'persona.toml').write_text('name = "Ada"\nwords = "You are Ada, and you listen first."\n[origin]\nkind = "invented"\n')
         self.assertIn('ada', self.get('/x/meta')['figures'])
         shutil.rmtree(d)
