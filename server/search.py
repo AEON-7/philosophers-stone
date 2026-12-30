@@ -3,6 +3,7 @@
 Only when somebody asks for it: the button in "Your world", or  python3 run.py find [voice | art].  It always looks on this computer first.  It knocks at the doors
 that the known programs use and asks whoever opens which models there are (GET /models).  It sends no key and no word of yours, and changes nothing.
 The network is the one this computer is in, as large as the system says it is.  Never the internet: every address must be a private one."""
+# Modified: treat a missing reverse DNS name as an ordinary lookup result.
 from __future__ import annotations
 
 import asyncio
@@ -223,7 +224,14 @@ def _ask(host: str, port: int, guess: str, what: str) -> dict | None:
 def _called(host: str) -> str:
     """The name of a computer in the network, when the network knows one."""
     got = []
-    t = threading.Thread(target=lambda: got.append(socket.gethostbyaddr(host)[0]), daemon=True)
+
+    def lookup():
+        try:
+            got.append(socket.gethostbyaddr(host)[0])
+        except OSError:
+            pass  # no reverse record, or the name service is unavailable
+
+    t = threading.Thread(target=lookup, daemon=True)
     try:
         t.start()
         t.join(1.0)
