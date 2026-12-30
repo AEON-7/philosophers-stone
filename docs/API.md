@@ -85,6 +85,8 @@ What an update is and what it leaves alone: [UPDATES.md](UPDATES.md).
 | | |
 |---|---|
 | `GET /x/updates` | which version runs, whether a newer one is known or under way, the one before, the kept copies |
+| `GET /x/updates/services` | last reported service update states (`embeddings`, optional `angelx`); `{}` if no recent Docker companion heartbeat |
+| `POST /x/updates/services` `{}` | request a recheck of the host-selected services only; no configuration, paths or commands accepted |
 | `POST /x/updates/look` | asks github.com for the newest version: `newer: {number, date, changes, bytes, commit}` or `null` |
 | `POST /x/updates/take` `{commit}`, `POST /x/updates/back` | fetches, tries and begins that version; goes back to the one before. `doing` in `GET /x/updates` says how far it is |
 | `POST /x/updates/realms` | asks for each realm that came from a link whether its maker has changed it since |

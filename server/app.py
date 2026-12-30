@@ -83,7 +83,8 @@ class House:
         self.library.graph.circles = self.circles
         self.lessons = self.talks.lessons = Lessons(self.settings, self.personas, self.store, self.dreams)
         self.lessons.talks, self.lessons.talking, self.talks.recall = self.talks, self.talking, Recall(self.settings, self.store, self.tidy)
-        if os.environ.get('STONE_SEMANTIC') in ('auto', '1') and in_container():
+        # Pre-1.7 Compose worlds have no flag, but can now add the service without a rebuild.
+        if os.environ.get('STONE_SEMANTIC', 'auto') in ('auto', '1') and in_container():
             self.world.semantic = Semantic()
             if os.environ.get('STONE_SEMANTIC_RECALL') == '1':
                 self.talks.recall.semantic = self.world.semantic
@@ -361,6 +362,7 @@ class Handler(BaseHTTPRequestHandler):
             '/x/forge/status': self.forge, '/x/stones': lambda: {'stones': h.store.stones(q.get('all') == '1')}, '/x/tasks': lambda: {'tasks': h.store.tasks()[:100]}, '/x/begin': lambda: begin.state(h, q.get('fresh') == '1'),
             '/x/voice': lambda: h.voice.state(q.get('fresh') == '1'), '/x/sparks': lambda: {'sparks': h.sparks.shown(q.get('all') != '1', q.get('persona', ''))}, '/x/dreams': h.dreams.state, '/x/door': self.doorstep,
             '/x/circle': h.circles.all, '/x/library': h.library.shown, '/x/library/pulse': h.library.pulse, '/x/library/vault': h.library.vault,
+            '/x/updates/services': h.updates.services,
             '/x/updates': h.updates.state, '/x/lessons': h.lessons.state, '/x/waiting': lambda: {'lessons': sum(x.get('state') == 'open' for x in h.lessons.all()), 'backup': b['trouble'] if (b := h.backups.state())['late'] else ''}, '/x/tidy': h.tidy.state, '/x/tidy/look': h.tidy.look, '/x/backup': h.backups.state, '/x/prompt': lambda: {'text': prompt(h.settings, 'http://' + self.headers['Host'])},
         }
         if path in fixed:
@@ -510,6 +512,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(h.backups.back(str(b.get('id') or '')))
         if path == '/x/updates/look':
             return self.json(h.updates.look())
+        if path == '/x/updates/services':
+            if b:
+                raise ValueError('Service choices can only be configured on the Docker host.')
+            return self.json(h.updates.retry_services())
         if path == '/x/updates/take':
             return self.json(h.updates.take(str(b.get('commit') or '')))
         if path == '/x/updates/back':

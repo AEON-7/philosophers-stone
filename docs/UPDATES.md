@@ -26,6 +26,41 @@ them apart, stop the world and move the three into a new folder `world` beside `
 Before another version starts for the first time, it puts a copy of your world into `world/backups/`: the settings and everything in `data/` except pictures and films, without your
 keys. The newest three stay. You can go back to one under **Your world → Backup**, where you also choose how often a backup is made by itself, and where to: [BACKUP.md](BACKUP.md).
 
+## Docker service updates
+
+Optional for the standard **Linux** Compose installation (local Docker, Python 3.11+, systemd user session).
+The game itself never needs Docker access. First update the game as usual. Then, **once**, on the Docker host,
+in the original trusted public Git checkout beside `compose.yaml`, with the world running:
+
+    git pull --ff-only && python3 -I tools/stone_services.py install
+
+Use your normal account with Docker access, not sudo. This starts a user service and enables it on login.
+It also checks the current installation. [WeMM](DOCKER.md#semantic-search) needs about 2 GB of weights plus the image.
+Auto mode skips a build below 5 GiB available RAM. Set `STONE_SEMANTIC=0` in `.env` to skip WeMM.
+Existing stopped services are not started. Changing a running world's environment still requires a Compose restart.
+
+**Also want angelX?** In the host `.env` file, set `ANGEL_LOCAL_MODEL` to your model's exact ID and
+`ANGEL_LOCAL_URL` to its Docker-reachable `/v1` endpoint ([example and licence](ANGELX.md)). No keys.
+Add `--angelx` to the install command, or rerun `python3 -I tools/stone_services.py install --angelx` later.
+Once ready, choose **Your world → Mind → angelX → Try it**. Installing the service does not switch you away from Hermes
+or another model. Voice, memory settings and past talks are not part of this operation.
+
+From then on use **Your world → Updates**. When a fetched version has started successfully, the companion independently
+checks its commit against public `main`, verifies just the required build files against the GitHub tree and caches them
+outside the game in `.stone-services/`. It uses the installed host Compose templates, not files or commands from `app/`.
+It builds changed images one at a time, leaves the world running and checks container health (and the model listing for angelX).
+On failure it attempts to restore that service's previous image, or remove a failed first install. This does not undo the
+game update or revert `.env`, model caches or data. **Go back** reuses previously verified inputs; the base uses your
+host checkout. If an uncached version is no longer current, update to the latest version or use manual Compose.
+
+- **Trouble?** In Updates choose **Check services again** after correcting the problem. For an interrupted switch,
+  the first check attempts recovery. See `systemctl --user status stone-services` and `docker compose logs embeddings`.
+  For angelX use `docker compose -f compose.yaml -f compose.angelx.yaml logs angelx`. A stopped service needs a manual start.
+- **No systemd?** Run `python3 -I tools/stone_services.py watch` in a regular Linux terminal (same optional flag).
+  Stop with Ctrl+C. To disable the installed service use `systemctl --user disable --now stone-services`. Running containers stay up.
+- **Custom overrides, host networking, non-Linux systems or no companion?** Use the manual instructions below.
+  Host template, Docker runtime and companion changes also need a manual host update. Never mount the Docker socket into the game.
+
 ## By hand
 
 In the folder with `run.py`. It does the same, and brings the newest `docs/` and `skills/` along:

@@ -2,6 +2,11 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.7.1, 2026-12-30
+
+- Linux Docker users can now include WeMM and optionally angelX in normal game updates. After updating, open Your world → Updates for the one-time host setup. WeMM needs about 2 GB of weights plus its image. Existing connections, voice and earlier-talk recall stay as configured.
+- See service progress and retry failed checks in Updates. The companion checks each replacement separately and attempts to bring back its previous image if startup fails. Manual updates still work without the companion.
+
 ## 1.7, 2026-12-30
 
 - In Your world → Mind, choose angelX for a local harness deployed alongside Stone with Docker Compose, or connect an existing Hermes gateway. Existing connections stay as configured. The angelX bridge takes text and extracted documents; it needs your own running model.

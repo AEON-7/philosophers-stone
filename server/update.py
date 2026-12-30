@@ -36,6 +36,8 @@ FILES, WHOLE, ONE, COPIES = 5000, 800 * 1024 * 1024, 60 * 1024 * 1024, 3
 COPY = re.compile(r'\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d, before \d+(?:\.\d+){1,2}\.zip')
 FRESH = False                                                           # nothing was kept yet when it started
 SAFE = re.compile(r'[\w ()+,.@-]+(?:/[\w ()+,.@-]+)*')
+SERVICE_STATES = ('checking', 'building', 'starting', 'ready', 'off', 'low-memory',
+                  'waiting', 'stopped', 'recovering', 'restored', 'failed', 'repair')
 
 
 def order(number: str) -> tuple:
@@ -255,12 +257,38 @@ class Updates:
         d = self.settings.home / 'backups'
         return [{'name': f.name, 'bytes': f.stat().st_size} for f in sorted(d.iterdir(), reverse=True) if COPY.fullmatch(f.name)] if d.is_dir() else []
 
+    def services(self) -> dict:
+        """Display only known states, never Docker output or host settings."""
+        if not self.settings.inside:
+            return {}
+        try:
+            with (shelf() / 'services.json').open('rb') as f:
+                data = json.loads(f.read(1024))
+            if not isinstance(data, dict) or type(data.get('at')) is not int or abs(time.time() - data['at']) > 30:
+                return {}
+            return {k: data[k] for k in ('embeddings', 'angelx') if data.get(k) in SERVICE_STATES}
+        except (OSError, ValueError):
+            return {}
+
+    def retry_services(self) -> dict:
+        with self.lock:
+            states = self.services()
+            if not states or self.doing or any(s in ('checking', 'building', 'starting', 'recovering') for s in states.values()):
+                raise ValueError('Wait for the host companion or check its installation.')
+            marker = shelf() / 'services-retry'
+            if marker.exists() and time.time() - marker.stat().st_mtime < 30:
+                raise ValueError('A check was just requested. Give it a moment.')
+            tmp = marker.with_name('.retry-' + secrets.token_hex(8))
+            tmp.touch(exist_ok=False)
+            tmp.replace(marker)
+            return {'requested': True}
+
     def state(self) -> dict:
         n, own = note(), changes((ROOT / 'CHANGES.md').read_text('utf-8'))[0]
         why = self.can()
         return {'number': own['number'], 'date': own['date'], 'fetched': ROOT != base(), 'inside': self.settings.inside, 'can': not why, 'why': why, 'doing': self.doing, 'said': self.said, 'looked': self.looked,
                 'newer': {k: v for k, v in self.newer.items() if k not in ('files',)} if self.newer else None, 'back': self.before(n), 'failed': str(n.get('failed') or ''),
-                'copies': self.copies(), 'changed': self.own_changes()}
+                'copies': self.copies(), 'changed': self.own_changes(), 'services': self.services()}
 
     def before(self, n: dict) -> dict | None:
         """The version one can go back to: the fetched one before this, or what came along."""

@@ -49,8 +49,8 @@ away: whoever can reach the port could read your talks. The program runs without
 
 Search for “melody” and a stone about a piano can turn up even if it never uses that word. Keyword matches still come first.
 Docker Compose starts [Tencent WeMM-Embedding-Omni-0.9B](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B)
-on CPU by default. No NVIDIA runtime is needed. The app updater doesn't change host Compose files: existing installations
-need the matching checkout and `docker compose up -d --build` once. This needs Compose networking, not `network_mode: host`.
+on CPU by default. No NVIDIA runtime is needed. Existing installations can enable the [host update companion](UPDATES.md#docker-service-updates)
+on Linux or update the checkout and run `docker compose up -d --build` manually. This needs Compose networking, not `network_mode: host`.
 Plain `python3 run.py` stays keyword-only.
 
 - With `STONE_SEMANTIC=auto` (default), the service checks available Linux and container memory before downloading weights.

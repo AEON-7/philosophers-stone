@@ -134,7 +134,7 @@ An update brings new software and never changes the folder `world`; a copy of it
 
 - **Choose a harness in Your world → Mind:** [deploy angelX with Docker Compose](docs/ANGELX.md) for text and documents using your own local LLM, or [connect your existing Hermes gateway](docs/HARNESS.md#hermes) for persistent sessions and tools. You can still connect a model directly.
 - **Search stones by meaning as well as words:** Docker starts [local WeMM search](docs/DOCKER.md#semantic-search) automatically with 5 GiB available RAM. The first start downloads about 2 GB of model files. No GPU required. Searching earlier talks is a separate choice.
-- **Already installed?** Use **Your world → Updates** for game changes. To add Docker services, update the host checkout with `git pull --ff-only` and rebuild with `docker compose up -d --build` or the [angelX command](docs/ANGELX.md). The in-app updater does not edit your host Compose files.
+- **Already installed?** Use **Your world → Updates**. On Linux, [set up the host companion once](docs/UPDATES.md#docker-service-updates) to include WeMM and optionally angelX. Otherwise update the host checkout with `git pull --ff-only` and rebuild with `docker compose up -d --build` or the [angelX command](docs/ANGELX.md).
 - **A model on this same computer, and your world in Docker?** Write its address as always, `http://127.0.0.1:<port>/v1`. On Linux the model has to listen for more than its own computer: [docs/DOCKER.md](docs/DOCKER.md).
 - **Your world runs on another computer?** It answers only there, because there is no sign-in yet. Run `ssh -L 24780:127.0.0.1:24780 you@that-computer` where you sit, keep it open, and
   use the same address as above.

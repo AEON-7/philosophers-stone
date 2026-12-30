@@ -8,10 +8,56 @@ const STEP = {
   wait: () => ['Waiting until nobody speaks or dreams', 0.92], start: d => [`Version ${d.number} begins`, 0.98],
 };
 
+const SERVICE = {
+  waiting: 'Waiting for a running Docker world.', checking: 'Checking release…', building: 'Preparing the image…',
+  starting: 'Starting and checking health…', ready: 'Ready', off: 'Disabled on this host.',
+  'low-memory': 'Update skipped: less than 5 GiB free. Keyword search still works.',
+  stopped: 'Stopped on this host.', recovering: 'Restoring the previous service…',
+  restored: 'Previous service restored. Check the host before retrying.',
+  failed: 'Update failed. Check the host configuration and connection, then retry.',
+  repair: 'Recovery incomplete. Check Docker on the host and retry recovery.',
+};
+
+function servicePanel(s, states) {
+  const rows = Object.entries(states), busy = rows.some(([, state]) => ['checking', 'building', 'starting', 'recovering'].includes(state));
+  const retry = button('Check services again', e => during(s, e.currentTarget, async () => {
+    await ask('/x/updates/services', {}); s.say('Check requested. The host will report back here.');
+  }), 'quiet');
+  return h('div', {}, h('h3', { class: 'st-h', text: 'Docker services' }),
+    rows.length ? h('ul', { class: 'st-facts', role: 'status' }, rows.map(([name, state]) =>
+      h('li', { text: `${name === 'angelx' ? 'angelX' : 'WeMM search'}: ${SERVICE[state] || 'Unknown'}` }))) :
+      h('p', { text: 'No update companion detected. Game updates still work. Existing Docker services are managed separately.' }),
+    rows.length > 0 && !busy && retry,
+    states.angelx === 'ready' && h('p', { text: 'To use angelX, choose it in Your world → Mind. Your existing connection has not changed.' }),
+    h('details', {}, h('summary', { text: rows.length ? 'Host setup and optional angelX' : 'Set up automatic service updates' }),
+      h('p', { text: 'On the Linux host, in the original project folder with Docker running, run this once as your regular user. Requires systemd. WeMM downloads about 2 GB of weights on eligible systems, plus the image.' }),
+      h('pre', { class: 'st-hand', text: 'git pull --ff-only && python3 -I tools/stone_services.py install' }),
+      h('p', { text: 'Want angelX too? Before installing, set these in the host .env file using the address Docker can reach and the exact model ID. No keys. Then add --angelx to the install command.' }),
+      h('pre', { class: 'st-hand', text: 'ANGEL_LOCAL_URL=http://host.docker.internal:8080/v1\nANGEL_LOCAL_MODEL=your-model-id' }),
+      h('p', { text: 'The companion checks the public release after game updates. It does not change your Mind selection, voice or earlier-talk recall. See docs/UPDATES.md for manual setup and recovery.' })));
+}
+
 /** s: the sheet it lies in.  realm(link): shows the newer version of a realm on the page "Realms". */
 export function updatesPage(s, { realm }) {
   const top = h('div', {}), news = h('div', {}), rooms = h('div', { class: 'st-stones' }), more = h('div', {}), all = button('Look for something newer', e => look(e.currentTarget), 'primary');
+  const services = h('div', {});
   let now = null;
+
+  async function monitor(states) {
+    let last;
+    do {
+      const key = JSON.stringify(states);
+      if (key !== last) {
+        const open = services.querySelector('details')?.open;
+        services.replaceChildren(servicePanel(s, states));
+        if (open) services.querySelector('details').open = true;
+        last = key;
+      }
+      await pause(5000);
+      if (!services.isConnected) return;
+      try { states = await ask('/x/updates/services'); } catch { continue; }
+    } while (services.isConnected);
+  }
 
   function show(d) {
     now = d;
@@ -57,6 +103,6 @@ export function updatesPage(s, { realm }) {
     rooms.replaceChildren(...(realms.length ? [h('h3', { class: 'st-h', text: 'Realms by others' })] : []), ...realms.map(r => h('article', { class: 'st-stone' }, h('b', { text: r.title }), h('div', { class: 'st-row' }, h('span', { class: 'st-mist grow', text: r.words || (r.link ? 'Its maker has changed it since.' : 'The newest version' + (r.version ? `, ${r.version}` : '')) }), r.link && button('Look at it', () => realm(r.link), 'quiet')))));
   });
 
-  ask('/x/updates').then(d => { show(d); if (d.doing) follow(); }).catch(e => s.say(e.message, true));
-  return h('div', { class: 'st-form' }, top, news, h('div', { class: 'st-row' }, h('small', { class: 'grow', text: 'Asks github.com, only when you press it. Nothing about your world goes along.' }), all), rooms, more);
+  ask('/x/updates').then(d => { show(d); if (d.doing) follow(); if (d.inside) monitor(d.services || {}); }).catch(e => s.say(e.message, true));
+  return h('div', { class: 'st-form' }, top, news, h('div', { class: 'st-row' }, h('small', { class: 'grow', text: 'Asks github.com, only when you press it. Nothing about your world goes along.' }), all), services, rooms, more);
 }

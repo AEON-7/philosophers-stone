@@ -4,6 +4,7 @@ __pycache__/
 /secrets/
 /world/
 /app/
+/.stone-services/
 /backups/
 /compose.override.yaml
 .env
