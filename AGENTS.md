@@ -9,6 +9,10 @@
 
 ## Working on the project
 
+- For a new world, offer both built-in harness choices under **Your world → Mind**. Ask which to use; do not replace an existing connection on update.
+  - **angelX**: deploy the pinned local harness with Stone using `compose.angelx.yaml` and the owner's running LLM (`docs/ANGELX.md`). No key or session header. Stone supplies persona context, history and compaction. The bridge handles text and extracted documents, not raw media or calls.
+  - **Hermes**: connect the owner's existing gateway (`docs/HARNESS.md`), use its private key file and `session = "hermes"`. Keep its tools, sessions and Matrix configuration in Hermes. Never transfer keys or chat history between harnesses.
+  - Direct models remain available. Explain the automatic WeMM download on eligible Docker hosts before starting. Semantic recall of earlier talks is a separate opt-in (`docs/DOCKER.md`).
 - Begin with the skill, or the page in `docs/`, for what you are asked to do; what this project is, `README.md` tells.
   `skills/stone-setup/SKILL.md` to set up, repair or move a world; `skills/stone-harness/SKILL.md` to connect a harness, yours or another;
   `skills/stone-persona/SKILL.md` to make a persona; `skills/stone-library/SKILL.md` for their memory graph, a new one or one they have; `skills/stone-realm/SKILL.md` to build, try and share a realm; `skills/stone-guest/SKILL.md` to use

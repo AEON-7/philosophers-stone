@@ -9,6 +9,8 @@ from pathlib import Path
 from .pack import PACKS, SCHEMA
 from .settings import REALMS, ROOT
 
+ANGELX = 'http://stone-angelx.invalid:8080/v1'
+
 
 def state(h, fresh=False) -> dict:
     s = h.settings.all()
@@ -38,18 +40,26 @@ def ai(h, b: dict) -> dict:
     if url and not re.match(r'^https?://[^\s/@]+(/\S*)?$', url):
         raise ValueError('The address should look like http://127.0.0.1:1234/v1')
     was = h.settings.get('ai', 'base_url')
-    f = h.settings.path(h.settings.get('ai', 'key_file') or 'secrets/ai.key')
+    key_file = h.settings.get('ai', 'key_file')
+    f = h.settings.path(key_file or 'secrets/ai.key')
     key = b.get('key')
-    if isinstance(key, str) and key.strip():
-        if not h.settings.get('ai', 'key_file'):
-            h.settings.set('ai', key_file='secrets/ai.key')
-        h.settings.keep_secret(f, key.strip())
-    elif url != was and f.is_file():
-        f.unlink()                                       # a key belongs to the address it was given for: it is never shown to another one
     session = b.get('session')
     if isinstance(session, str) and session and not re.fullmatch(r'[A-Za-z][A-Za-z0-9-]{1,60}', session):
         raise ValueError('session: "hermes", "openclaw", "user", or the name of a header')
-    h.settings.set('ai', base_url=url, model=' '.join(str(b.get('model') or 'auto').split())[:200], **({'session': session} if isinstance(session, str) else {}))
+    options = {'session': session} if isinstance(session, str) else {}
+    if url.lower() == ANGELX:
+        # Never forward a previous gateway's key or session to the sidecar.
+        # Leave the original file in place, detached from this connection.
+        options.update(session='', key_file='', local_files=False, timeout=180, connector='openai_compatible')
+    elif isinstance(key, str) and key.strip():
+        if not key_file:
+            h.settings.set('ai', key_file='secrets/ai.key')
+        h.settings.keep_secret(f, key.strip())
+    elif url != was and key_file and f.is_file():
+        f.unlink()                                       # a key belongs to the address it was given for: it is never shown to another one
+    if session == 'hermes' and url.lower() != ANGELX and h.settings.get('ai', 'session') != 'hermes':
+        options.update(timeout=600, connector='openai_compatible')
+    h.settings.set('ai', base_url=url, model=' '.join(str(b.get('model') or 'auto').split())[:200], **options)
     for part, k in (('stones', 'hold_out'), ('dream', 'at_night'), ('dream', 'learn'), ('dream', 'recall')):
         if isinstance(b.get(k), bool):
             h.settings.set(part, **{k: b[k]})

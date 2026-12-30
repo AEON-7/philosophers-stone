@@ -1,22 +1,24 @@
 // The Plaza (Hall of Temples): the hub every visitor arrives in.
 //
 // A visitor arrives on the south avenue at blue hour: a water mirror holds the Commons rotunda ahead,
-// lantern-lined processional ways radiate to tall gate beacons, and two staggered rings of persona
+// lantern-lined processional ways radiate to an outer walk of realms, and two staggered rings of persona
 // temples (one real small building each, type by `arch`, size by glory) stand around a garden band.
 //
 // Layout (metres, +Z south): Commons at the origin (rotunda Ri 18 + portico south), inner plaza to R 62,
-// garden parterres R 62-90 (the builder's lots), temple rings R 104 / 138, gates R 172, bounds R 210.
+// garden parterres R 60-84, temple rings R 106 / 139, promenade R 159–166, landmarks R 184, bounds R 205.
 import { THREE } from '../core/engine.js';
 import { HeightFog, setFogSun } from '../core/glsl.js';
 import { createMirror } from '../core/reflect.js';
 import { Profile, lathe, merge, place, prep, box, groundOcc, TAU } from '../core/geo.js';
 import { placePart, groundOf, hitProxy, mulberry32, hashStr, toWorld } from './place.js';
 import { buildShrine, shrineTier, hueColor, shrineHalfWidth } from './shrines.js';
+import { previewCards, previewTemple } from './temples/previews.js';
 import { consolidate, instancePart, instanceChunks, polarKey, cypressPart, mat4At, faceCentre, createHalos, doorVeils, banners as bannerMesh, crownOrbs, lanternPart, waterMirror,
-  avenueGeometry, parterre, forecourtGeometry, farTrees, steppedPlatform, dreamPlume } from './plaza-parts.js';
+  avenueGeometry, parterre, farTrees, dreamPlume } from './plaza-parts.js';
 import { createPulse, pulseLook, pulseDemo } from './pulse.js';
 import { demoSwitch } from '../core/local.js';
-import { GATES, gateOf } from '../stone/world.js';
+import { GATES, HALL_REALMS } from '../stone/world.js';
+import { frontages, buildLandmark, RADIUS, PORCH, EYE_BACK, RETURN } from './landmarks.js';
 
 // The sanctum we came back from (realms.js hands us only the previous realm id; remember the route).
 let lastTemple = null;
@@ -28,7 +30,7 @@ try {
 } catch (e) { /* no window (tests) */ }
 
 const Ri = 18, T = 5, Ro = Ri + T, FL = 1.5, SPRING = 16, DOME_H = 20, ZP = 24.2;
-const R_IN = 106, R_OUT = 139, R_GATE = 172, R_PAVE = 158, BOUNDS = 205, R_HEDGE = 207;
+const R_IN = 106, R_OUT = 139, R_PAVE = 158, BOUNDS = 205, R_HEDGE = 207;
 const GARDEN = [60, 84];
 
 // own reflection uniforms for the water mirror (module-level: the cached material keeps its compiled uniforms)
@@ -111,17 +113,17 @@ export async function build(ctx, params = {}) {
   let pulseSealed = false;
   const askPulse = () => commonsAsked.then(c => { pulseSealed = !!(c && Array.isArray(c.for_owner)); return pulseSealed ? null : api.x.pulse(); }).catch(() => null);
   const pulseFirst = pulseDemoOn ? null : Promise.race([askPulse(), new Promise(r => setTimeout(r, 1500, null))]);
-  const [peopleAll, commons, areasRes, forgeRes] = await Promise.all([
+  const [peopleAll, commons, forgeRes] = await Promise.all([
     ctx.once('personas', () => api.personas()).catch(() => []),
     commonsAsked,
-    api.areas().catch(() => null),
-    // is this visitor the Forge's owner?  Asked once, here; an answer later than 1.5 s leaves the gate dormant
+    // Only the owner has a Forge frontage. Fail closed if the check times out.
     Promise.race([api.x.forge().catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]),
   ]);
   const forgeOpen = !!(forgeRes && forgeRes.allowed === true);
   const people = (Array.isArray(peopleAll) ? peopleAll : []).filter(p => p && p.persona && p.persona !== 'commons').slice(0, 60);
   const commonsRec = (Array.isArray(peopleAll) ? peopleAll : []).find(p => p && p.persona === 'commons') || null;
-  const areas = new Map(((areasRes && areasRes.areas) || []).map(a => [a.id, a]));
+  const sites = frontages(HALL_REALMS, GATES.map(g => g.a), forgeOpen);
+  const previews = previewCards(ctx, people);
   let makeStone = null, buildScope = null;
   try { ({ makeStone } = await import('./stones.js')); } catch (e) { makeStone = null; }
   try { ({ buildScope } = await import('./builder.js')); } catch (e) { buildScope = null; }
@@ -147,7 +149,7 @@ export async function build(ctx, params = {}) {
     key.castShadow = true;
     const ms = hi ? 4096 : tier.shadows;
     key.shadow.mapSize.set(ms, ms);
-    const s = key.shadow.camera; s.left = -158; s.right = 158; s.top = 158; s.bottom = -158; s.near = 200; s.far = 680;
+    const s = key.shadow.camera; s.left = s.bottom = -BOUNDS; s.right = s.top = BOUNDS; s.near = 200; s.far = 680;
     key.shadow.bias = -0.0005; key.shadow.normalBias = 0.08;
   }
   const rim = new THREE.DirectionalLight(sky.colors.rim, 0.45);
@@ -168,8 +170,10 @@ export async function build(ctx, params = {}) {
   G.ground.add(plaza.object);
   {
     const curb = new Profile(R_PAVE + 0.6, -0.03, 3); curb.up(0.24, 0.4).ovolo(0.06, 0.05).to(R_PAVE, curb.y).to(R_PAVE, 0.0);
-    // open where every avenue crosses
-    const sorted = AVENUES.slice().sort((p, q) => p.a - q.a), cg = [];
+    // Keep the original gardens and avenues; the additional houses have
+    // their own curb cuts from the paved plaza onto the outer walk.
+    const extra = sites.filter(s => !AVENUES.some(v => v.a === s.a)).map(s => ({ a: s.a, w: 10 }));
+    const sorted = [...AVENUES, ...extra].sort((p, q) => p.a - q.a), cg = [];
     sorted.forEach((v, i) => { const nx = sorted[(i + 1) % sorted.length]; const a0 = v.a + (v.w / 2 + 0.6) / R_PAVE, a1 = nx.a + (i === sorted.length - 1 ? TAU : 0) - (nx.w / 2 + 0.6) / R_PAVE; cg.push(lathe(curb, Math.max(8, Math.round((a1 - a0) * 60)), { wea: 0.6, a0, a1 })); });
     G.ground.add(K.mesh(merge(cg), 'travertine', { cast: false }));
     // a gilt-and-nero inlay ring at the inner plaza edge, and a second at the temple promenade
@@ -324,9 +328,9 @@ export async function build(ctx, params = {}) {
   placePart(G.ground, wm.part, { z: (WM.z0 + WM.z1) / 2 });
 
   // ---------------------------------------------------------------- avenues, garden parterres, lots
-  const aveGeo = { pave: [], run: [], curb: [], court: [] };
+  const aveGeo = { pave: [], run: [], curb: [] };
   for (const v of AVENUES) {
-    const r0 = v === SOUTH ? zSteps + 0.2 : Ro + 6.8, r1 = v === SOUTH ? 236 : R_GATE - 13;
+    const r0 = v === SOUTH ? zSteps + 0.2 : Ro + 6.8, r1 = v === SOUTH ? 236 : R_PAVE + 1;
     const g = avenueGeometry({ a: v.a, r0, r1, w: v.w, runner: v === SOUTH ? 0 : 2.4 });
     aveGeo.pave.push(g.pave); if (g.run) aveGeo.run.push(g.run); aveGeo.curb.push(...g.curbs);
     if (v === SOUTH) { const g2 = avenueGeometry({ a: v.a, r0: WM.z1 + 1.2, r1: 236, w: 2.6, runner: 0 }); aveGeo.run.push(g2.pave.translate(0, 0.02, 0)); }
@@ -366,7 +370,7 @@ export async function build(ctx, params = {}) {
   const rnd = mulberry32(41);
   for (const v of AVENUES) {
     const ca = Math.cos(v.a), sa = Math.sin(v.a), tx = -sa, tz = ca;
-    const r0 = v === SOUTH ? WM.z1 + 4 : Ro + 10, r1 = v === SOUTH ? 194 : R_GATE - 16;
+    const r0 = v === SOUTH ? WM.z1 + 4 : Ro + 10, r1 = v === SOUTH ? 194 : R_PAVE - 2;
     const off = v.w / 2 + 1.5;
     for (let r = r0; r <= r1; r += 12) for (const sx of [-1, 1]) {
       const x = ca * r + tx * off * sx, z = sa * r + tz * off * sx;
@@ -375,7 +379,7 @@ export async function build(ctx, params = {}) {
       halos.add([x, lantern.lightY, z], new THREE.Color(1.0, 0.66, 0.36).multiplyScalar(0.55), 2.2);
     }
     // cypress rows through the temple rings (between the avenue and the temples)
-    const c0 = v === SOUTH ? 96 : 98, c1 = v === SOUTH ? 236 : R_GATE - 18, coff = v.w / 2 + 4.6;
+    const c0 = v === SOUTH ? 96 : 98, c1 = v === SOUTH ? 236 : R_PAVE - 4, coff = v.w / 2 + 4.6;
     for (let r = c0; r <= c1; r += 8.5) for (const sx of [-1, 1]) {
       const x = ca * r + tx * coff * sx, z = sa * r + tz * coff * sx, s = 0.85 + rnd() * 0.3;
       treeMats.push(mat4At(x, 0, z, rnd() * 6, s, s * (0.9 + rnd() * 0.25)));
@@ -406,7 +410,7 @@ export async function build(ctx, params = {}) {
       const a = rnd() * TAU, r = 214 + Math.pow(rnd(), 0.7) * 380;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.abs(x) < 24 && z > 0) continue;
-      if (GATES.some(g => Math.abs(wrapA(a - g.a)) < 0.07)) continue;
+      if (sites.some(g => Math.abs(wrapA(a - g.a)) < 0.07)) continue;
       const cl = Math.sin(a * 5 + r * 0.02) + Math.sin(a * 11 - r * 0.013);
       if (cl < 0.1) continue;
       const s = 0.8 + rnd() * 0.6, q = rnd() * 6;
@@ -431,7 +435,7 @@ export async function build(ctx, params = {}) {
       const a0 = v.a + 0.12, a1 = nx.a + (i === sorted.length - 1 ? TAU : 0) - 0.12;
       for (let c = 0; c < 3; c++) {
         const ca = a0 + (a1 - a0) * (c + 0.5) / 3 + (rnd() - 0.5) * 0.08, cr = 176 + rnd() * 20;
-        if (GATES.some(g => Math.abs(wrapA(ca - g.a)) < 0.16)) continue;
+        if (sites.some(g => Math.abs(wrapA(ca - g.a)) < 0.14)) continue;
         const n = 4 + Math.floor(rnd() * 5);
         for (let k = 0; k < n; k++) {
           const a = ca + (rnd() - 0.5) * 9 / cr, r = cr + (rnd() - 0.5) * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 0.75 + rnd() * 0.5;
@@ -446,20 +450,28 @@ export async function build(ctx, params = {}) {
   }
 
   // ---------------------------------------------------------------- the persona temples
-  const placed = layoutTemples(people);
+  // Reserve a rotunda-sized lot for every card, independent of the old
+  // profile arch. Leave the actual profile intact for chat and the inspector.
+  const cards = await previews;
+  const placed = layoutTemples(people.map(p => ({ ...p, arch: 'dome', profile: p })));
   // temples are merged per material within 8 sectors, so the sectors out of view are culled
   const stagings = new Map();
   const stagingAt = a => { const k = sectorKey(Math.cos(a), Math.sin(a)); let g = stagings.get(k); if (!g) stagings.set(k, g = new THREE.Group()); return g; };
   const veils = [], cloth = [], temples = new Map();
   const spawnXZ = [0, 74];
   for (const L of placed) {
-    const p = L.p;
+    const p = L.p.profile;
     const cx = Math.cos(L.a) * L.R, cz = Math.sin(L.a) * L.R, r = faceCentre(L.a);
     // detail by distance from the spawn: near temples get fluted columns at high; beyond ~60 m med and low build lite ones
     const dS = Math.hypot(cx - spawnXZ[0], cz - spawnXZ[1]);
     const near = dS < 50 && DET >= 2, lite = DET < 2 && dS > 60;
     let part;
-    try { part = buildShrine(ctx, p, { detail: near ? 1 : 0, lite, accents: false }); } catch (e) { console.warn('plaza: shrine failed for', p.persona, e); continue; }
+    const card = cards.get(p.persona);
+    if (card) {
+      try { part = previewTemple(ctx, p, card); }
+      catch (e) { console.warn('plaza: using rotunda for', p.persona, e); }
+    }
+    part ||= buildShrine(ctx, L.p, { detail: near ? 1 : 0, lite, accents: false });
     const tf = { x: cx, z: cz, rot: r };
     const pp = placePart(stagingAt(L.a), part, tf);
     colliders.push(...pp.colliders); occluders.push(...pp.occluders);
@@ -494,13 +506,14 @@ export async function build(ctx, params = {}) {
     const g0 = groundOf([pp.ground, ...grounds.slice(0, 2)])(fx, fz);
     const focus = { pos: [fx, g0 + 1.65, fz], look: [cx, info.height * 0.42, cz], fov: 58 };
     triggers.push({ x: tx, z: tz, r: 1.25, go: '#/temple/' + p.persona });
-    const title = p.display_name || p.persona;
-    const interact = { kind: 'shrine', id: p.persona, title, sub: info.tier.name, focus, go: '#/temple/' + p.persona, data: p };
+    const title = card?.called || p.display_name || p.persona;
+    const sub = card ? `${card.name} · ${info.tier.name}` : info.tier.name;
+    const interact = { kind: 'shrine', id: p.persona, title, sub, focus, go: '#/temple/' + p.persona, data: p };
     const proxy = hitProxy(interact, { w: info.halfW * 2, h: info.height + 2, d: info.halfD * 2, pos: [cx, (info.height + 2) / 2, cz] });
     proxy.rotation.y = r; G.city.add(proxy); interactables.push(proxy);
     const poi = { id: p.persona, title, kind: 'shrine', pos: [cx, cz], focus, go: '#/temple/' + p.persona };
     pois.push(poi);
-    labels.add({ pos: [crown[0], crown[1] + 1.1 * info.s, crown[2]], text: title, sub: info.tier.name, kind: 'name', far: 46 });
+    labels.add({ pos: [crown[0], crown[1] + 1.1 * info.s, crown[2]], text: title, sub, kind: 'name', far: 46 });
     temples.set(p.persona, { p, info, crown, col, focus, cx, cz, a: L.a, R: L.R, rot: r, halo: -1, idx: temples.size, glory: p.glory || 0, pulse: 0, door: w(0, d.z), fd, ground: pp.ground, interact: proxy.userData.interact, poi });
   }
   // viewing spots: on the paved promenade, clear of every temple; a three-quarter view when the axis falls on a lawn
@@ -548,7 +561,6 @@ export async function build(ctx, params = {}) {
   for (const [k, st] of stagings) G.city.add(consolidate(st, { shadows, name: 'temples-' + k }));
   G.trees.add(instanceChunks(cypress, treeMats, shadows, sectorKey));
   G.ground.add(K.mesh(merge(aveGeo.pave), pavingAve, { cast: false }));
-  G.city.add(doorVeils(veils, F));
   G.city.add(bannerMesh(cloth, M, shadows));
   const orbs = crownOrbs(temples.size);
   G.city.add(orbs);
@@ -581,62 +593,48 @@ export async function build(ctx, params = {}) {
   const revealOrder = [...temples.values()].sort((p, q) => (q.glory - p.glory) || (Math.hypot(p.cx, p.cz - 74) - Math.hypot(q.cx, q.cz - 74)));
   revealOrder.forEach((t, i) => { t.delay = 0.9 + i * 0.07; });
 
-  // ---------------------------------------------------------------- realm gates and their beacons
-  const gateStage = new THREE.Group();
-  const beams = [];
-  for (const g of GATES) {
-    const area = g.area ? areas.get(g.area) : null;
-    const face = g.forge && forgeOpen ? g.forge : g, dormant = !!g.dormant && face === g;       // what this gate is for this visitor, this build
-    const enabled = !dormant && (area ? area.enabled !== false : true);
-    const hue = area && Number.isFinite(area.hue) ? area.hue : face.hue;
-    const blurb = (area && area.blurb) || face.blurb;
-    const cx = Math.cos(g.a) * R_GATE, cz = Math.sin(g.a) * R_GATE, r = faceCentre(g.a);
-    const tf = { x: cx, z: cz, rot: r };
-    const plat = steppedPlatform(22, 9, 3, 0.22, 0.6);
-    const platMesh = K.mesh(plat.geo, 'travertine'); platMesh.position.set(cx, 0, cz); platMesh.rotation.y = r; platMesh.updateMatrix(); gateStage.add(platMesh);
-    grounds.push((x, z) => { const dx = x - cx, dz = z - cz; if (dx * dx + dz * dz > 400) return undefined; const c = Math.cos(-r), s2 = Math.sin(-r); return plat.ground(dx * c + dz * s2, -dx * s2 + dz * c); });
-    const gate = K.gate({ width: 7.6, height: 14.5, hue });
-    gate.object.traverse(o => { if (o.material && o.material.uniforms && o.material.uniforms.uI && o.material.uniforms.uCol) { if (!enabled) o.visible = false; else { o.material.uniforms.uI.value = 0.85; if (face.veil) o.material.uniforms.uCol.value.setRGB(...face.veil); } } });
-    const gp = placePart(gateStage, gate, { ...tf, y: plat.top }); colliders.push(...gp.colliders);
-    if (enabled) for (const sx of [-1, 1]) {
-      const bz = K.brazier({ scale: 1.15, light: 0 });
-      const [bx, bzz] = toWorld(sx * 6.8, 3.4, tf);
-      const bp = placePart(G.props, bz, { x: bx, z: bzz, y: plat.top, rot: r }); colliders.push(...bp.colliders);
+  // ---------------------------------------------------------------- the outer walk and the houses facing it
+  const landmarks = new Map(), paths = [], borders = [];
+  const ring = (a, b, y) => new THREE.RingGeometry(a, b, 256).rotateX(-Math.PI / 2).translate(0, y, 0);
+  paths.push(ring(158.5, 166, .046));
+  for (const radius of [159.1, 165.4]) borders.push(ring(radius - .09, radius + .09, .067));
+  for (const site of sites) {
+    const { a, title, go } = site, rot = faceCentre(a);
+    const tf = { x: Math.cos(a) * RADIUS, z: Math.sin(a) * RADIUS, rot };
+    const local = (x, z) => toWorld(x, z, tf);
+    const house = buildLandmark(ctx, site);
+    const part = placePart(G.gates, house, tf);
+    updaters.push((t, dt, camera) => house.update(camera.position));
+    colliders.push(...part.colliders); occluders.push(...part.occluders);
+    grounds.push((x, z) => (x - tf.x) ** 2 + (z - tf.z) ** 2 < 400 ? part.ground(x, z) : undefined);
+    const [px, pz] = local(0, 15);
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    grounds.push((x, z) => Math.abs((x - px) * cos - (z - pz) * sin) <= 5 &&
+      Math.abs((x - px) * sin + (z - pz) * cos) <= 4 ? .09 : undefined);
+    paths.push(place(box(10, .09, 8), [px, 0, pz], rot));
+    for (const s of [-1, 1]) {
+      const [x, z] = local(s * 4.53, 15);
+      borders.push(place(box(.16, .03, 8), [x, .09, z], rot));
     }
-    for (const sx of [-1, 1]) {
-      const ob = K.obelisk({ height: 22, base: 1.15, beacon: false });
-      const [ox, oz] = toWorld(sx * 10.5, 3, tf);
-      const op = placePart(gateStage, ob, { x: ox, z: oz, rot: r, y: 0.66 }); colliders.push(...op.colliders);
-      const top = 0.66 + 1.15 * 1.5 + 22 + 1.15 * 1.05;
-      const col = enabled ? hueColor(hue, 0.62) : new THREE.Color(0.35, 0.36, 0.42);
-      halos.add([ox, top, oz], col.clone().multiplyScalar(enabled ? 1.1 : 0.12), enabled ? 9 : 4);
-      // the crown gem itself (shares the orb instancing look but is cheap enough as one mesh per beacon)
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(enabled ? 5 : 0.6) }));
-      gem.position.set(ox, top, oz); gem.scale.y = 1.6; gem.matrixAutoUpdate = false; gem.updateMatrix(); G.gates.add(gem);
-    }
-    // forecourt
-    const [fcx, fcz] = toWorld(0, 5, tf);
-    const fc = forecourtGeometry(14, g.a + Math.PI, 6.5 / 14); fc.translate(fcx, 0, fcz); aveGeo.court.push(fc);
-    const disc = new THREE.CircleGeometry(14, 64); disc.rotateX(-Math.PI / 2); disc.translate(fcx, 0.05, fcz); G.ground.add(K.mesh(prep(disc), pavingAve, { cast: false }));
-    if (enabled) {
-      const beam = F.shaft({ radius: 1.8, height: 340, color: face.beam ? new THREE.Color(...face.beam) : hueColor(hue, 0.62, 0.8), intensity: 1.4, topFade: 200, bottomGlow: 0.0, baseFade: 0.2 });
-      const [bx, bz] = toWorld(0, -2.5, tf);
-      beam.position.set(bx, 13.2, bz); G.gates.add(beam); beams.push(beam);
-      triggers.push({ x: cx, z: cz, r: 2.6, go: face.go });
-    }
-    // far enough back that the whole gate, its lintel and the title stand in frame with air around them
-    const [fx, fz] = toWorld(0, 24, tf);
-    const focus = { pos: [fx, 1.65, fz], look: [cx, 8, cz], fov: 58 };
-    const interact = { kind: 'gate', id: g.id, title: face.title, sub: enabled ? blurb : (dormant ? 'dormant' : 'closed for now'), focus, go: enabled ? face.go : dormant ? '#/realms' : undefined,
-      data: { realm: blurb, state: enabled ? 'open' : (dormant ? 'dormant: waiting for a realm to be dreamed' : 'closed: the realm is resting') } };
-    const proxy = hitProxy(interact, { w: 14, h: 15.5, d: 3, pos: [cx, 8, cz] }); proxy.rotation.y = r;
-    G.gates.add(proxy); interactables.push(proxy);
-    pois.push({ id: g.id, title: face.title, kind: 'gate', pos: [cx, cz], focus, go: enabled ? face.go : undefined });
-    labels.add({ pos: [cx, 17.4, cz], text: face.title, sub: enabled ? '' : dormant ? 'yours to build, or to be let in' : 'dormant', kind: 'title', far: 120, priority: 1 });
-    g._live = { cx, cz, r, tf, enabled, focus };
+    const [x, z] = local(0, PORCH), color = hueColor(site.hue, .7);
+    veils.push({ matrix: new THREE.Matrix4().compose(new THREE.Vector3(x, house.base, z),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(4.85, 5.92, 1)), color });
+    halos.add([x, 5.6, z], color, 6);
+    triggers.push({ x, z, r: 1.85, go });
+    const [fx, fz] = local(0, EYE_BACK);
+    const focus = { pos: [fx, 1.696, fz], look: [x, house.height * .42, z], fov: 68 };
+    // A place and the temple of its inhabitant can share a name, never an id.
+    const poi = { id: 'realm-' + site.id, kind: 'place', title, go, focus, pos: [x, z] };
+    const interact = { ...poi, sub: site.blurb, goLabel: 'Enter', data: { note: 'Walk through the illuminated doorway or choose Enter.' } };
+    const proxy = hitProxy(interact, { w: 24, h: house.height, d: 13, pos: [tf.x, house.height / 2, tf.z] });
+    proxy.rotation.y = rot;
+    G.gates.add(proxy); interactables.push(proxy); pois.push(poi);
+    labels.add({ pos: [x, house.height + 1.6, z], text: title, kind: 'title', far: 135, priority: 1 });
+    landmarks.set(site.id, { interact, outside: local(0, RETURN) });
   }
-  G.gates.add(consolidate(gateStage, { shadows, name: 'gate-stone' }));
-  G.ground.add(K.mesh(merge(aveGeo.court), 'travertine', { cast: false }));
+  grounds.push((x, z) => { const r = x * x + z * z; return r >= 158.5 ** 2 && r <= 166 ** 2 ? .046 : undefined; });
+  G.ground.add(K.mesh(merge(paths), pavingAve, { cast: false }), K.mesh(merge(borders), 'gold', { cast: false }));
+  G.city.add(doorVeils(veils, F));
 
   // ---------------------------------------------------------------- mist, the Commons interactable, labels
   const mist = F.mist({ inner: 30, outer: 260, y: 0.35, layers: 3, color: sky.colors.fog.clone().lerp(new THREE.Color(0xb0a4c8), 0.35), opacity: 0.1 });
@@ -656,7 +654,7 @@ export async function build(ctx, params = {}) {
   if (buildScope) {
     try {
       scope = await buildScope(ctx, 'plaza', { slots: wallSlots, lots, ground: (x, z) => groundOf(grounds, 0)(x, z),
-        avoid: (x, z, r) => { const d = Math.hypot(x, z); return d + r > 92 && d - r < 185; } });   // not in the temple rings or the gates
+        avoid: (x, z, r) => { const d = Math.hypot(x, z); return d + r > 92 && d - r < RADIUS + 14; } });
       if (scope) {
         if (typeof scope.ground === 'function') grounds.push(scope.ground);
         if (scope.object) G.props.add(scope.object);
@@ -783,6 +781,7 @@ export async function build(ctx, params = {}) {
   let spawn = { pos: [0, 74], yaw: 0, pitch: 0.1 };
   let arrival = { from: { pos: [0, 3.4, 224], look: [0, 16, 0], fov: 44 }, secs: 5.2 };
   const from = String(params.from || '');
+  const returning = landmarks.get(from.replace(/^place:/, '').replace(/^own:/, 'own-'));
   const sanctumOf = /^(?:sanctum|temple)[:/](.+)$/.exec(from);
   const back = sanctumOf ? sanctumOf[1] : (from === 'sanctum' ? lastTemple : null);
   if (back === 'commons') {
@@ -793,14 +792,14 @@ export async function build(ctx, params = {}) {
     const t = temples.get(back);
     spawn = { pos: [t.focus.pos[0], t.focus.pos[2]], yaw: Math.atan2(t.focus.pos[0], t.focus.pos[2]) };
     arrival = null;
-  } else if (from && gateOf(from)) {
-    const g = GATES.find(x => x.id === gateOf(from));
-    const [sx, sz] = toWorld(0, 13, g._live.tf);
+  } else if (returning) {
+    const [sx, sz] = returning.outside;
     spawn = { pos: [sx, sz], yaw: Math.atan2(sx, sz) };
     arrival = null;
   } else if (from) arrival = null;
   if (params.sub === 'commons') { spawn = { pos: [0, 8.5], yaw: 0 }; arrival = null; }
   if (params.sub && temples.has(params.sub)) { const t = temples.get(params.sub); spawn = { pos: [t.focus.pos[0], t.focus.pos[2]], yaw: Math.atan2(t.focus.pos[0], t.focus.pos[2]) }; arrival = null; }
+  if (params.sub && landmarks.has(params.sub.replace(/^realm-/, ''))) arrival = null;
 
   // ---------------------------------------------------------------- the realm
   let t0 = -1, pendingAltar = false;
@@ -818,7 +817,7 @@ export async function build(ctx, params = {}) {
 
   const realm = {
     id: 'plaza', title: 'Hall of Temples',
-    subtitle: people.length ? `${people.length} temples around the Commons` : 'the Commons, at blue hour',
+    subtitle: [people.length && `${people.length} temples`, landmarks.size && `${landmarks.size} realms on the outer walk`].filter(Boolean).join(' · ') || 'the Commons, at blue hour',
     scene, colliders, occluders, ground, bounds: { r: BOUNDS }, oracle: { dist: 260 },
     water: [{ rect: [-WM.w / 2 - 0.5, WM.z0 - 0.5, WM.w / 2 + 0.5, WM.z1 + 0.5] }],      // nobody who is called walks through the mirror (figure/spots.js)
     spawn, arrival: arrival || undefined,
@@ -877,8 +876,8 @@ export async function build(ctx, params = {}) {
       if (sub === 'commons') { focusAltar(); return; }
       const t = temples.get(sub);
       if (t) { nav.focus(t.focus, null); return; }
-      const g = GATES.find(x => x.id === sub);
-      if (g) nav.focus(g._live.focus, null);
+      const site = landmarks.get(sub.replace(/^realm-/, ''));
+      if (site) nav.focus(site.interact.focus, site.interact);
     },
     update(t, dt, camera) {
       if (t0 < 0) t0 = t;

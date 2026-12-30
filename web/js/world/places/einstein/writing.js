@@ -1,4 +1,4 @@
-// HIS HAND AT THE BLACKBOARD.  Fetched only when he is here himself (room.js, `met`; web/js/figure/resident.js).  The lesson (ui/board.js) knows nothing
+// HIS HAND AT THE BLACKBOARD.  Attached when the writer is present (room.js, `met`; web/js/figure/resident.js).  The lesson (ui/board.js) knows nothing
 // of it: it writes as it always did, and this puts the writer under the chalk.
 //
 // The board is six metres wide and its upper edge three metres high; a man of his height reaches up to two.  So he writes as lecturers did who had such a wall:
@@ -9,15 +9,15 @@
 //
 // The order of it: the lesson wants to write -> it is held (surface.hold), he gets up or breaks off and goes to that side of the board, takes the holder out, and the
 // chalk begins; he takes a small step along when the line goes away from him, and walks when it begins again at the other end; when nothing more comes he puts it away and goes to stand beside his board, so that
-// what he wrote can be read.  It never waits long for him: PATIENCE when he comes to the board, CATCH when he changes sides, then the chalk goes on by itself and he takes it up when he is there
+// what he wrote can be read. PATIENCE is the time he can be stuck on the way in, CATCH the wait when he changes sides, then the page can finish quietly
 // (measured on one lesson that leaps from side to side: longer waits made it stand still for a minute in all, 0.12.0; shorter ones, and he walked behind it and wrote nothing himself).
 import { THREE } from '../../../core/engine.js';
 import { BOARD } from './board.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const PATIENCE = 9, CATCH = 3.5, OUT = 1.15, LINGER = 2.2, LONG = 1.45, SHORT = 0.15, FAR = 1.8;          // seconds, metres: the holder at its longest and in the pocket; FAR: so long the chalk waits while he goes along the board to a line out of his reach
-const STAND = 4.45, FIRST = ['slate2', -1.2];          // where he stands: metres of the room; the spot he goes to first (spots.js): a page begins at its left, and from here his holder reaches the edge and the middle too
-const ALONG = [['slate', -2.5], FIRST, ['slate3', 0.1], ['slate4', 1.25]], WALKS = 1.75, CARRY = 0.55;          // the spots before the board: further than WALKS metres he does not shuffle, he walks, the holder drawn in and carried before him
+const STAND = 4.45, FIRST = ['slate', -2.5];          // the first line starts at the upper left, out of reach from the middle
+const ALONG = [FIRST, ['slate2', -1.2], ['slate3', 0.1], ['slate4', 1.25]], WALKS = 1.75, CARRY = 0.55;          // the spots before the board: further than WALKS metres he does not shuffle, he walks, the holder drawn in and carried before him
 
 /** The brass holder: three tubes that draw out of one another, and the chalk in the last.  It lies along +y, its chalk's tip at 0. */
 function holder(brass) {
@@ -34,12 +34,19 @@ export function atTheBoard({ scene, surface, live, brass }) {
   // ---- the lesson, listened to
   const nib0 = surface.nib; surface.nib = (p, down, col) => { last = p ? [p[0], p[1], down] : null; nib0(p, down, col); };
   const upTo = (n) => { state = n; t = 0; };
+  // A companion can start across the room, facing the visitor. Give the walk
+  // its normal errand deadline, but still release the lesson if he stalls.
+  let lastX, lastZ, lastYaw;
+  function progress() {
+    lastX = st.x; lastZ = st.z; lastYaw = st.yaw; waited = 0;
+  }
   surface.hold = () => {
     if (dead) return false; asked = 0.25; if (state === 'writing') return (out > 0.12 && behind < FAR) || rise < 1; if (state === 'off') begin();
+    if (state === 'out') return true;
     return waited < (state === 'carry' ? CATCH : PATIENCE) && state !== 'refused';
   };
   function begin() {
-    waited = 0; upTo('going'); err = fig.errand(FIRST[0]); if (err.state === 'ended') upTo('refused');
+    progress(); upTo('going'); err = fig.errand(FIRST[0]); if (err.state === 'ended') upTo('refused');
   }
   function gone() { fig.hold(null); fig.watch(null); fig.work(false); h.group.visible = false; stick.visible = true; w = 0; }
 
@@ -76,6 +83,9 @@ export function atTheBoard({ scene, surface, live, brass }) {
   function show(p, d, l) { h.group.visible = true; h.set(l); h.group.position.copy(p).addScaledVector(d, l); h.group.quaternion.copy(q.setFromUnitVectors(up, cA.copy(d).negate())); h.chalk.material.color.copy(stick.material.color); }
 
   return {
+    // Let the lesson use its non-moving fallback when a distant line
+    // exceeded the wait budget, just as for a blocked approach.
+    get unavailable() { return state === 'writing' && out > 0.12 && behind >= FAR; },
     get state() { return state; }, get steps() { return steps; }, get walks() { return walks; }, get length() { return L; }, get hand() { return hand; }, get tip() { return h.group.position; },
     /** Called by the room before he moves. */
     update(dt) {
@@ -84,6 +94,7 @@ export function atTheBoard({ scene, surface, live, brass }) {
       if (state === 'refused') { fig.watch(last ? stick.position : null); if (idle > 1) { fig.watch(null); upTo('off'); } return; }
       if (state === 'going') {
         if (err.state === 'ended') { fig.watch(null); upTo('refused'); return; }
+        if (waited < PATIENCE && (Math.hypot(st.x - lastX, st.z - lastZ) > 0.1 || Math.abs(st.yaw - lastYaw) > 0.25)) progress();
         if (err.state === 'there' && st.mode === 'idle' && !st.rs.leg) { tip.copy(stick.position); if (tip.x < 5.4) tip.set(BOARD.x - 0.01, 1.9, FIRST[1] + 0.4); slow.set(0, 0, 0); shown.copy(tip); off_ = true; fig.work(true); fig.hold(holds, 'R'); fig.watch(look.copy(tip)); upTo('out'); L = SHORT; }
         else if (idle > 6) { fig.dropErrand('nothing to write'); upTo('off'); }
         return;

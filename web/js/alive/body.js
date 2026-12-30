@@ -43,6 +43,7 @@ export function createBody({ host, him = () => null, find = () => null, light = 
   const fig = () => { try { const h = host(); return h && h.state === 'in' && h.figure ? h.figure : null; } catch (e) { return null; } };
   const clips = f => (typeof f.gestures === 'function' ? f.gestures() : []);
   let face = {}, from = {}, to = {}, t0 = -99, until = Infinity, last = null, feeling = {}, era = 0;
+  let chatErrand = null;
 
   function can() {
     const f = fig(); if (!f) return { moods: [], gestures: [], things: {}, spots: [], look: false, show: false };
@@ -91,9 +92,11 @@ export function createBody({ host, him = () => null, find = () => null, light = 
   async function walk(f, id) {
     if (!(f.places || []).some(p => p.id === id)) return { ok: false, why: 'not_here' };
     if (f.state.place === id && (f.state.mode === 'idle' || f.state.mode === 'wait')) return { ok: true, at: id };
-    const e = f.errand(id);
-    while (e.state === 'going') { await wait(every); if (fig() !== f) return { ok: false, why: 'she_moved_on' }; }
-    return e.state === 'there' ? { ok: true, at: id } : { ok: false, why: ENDED[e.why] || 'no_way' };
+    const e = chatErrand = f.errand(id);
+    try {
+      while (e.state === 'going') { await wait(every); if (fig() !== f) return { ok: false, why: 'she_moved_on' }; }
+      return e.state === 'there' ? { ok: true, at: id } : { ok: false, why: ENDED[e.why] || 'no_way' };
+    } finally { if (chatErrand === e) chatErrand = null; }
   }
   /** Her eyes, and her body if she must: to him, or to a thing with a place in the realm. */
   function look(f, a) {
@@ -127,6 +130,13 @@ export function createBody({ host, him = () => null, find = () => null, light = 
     /** Where she stands, or null. */
     get at() { const f = fig(); return f ? { x: f.state.x, y: f.state.y, z: f.state.z, yaw: f.state.yaw } : null; },
     calm() { const f = fig(); if (f && t0 >= 0) feel(f, {}, 1); feeling = {}; },
-    stop() { era++; const f = fig(); if (f && f.dropErrand) f.dropErrand('given up'); },
+    // Closing or silencing chat must not cancel a walk started by the room
+    // (e.g. a lesson), even if it replaced a chat request for the same spot.
+    stop() {
+      era++;
+      const f = fig();
+      if (chatErrand && f?.state?.errand === chatErrand) f.dropErrand?.('given up');
+      chatErrand = null;
+    },
   };
 }

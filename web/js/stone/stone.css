@@ -124,3 +124,11 @@ body.st-is-apart :is(.stick, .compass) { display: none !important; }            
 .st-offerings legend { color: var(--gold); padding: 0 6px; }
 .st-offerings textarea[readonly] { color: var(--mist); background: transparent; }
 .st-melt li { overflow-wrap: anywhere; }
+
+/* Keep walking controls usable when chat is folded to the microphone. */
+#hud > .ch.mini > .ch-pair:has(.tg-pair:not([hidden])) {
+  display: block; pointer-events: auto; max-width: 100%;
+}
+#hud > .ch.mini .tg-pair { justify-content: flex-end; padding: 0; gap: 6px; }
+#hud > .ch.mini .tg-b { min-height: 44px; padding: 6px 10px; font-size: 16px; gap: 6px; background: rgba(9, 10, 23, .9); }
+#hud > .ch.mini .tg-b kbd { display: none; }

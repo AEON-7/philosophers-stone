@@ -11,20 +11,24 @@
 //   promised(reply, same) -> the place her words take him to, or null
 
 import { ROOMS } from '../world/places/rooms.js';
+import { parts as riverParts, alone as riverNames } from '../world/places/thoth/words.js';
 
 /** What people call the places: the address (world/places/index.js, scopeOf), and the words. */
 const CALLED = {
   hall: 'hall of temples|main hall|great hall|main temple|plaza|clearing|hall', forge: 'forge',
   library: 'grand library|library', valley: 'dojo on the snow mountain|snow dojo|dojo|snow mountain', cave: "plato's cave|cave",
   'house:einstein': "einstein's country|einstein's town", 'house:tesla': "tesla's laboratory|tesla's lab|laboratory|lab",
+  'house:celina': "celina's palace of the moon|celina's palace|palace of the moon|her palace|palace",
+  'house:thoth': "thoth's river|thoth's realm|river of thoth|river", musichall: 'music hall',
 };
 /** Parts of a place with words of their own: [half, stop?, words].  In the place itself they need no more than their name. */
 const PARTS = {
   'house:einstein': [['room', 'board', 'blackboard|chalkboard'], ['room', '', "professor's room|professor's office|professor's study|einstein's study|einstein's office|einstein's room|study|office"], ['square', 'lake', 'lake'], ['square', '', 'square']],
+  'house:thoth': riverParts,
   library: [['hall', '', 'bowl of books'], ['quay', '', 'harbour of the library|harbour|harbor']], cave: [['mouth', '', 'mouth of the cave']],
 };
 /** Said by themselves, from anywhere, these name one place only. */
-const ALONE = new Set(['bowl of books', 'harbour of the library', 'mouth of the cave', 'blackboard', "professor's room", "professor's office", "professor's study", "einstein's study", "einstein's office", "einstein's room"]);
+const ALONE = new Set([...riverNames, 'bowl of books', 'harbour of the library', 'mouth of the cave', 'blackboard', 'chalkboard', "professor's room", "professor's office", "professor's study", "einstein's study", "einstein's office", "einstein's room"]);
 
 /** The rooms of a great house (world/places/rooms.js) by every name they have. */
 const NOT_HIS = new Set(['wardrobe', 'garden', 'island', 'approach', 'vistas']);
@@ -34,9 +38,11 @@ export const clauses = s => flat(s).split(/[.!?;,:\n\u2014\u2013]+|\s-\s/).map(c
 
 /* ---- the verbs ---- */
 const US = '(?:me|us)(?: both| all)?';
-const TAKE = new RegExp(`\\b(?:take|bring|lead|guide|walk|fly|teleport|transport|escort|carry|move|send|beam) ${US}(?![\\p{L}'])`, 'u');
+const TAKE = new RegExp(`\\b(?:(?:take|bring|lead|guide|walk|fly|teleport|transport|escort|carry|move|send|beam) ${US}|lead the way(?= to ))(?![\\p{L}'])`, 'u');
 const GO = /\b(?:let's|lets|let us|shall we|can we|could we|may we|we should|we could|can i|could i|may i|i want to|i wanna|i'd like to|i would like to|i'd love to|i would love to|we want to|we'd like to|we'd love to)(?: both| all| now| just| please| maybe| finally)* (?:go|head|travel|teleport|walk|fly|move|return|visit|see|explore)(?![\p{L}'])/u;
-const IMPERATIVE = /^(?:go|head|travel|teleport|fly|return|visit)(?![\p{L}'])/u;
+// The prefix is checked against the addressee and LEAD below: “Celina please
+// go to your palace” is a command even without a comma in the transcript.
+const IMPERATIVE = /\b(?:go|head|travel|teleport|fly|return|visit)(?![\p{L}'])/u;
 const SHOW = new RegExp(`\\bshow ${US}(?![\\p{L}'])`, 'u');
 /** What may stand before the verb in a sentence that asks. */
 export const LEAD = /^(?:(?:hey|hi|hello|ok|okay|so|and|then|now|well|oh|ah|yes|yeah|yep|sure|please|just|alright|all right|great|good|perfect|wonderful|dear|my|friend|actually|first|next|come on|come|can|could|will|would|you|i want you to|i need you to|i'd like you to|i would like you to|i'd love for you to|i'd love you to|i would love you to|why don't you|go ahead and|if you want|if you like|if you can|to) )*$/;
@@ -58,10 +64,21 @@ for (const [w, ...at] of [...table]) if (w.includes("'s ")) { const bare = w.rep
 table.sort((a, b) => b[0].length - a[0].length);
 const starts = (s, w) => s === w || s.startsWith(w + ' ') || (s.startsWith(w + "'s ") && !w.includes("'"));
 
+// The town and the office are distinct routes. A walk to the house gate
+// lands in the square, not in the nested room that the visitor asked for.
+export const officeRoute = hash => /^#\/house\/einstein\/room(?:\/|$)/.test(hash);
+const einsteinName = /^(?:(?:albert )?(?:einstein|einstien|eintien)|albert)(?= |$)/;
+
 /** The place at the very beginning of `s`: { to, left } or null.  `own`: a word before it said that it is hers ('your room', 'my temple'). */
 function named(s, { persona = '', who = '', place = '', people = [] }, own) {
-  const name = flat(who), house = CALLED['house:' + persona] ? 'house:' + persona : '', home = house || 'temple:' + persona;
+  const name = flat(who), house = persona === 'plato' ? 'cave' : CALLED['house:' + persona] ? 'house:' + persona : '', home = house || 'temple:' + persona;
   const give = (id, half, stop, w) => ({ to: half ? (id === place ? { is: 'half', id: half } : { is: 'place', id, half }) : { is: 'place', id }, ...(stop ? { stop } : {}), left: s.slice(w.length).trim() });
+  const office = /^(?:(?:albert )?(?:einstein|einstien|eintien)|albert)'?s (?:country (?:the )?)?(?:professor'?s )?(?:room|office|study)\b/.exec(s);
+  if (office) return give('house:einstein', 'room', '', office[0]);
+  if (persona === 'einstein') {
+    const work = /^(?:his |own )?(?:office|study)\b/.exec(s);
+    if (work) return give('house:einstein', 'room', '', work[0]);
+  }
   const hers = own || (name && s.startsWith(name + "'s ")), t = name && s.startsWith(name + "'s ") ? s.slice(name.length + 3) : s;
   if (hers && persona) {
     const cut = s.length - t.length, m = /^(?:own )?(?:(temple|sanctum|shrine)|(home|house|place|palace|realm|world))(?![\p{L}'])/u.exec(t);
@@ -105,8 +122,18 @@ export function wish(text, world = {}) {
   const all = clauses(t); let found = null;
   for (const c0 of all) {
     const c = c0.replace(KIND, ' ').replace(/\s+/g, ' ').trim();
-    const m = TAKE.exec(c) || GO.exec(c) || IMPERATIVE.exec(c) || SHOW.exec(c); if (!m) continue;
-    const before = c.slice(0, m.index).trim(), rest = c.slice(m.index + m[0].length), kind = TAKE.exec(c) ? 'take' : SHOW.exec(c) ? 'show' : IMPERATIVE.exec(c) ? 'go' : 'we';
+    const take = TAKE.exec(c), we = GO.exec(c), go = IMPERATIVE.exec(c);
+    const m = take || we || go || SHOW.exec(c); if (!m) continue;
+    const rest = c.slice(m.index + m[0].length), kind = take ? 'take' : we ? 'we' : go ? 'go' : 'show';
+    // Speech recognition often omits the comma in “Celina, can you take me …”.
+    // Remove only the current addressee, preserving every other word (especially negation).
+    let before = c.slice(0, m.index).trim();
+    if (world.persona === 'einstein') before = before.replace(einsteinName, '').trim();
+    for (const name of [flat(world.who), flat(world.persona)]) {
+      if (name && (before === name || before.startsWith(name + ' '))) { before = before.slice(name.length).trim(); break; }
+    }
+    if (kind === 'go' && before && !LEAD.test(before + ' ')) continue;
+    if (kind === 'go' && /^go (?:back )?home$/.test(c.slice(m.index))) continue; // dismissal, not a trip
     if (before && !LEAD.test(before + ' ') && !(JOINED.test(before) && !TOLD.test(before))) continue;
     if (LATER.test(rest)) continue;
     const f = find(rest, world);

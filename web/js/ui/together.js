@@ -2,13 +2,14 @@
 // and the quiet strip of a walk.  Small, and always there; what does the walking is figure/together.js, loaded when one of these is first wanted.
 //
 //   const T = createTogetherUi(ctx);  ctx.together = T;
-//   T.travel(hash, persona | [..])   the talk leads there: she comes along                       -> Promise
+//   T.travel(hash, persona | [..])   the addressed companion guides a trip when possible           -> Promise
 //   T.follow(persona, on)  T.lead({ persona, to, route })                                         -> Promise<{ ok, say, why? }>
 //   T.walkOn()  T.stayHere()  T.elsewhere()  T.end()  T.brake() (Esc: true when it stopped something)
 //   T.state -> { following: persona | null, walk: null | { persona, name, stage, title, note, inStep, paused } }      T.on(fn) -> off
 import { h } from './hud.js';
 import { createSight } from '../core/sight.js';
 import { meetsFigure } from '../core/local.js';
+import { officeRoute } from '../alive/wish.js';
 
 const KEY = 'empyrean-follow-me', NEAR = 5;
 const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(the|a|an) /, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -164,13 +165,22 @@ export function createTogetherUi(ctx) {
   const api = {
     /** personas: one, or several (a talk of several goes somewhere: two at most have room beside him). */
     async travel(hash, personas) {
+      if (location.hash === hash) { if (C?.state) C.end(); return; }
+      const office = officeRoute(hash);
+      if (office && C?.state) C.end();
+      // Use the same targeted walk as L, including doors and cross-realm
+      // transitions. A declined or interrupted walk must never teleport later.
+      if (!office && typeof personas === 'string' && nav.mode === 'pilgrim' && !ctx.realm?.place?.crossing && mayLead(personas)) {
+        const trip = await api.lead({ persona: personas, to: hash, quiet: true });
+        if (trip.ok) return trip.there;
+      }
       const all = []; for (const p of [].concat(personas)) if (all.length < 2 && (ctx.comes(p) || await inPerson(p))) all.push(p);
       const persona = all[0]; if (!persona) { ctx.go(hash); return; }                                  // (nobody to come along: he goes, as he always did)
       // (not kept waiting for the code: she comes after them as soon as it is there)
       let gone = false; const come = need().then(c => { if (!c.state || all.includes(c.state.persona)) for (const p of all) c.along(p, { ...who(p), ...(ctx.comes(p) ? {} : { invited: true }) }, gone); }).catch(() => {}); await Promise.race([come, new Promise(r => setTimeout(r, 1200))]);
       gone = true; leaving = hash; ctx.go(hash); setTimeout(() => { if (leaving === hash) leaving = null; }, 1500);
     },
-    async follow(p, on = true, quiet = false) { p = p || meant(); if (!p || !ctx.comes(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; if (!on && !C && wanted === p) { keep(null); changed(); return { ok: true, say: '' }; } try { const c = await need(); if (on && wanted && wanted !== p) c.follow(wanted, false); const r = c.follow(p, on, who(p)); if (!on && wanted === p) keep(null); if (r.say && !quiet) ctx.bell.say(r.say, on ? 7 : 4, '', on ? 5 : 0); changed(); return r; } catch (e) { return failed; } },
+    async follow(p, on = true, quiet = false) { p = p || meant(); if (!p || !ctx.comes(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; if (!on && !C && wanted === p) { keep(null); changed(); return { ok: true, say: '' }; } try { const c = await need(); if (on && c.state?.persona === p) c.end(); if (on && wanted && wanted !== p) c.follow(wanted, false); const r = c.follow(p, on, who(p)); if (!on && wanted === p) keep(null); if (r.say && !quiet) ctx.bell.say(r.say, on ? 7 : 4, '', on ? 5 : 0); changed(); return r; } catch (e) { return failed; } },
     async lead(o = {}) { const p = o.persona || meant(); if (!p || !mayLead(p)) return { ok: false, why: 'nobody', say: 'Nobody is with you' }; try { const c = await need(), r = c.lead({ ...o, persona: p, who: who(p) }); if (!r.ok && !o.quiet) ctx.bell.say(r.say, 5); changed(); return r; } catch (e) { return failed; } },
     walkOn: () => !!(C && C.walkOn()), stayHere: () => !!(C && C.stayHere()), elsewhere: () => !!(C && C.elsewhere()), end: () => { const n = C && C.state && C.state.name, r = !!(C && C.end()); if (r) ctx.bell.say(`${n} is with you`, 3); return r; },
     /** Esc.  The first press stops her and his view at once; pressed again there, the walk is over. */

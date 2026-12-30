@@ -125,12 +125,15 @@ class Replies(unittest.TestCase):
         for name, kind in (('WebSearch', 'look'), ('read_file', 'look'), ('mcp__stone__find_books', 'look'), ('Bash', 'does'), ('send_mail', 'does'), ('memory', 'note'), ('whatever', 'does'), ('mcp__a_b__delete_and_search', 'does')):
             self.assertEqual(told.tool_kind(name), kind, name)
 
-    def test_group_blackboard_requires_the_room_persona_and_live_surface(self):
+    def test_group_blackboard_is_shared_only_in_the_room_with_a_live_surface(self):
         note = {'place': 'house:einstein', 'half': 'room', 'can': {'board': True}}
         def instructions(who='einstein', **changes):
             return '\n'.join(told.place(who, FOLK, {**note, **changes}))
         self.assertIn('```board', instructions())
-        self.assertNotIn('```board', instructions('will'))
+        self.assertIn('use it by default', instructions())
+        self.assertIn('```board', instructions('will'))
+        self.assertNotIn('use it by default', instructions('will'))
+        self.assertNotIn('```board', instructions('will', can={}))
         self.assertNotIn('```board', instructions(half='square'))
         self.assertNotIn('```board', instructions(place='house:tesla'))
         self.assertNotIn('```board', instructions(can={}))

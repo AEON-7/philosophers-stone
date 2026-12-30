@@ -139,8 +139,35 @@ export function createCodex(ctx, ui) {
   // settings
   const QUAL = [['high', 'High'], ['med', 'Medium'], ['low', 'Low'], ['still', 'Still']];
   let soundSwitch, volume, unMeta = null;
+  function walkerSettings(player) {
+    const option = (value, text) => h('option', { value, text });
+    const pick = h('select', { class: 'btn', id: 'cx-walker', style: 'max-width:65%;color-scheme:dark' },
+      option('visitor', 'Visitor'), option('off', 'Hide body'));
+    pick.value = player.id;
+    ui.loadPersonas().then(people => {
+      for (const p of people) if (p.persona) pick.append(option(p.persona, ui.personaName(p.persona)));
+      pick.value = player.id;
+    });
+    pick.addEventListener('change', () => player.wear(pick.value));
+    const group = h('div', { class: 'set-group' }, h('h3', { class: 'set-h', text: 'First person' }),
+      h('div', { class: 'set-line' }, h('label', { for: 'cx-walker', text: 'Walk as' }), pick),
+      h('p', { class: 'set-note', text: 'Look down to see your outfit. Click a person or object to reach out. This changes your appearance on this device, not your conversations.' }));
+    if (navigator.xr) {
+      const vr = h('button', { class: 'btn', type: 'button', text: 'Enter VR', onclick: async () => {
+        vr.disabled = true;
+        try { await player.enterVR(); close(); }
+        catch { ui.toast('Could not start VR. Check headset connection and browser permissions.'); }
+        finally { vr.disabled = false; }
+      } });
+      navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+        if (ok) group.append(vr, h('p', { class: 'set-note', text: 'Use a pinch or controller select to interact. Aim at the ground to walk. Hand tracking requires a compatible headset.' }));
+      }).catch(() => {});
+    } else group.append(h('p', { class: 'set-note', text: 'VR needs a WebXR browser on HTTPS or localhost.' }));
+    return group;
+  }
   function renderSettings() {
     const p = panes.settings; p.textContent = '';
+    if (ctx.engine.player) p.append(walkerSettings(ctx.engine.player));
     const cur = ui.ls.get('empyrean-quality', '') || ctx.engine.quality || (ctx.tier && ctx.tier.name) || 'high';
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Render quality' }, QUAL.map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(cur === v), text: label,
       onclick: () => { ui.ls.set('empyrean-quality', v); const u = new URL(location.href); u.searchParams.delete('quality'); ui.toast('Re-raising the realm at ' + label.toLowerCase() + ' quality…'); setTimeout(() => { location.href = u.href; }, 500); } })));

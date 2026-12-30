@@ -16,12 +16,13 @@ import { createMic } from './voice/mic.js';
 import { voiceFetch, voiceHeaders } from './voice/net.js';
 import { sigilCanvas } from './voice/sigil.js';
 import { createFilter, clean } from '../lib/talk-marks.js';
+import { lessonIntent } from '../lib/board-talk.js';
 import { addressOf, routeOf, openPlaces } from '../alive/sense.js';
 import { createVoices } from './circle-voices.js';
 import { createGathering } from '../figure/circle.js';
 import { invitation, farewell, EVERYBODY, count, endingOf, howOf, lampOf, LAMPS, listed } from './circle-words.js';
 import { meeting } from '../alive/meet.js';
-import { mayGather, wish, promised, fold } from '../alive/wish.js';
+import { mayGather, wish, promised, fold, officeRoute } from '../alive/wish.js';
 import { leadWords, goalIn } from '../alive/lead-words.js';
 import { consents, declines } from '../alive/consent.js';
 import { resolve } from '../alive/acts.js';
@@ -137,7 +138,7 @@ export function createCircle(ctx) {
   const slate = lines => ctx.board.slate(lines), draw = t => renderBlocks(parseMarkdown(t), document, ctx.board ? slate : null);
   function lineOf(n, who, r) {
     const L = { n, who, r, text: '', shown: false, whole: false, over: false, dirty: true, at: 0, how: null, acts: [], draws: [], what: [], el: null, body: null, foot: null, tools: [] };
-    L.ear = createFilter({ blocks: EAR, marks: true, knows: G.knows(who) }); L.eye = createFilter({ blocks: EYE, marks: true, knows: G.knows(who) }); rows.set(n, L); return L;
+    L.ear = createFilter({ blocks: EAR, marks: true, knows: G.knows(who), dollars: () => ctx.board?.writes?.(who) }); L.eye = createFilter({ blocks: EYE, marks: true, knows: G.knows(who) }); rows.set(n, L); return L;
   }
   function show(L) {
     if (!L.shown || L.gone) return; const p = L.who;
@@ -151,7 +152,19 @@ export function createCircle(ctx) {
   function acted(L, letters) { while (L.acts.length && L.acts[0].at <= letters) { const a = L.acts.shift(); if (a.do === 'go') wants(L.who, a.target); else G.act(L.who, a); } while (L.draws.length && L.draws[0].at <= letters) { const d = L.draws.shift(); try { ctx.chat?.lay?.(L.who, d.lines); } catch (e) { console.warn('the board:', e && e.message); } } }
   function hear(L, x) {
     let had = L.heard || 0; for (const a of x.acts) L.acts.push(a);
-    for (const p of x.parts) { if ('say' in p) { voices.word(L.n, p.say); had += p.say.length; } else if (p.open) L.now = { is: p.open, lines: [], at: had }; else if ('line' in p) L.now?.lines.push(p.line); else if (p.close && L.now) { if (L.now.is === 'board' && L.now.lines.length) L.draws.push(L.now); L.now = null; } }
+    for (const p of x.parts) {
+      if ('say' in p) { voices.word(L.n, p.say); had += p.say.length; }
+      else if (p.open) L.now = { is: p.open, lines: [], at: had };
+      else if ('line' in p) L.now?.lines.push(p.line);
+      else if (p.close && L.now) {
+        if (L.now.is === 'board' && L.now.lines.length) {
+          L.hasBoard = true;
+          if (L.lesson) ctx.chat?.lay?.(L.who, L.now.lines);
+          else L.draws.push(L.now);
+        }
+        L.now = null;
+      }
+    }
     L.heard = had;
   }
 
@@ -161,6 +174,7 @@ export function createCircle(ctx) {
     const r = run; if (!r || r.done) return null;
     const p = atOnce ? voices.cut() : voices.after(), at = p || { n: r.lines.some(L => L.n === last) ? last : 0 };
     for (const L of r.lines) { if (L.n > at.n || (L.n === at.n && at.letters === 0)) { L.gone = true; L.el?.remove(); } else if (L.n === at.n && at.letters !== undefined) { L.text = upTo(L.text, at.letters); L.whole = true; L.how = null; L.dirty = true; L.acts.length = L.draws.length = 0; show(L); } }
+    for (const L of r.lines) L.lesson?.('');
     r.stopping = r.done = r.old = true; r.heard = at; r.passed = []; G.quiet(); return at;
   }
   const upTo = (t, n) => { if (n >= t.length - 2) return t; const m = /[.!?…]["”’)]*(?=\s|$)/g; m.lastIndex = Math.max(0, n - 3); const e = m.exec(t); return e ? t.slice(0, e.index + e[0].length) : t; };
@@ -174,6 +188,7 @@ export function createCircle(ctx) {
   async function stream(what, body, mode) {
     const g = gen, heard = breakIn(false) || (run && run.heard) || undefined;
     const r = run = { mode, live: true, done: false, lines: [], passed: [], away: [], who: null, n: 0, left: 0, waits: null, close: null, ask: null, odd: null, text: '', go: '', tool: '', wait: '' }; notice.hidden = true; G.meant(null); paint();
+    r.question = body.text || body.task || '';
     let failed = null;
     try { await api.stream(doc.id, what, { ...body, ...(heard ? { heard } : {}), notes: G.notes(body.text || body.task || '') }, { onEvent: (name, d) => { if (g === gen) event(r, name, d); } }); } catch (e) { failed = e; }
     if (g !== gen) return; r.live = false; r.who = null; r.tool = r.wait = '';
@@ -184,12 +199,17 @@ export function createCircle(ctx) {
   function event(r, name, d) {
     if (name === 'next') {
       const L = lineOf(d.n, d.who, r); r.lines.push(L); r.who = d.who; r.n = d.n; r.why = d.why; r.tool = r.wait = ''; if (typeof d.left === 'number') r.left = d.left; if (r.old) { L.gone = true; return; } r.passed = r.passed.filter(p => p !== d.who); fresh.delete(d.who);
+      if (ctx.board?.writes?.(d.who)) {
+        L.lesson = ctx.board.prepare?.(d.who, r.question);
+        if (L.lesson && lessonIntent(r.question) !== 'off') r.question = '';
+      }
       voices.line(d.n, d.who, { aloud: aloud(d.who) }); G.meant(voices.current ? undefined : d.who);
     } else if (name === 'word') { const L = rows.get(d.n); if (!L || L.gone) return; const a = L.ear.push(d.text), b = L.eye.push(d.text); if (r.old) return; r.tool = ''; L.text += b.show; hear(L, a); L.dirty = true; }
     else if (name === 'tool') { const L = rows.get(d.n); if (d.note && L) L.noted = true; r.tool = d.note ? `${nameOf(r.who)} makes a note…` : `${nameOf(r.who)}: ${toolPhrase(d.name)}`; }
     else if (name === 'end') {
       const L = rows.get(d.n); r.who = null; r.tool = ''; if (!L || L.gone || r.old) { if (L && r.old) voices.end(d.n); return; }
       hear(L, L.ear.end()); L.whole = true; L.how = d.how; L.to_ = d.to && d.to !== HIM && here().includes(d.to) ? d.to : null; if (d.noted) L.noted = true; if (d.odd === HIM) r.odd = d.who; const t = d.text ? clean(d.text, { blocks: EYE }).text : ''; if (t.trim()) L.text = t; L.dirty = true;
+      L.lesson?.(d.how === 'spoke' ? L.text : '', L.hasBoard);
       if (!L.text.trim() && !L.acts.length) { voices.forget(d.n); rows.delete(d.n); L.gone = true; L.el?.remove(); if (d.how === 'passed') r.passed.push(d.who); else if (d.how === 'not_reached') { r.away.push(d.who); r.gone = d.who; } else if (d.how === 'failed' || d.how === 'silent') aside(`${nameOf(d.who)} ${howOf(d.how)}.${d.say ? ' ' + d.say : ''}`); }
       else voices.end(d.n, { nothing: !L.text.trim() });
     } else if (name === 'busy') r.wait = 'the model is busy: a moment…';
@@ -221,7 +241,11 @@ export function createCircle(ctx) {
     voices.unlock(); input.value = ''; fit(); const g = gen, tapped = to;
     const inv = mayInvite(text) && (await people()) && invitation(text, list.people.filter(p => !here().includes(p.id))); if (g !== gen) return;
     if (inv) { for (const p of inv.who) if (!(await invite(p))) { if (g === gen) { input.value = text; fit(); } return; } if (g !== gen || inv.only) return; }
-    if (way) { mine(text, tapped); way.words.push(text); return; }                                                  // (they have not arrived yet: it is said there)
+    if (way) {
+      mine(text, tapped);
+      if (walk() && leadWords(text, { walking: true })?.do === 'stop') { endWalk(); return; }
+      way.words.push(text); return;
+    }
     if (!inv && mayGather(text)) return gather();
     const bye = !inv && farewell(text, here().map(p => ({ id: p, ...doc.people[p] }))); if (bye) return bye === EVERYBODY ? C.part() : home(bye);
     if (!inv && (await walkWith(text, tapped, g))) return; if (g !== gen) return;
@@ -261,23 +285,42 @@ export function createCircle(ctx) {
   /** He asks them to lead him, to walk with him, to take him somewhere, or to stop (alive/lead-words.js).  -> true: it is done, and his words are said; false: they are words like others. */
   async function walkWith(text, tapped, g) {
     if (!ctx.together) return false; const f = leadWords(text, { people: here().map(p => ({ id: p, ...doc.people[p] })), walking: !!walk() }), o = offer;
+    // Resolve the addressee before choosing a walking guide. The default
+    // guide may be a different companion from the one being addressed.
+    const addressed = f?.who || tapped;
+    if (here().includes('einstein') && (!addressed || addressed === 'einstein')) {
+      const request = wish(text, { persona: 'einstein', who: nameOf('einstein'), place: hereNow().place });
+      const dest = request?.to && wayTo({ ...request.to, stop: request.stop });
+      if (dest && officeRoute(dest.hash)) {
+        to = null; mine(text, tapped);
+        await travel(dest, text, 'einstein');
+        return true;
+      }
+    }
     if (o && !f) { if (consents(text, { place: [o.goal ? o.goal.title || o.goal.way.title : ''], who: nameOf(o.who) })) { unask(); return take(o.who, o.goal, text, tapped); } unask(); if (declines(text)) return false; }
     if (!f) return false; const said = p => { mine(text, tapped); to = null; stream('say', { text, ...(p && here().includes(p) ? { to: [p] } : {}) }, 'say'); return true; };
     if (f.do === 'stop') { if (!walk()) return false; endWalk(); if (!f.only) return false; mine(text, tapped); to = null; aside('You stay here, and they with you.'); return true; }
     if (f.do === 'on') { ctx.together.walkOn(); if (!f.only) return false; mine(text, tapped); to = null; return true; }
     if (f.to || f.there) await Promise.race([Promise.all([ctx.together.load().catch(() => {}), people()]), rest(3000)]); if (g !== gen) return true;
-    let goal = null; const who = leader(f.who);
+    let goal = null; const who = leader(f.who || tapped);
     if (f.there) { if (o && o.goal) goal = o.goal; else for (const L of [...rows.values()].filter(L => L.who !== HIM && L.text).slice(-4).reverse()) { let p = null; try { p = promised(L.text, { place: hereNow().place, persona: L.who, who: nameOf(L.who), people: (list?.people || []).map(p => ({ id: p.id, name: p.short })) }, true); } catch (e) { /* no place in it */ } const w = p && p.to && wayTo({ ...p.to, stop: p.stop }); if (w) { goal = { way: w }; break; } } if (!goal) return false; }
     else if (f.back) { if (!before_ || before_.hash === location.hash) return false; goal = { way: before_ }; }
-    else if (f.to) { goal = goalOf(f.to, f.foot, f.who || who); if (!goal && !f.sure) return false; }
+    else if (f.to) {
+      if (f.activity) {
+        const stop = goalIn(f.to, ctx.together.core?._stops() || []);
+        if (stop?.id === 'board' && ctx.board?.writes?.(who)) return false;
+        if (stop) goal = stopGoal(stop, true);
+      } else goal = goalOf(f.to, !!who || f.foot, f.who || who);
+      if (!goal && !f.sure) return false;
+    }
     if (g !== gen) return true; const absent = f.who && f.who !== who ? f.who : null;
     if (!who && !(goal && goal.way)) { mine(text, tapped); to = null; aside('None of them is here in person, so nobody can walk ahead of you. The talk goes on.'); stream('say', { text, ...(tapped ? { to: [tapped] } : {}) }, 'say'); return true; }
-    if (goal && goal.way) { const all = !who && f.foot; to = null; mine(text, tapped); if (all) aside('None of them is here in person to walk ahead: you go there without a walk, and they come along by voice.'); travel(goal.way, text); return true; }
+    if (goal && goal.way) { const all = !who && f.foot; to = null; mine(text, tapped); if (all) aside('None of them is here in person to walk ahead: you go there without a walk, and they come along by voice.'); travel(goal.way, text, who); return true; }
     if (absent) { const as = nameOf(absent); setTimeout(() => { if (g === gen) aside(`${as} is here only by voice: ${nameOf(who)} leads the way.`); }, 0); }
     if (!(await goAhead({ who, goal }))) return g !== gen || said(tapped); return g === gen ? said(tapped || who) : true;
   }
   /** What one of them has offered, and he said yes to. */
-  async function take(p, goal, text = '', tapped = null) { const g = gen; if (text) mine(text, tapped); to = null; if (goal && goal.way) travel(goal.way, text); else { const who = G.leads(p) ? p : leader(); if (!who) aside('None of them is here in person, so nobody can walk ahead of you.'); else await goAhead({ who, goal }); if (text && g === gen) stream('say', { text, to: [p] }, 'say'); } return true; }
+  async function take(p, goal, text = '', tapped = null) { const g = gen; if (text) mine(text, tapped); to = null; if (goal && goal.way) travel(goal.way, text, leader(p)); else { const who = G.leads(p) ? p : leader(); if (!who) aside('None of them is here in person, so nobody can walk ahead of you.'); else await goAhead({ who, goal }); if (text && g === gen) stream('say', { text, to: [p] }, 'say'); } return true; }
   function unask() { offer = null; asks.hidden = true; asks.textContent = ''; }
   /** One of them would like to take him somewhere (`[[go walk]]`, `[[go NAME]]`).  Whoever leads him already goes there; else he is asked: nobody is ever carried off. */
   async function wants(p, target) {
@@ -302,14 +345,27 @@ export function createCircle(ctx) {
   const there = w => { const r = ctx.realm, at = hereNow(); return location.hash === w.hash && window.__templeReady !== false && !!r && at.place === w.id && (!w.half || at.half === w.half); };
   const rest = ms => new Promise(r => setTimeout(r, ms));
   /** They go there, all of them; what he said is said where they arrive.  He turns off somewhere else: then it is said there. */
-  async function travel(w, text) {
+  async function travel(w, text, guide = null) {
     const g = gen, from = location.hash; unask(); if (walk()) ctx.together.end(); way = { ...w, words: text ? [text] : [] }; paint(); if (run && !run.done) await halt(false); if (g !== gen) return;
     // whoever is there in person belongs to his company from this moment, and so goes through the door with him (figure/summon.js); nobody waits long for the code of it
-    await Promise.race([Promise.all(here().filter(p => G.inPerson(p)).map(G.come)), rest(1500)]); if (g !== gen) return; ctx.go(w.hash);
+    await Promise.race([Promise.all(here().filter(p => G.inPerson(p)).map(G.come)), rest(1500)]); if (g !== gen) return;
+    const trip = guide && !officeRoute(w.hash) && ctx.nav?.mode === 'pilgrim' && await ctx.together.lead({ persona: guide, to: w.hash, quiet: true });
+    if (g !== gen) return;
+    if (!trip?.ok) ctx.go(w.hash);
+    else {
+      const result = await trip.there;
+      if (g !== gen) return;
+      if (!result.ok) {
+        const words = way.words.join('\n'); way = null; paint();
+        if (words) stream('say', { text: words }, 'say');
+        return;
+      }
+    }
     for (const t = performance.now(); g === gen && performance.now() - t < 90000 && !there(w); await rest(100)) if (location.hash !== w.hash && location.hash !== from) break;
     // whoever lives there is given a moment to be there: he belongs to the talk from its first word
     for (const t = performance.now(); g === gen && performance.now() - t < 8000 && here().some(p => livesAt(p, w) && !G.inPerson(p)); await rest(100)) if (ctx.realm?.living?.state === 'failed') break;
-    if (g !== gen) return; settled = ctx.realm; const words = way.words.join('\n'); way = null; paint(); for (const p of here()) joined(p, true); if (words) stream('say', { text: words }, 'say');
+    if (g !== gen) return; settled = ctx.realm; const words = way.words.join('\n'); way = null; paint(); for (const p of here()) joined(p, true);
+    if (words) stream('say', { text: words, ...(guide && here().includes(guide) ? { to: [guide] } : {}) }, 'say');
   }
   const livesAt = (p, w) => w.id === 'temple:' + p || w.id === 'house:' + p;
 

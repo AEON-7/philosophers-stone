@@ -344,7 +344,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
   async function blink(realm) {
     const l = L, g = l.goal; try {
       await engine.fadeTo(0.92, { seconds: TIMES.blink }); if (L !== l || ctx.realm !== realm) return;
-      if (g.what === 'door') { mark(g.key); cross(realm); if (l.wants.length) { l.wants.shift(); l.ends = !l.wants.length; } ctx.go(g.go); return; }
+      if (g.what === 'door') { mark(g.key); cross(realm); if (l.wants.length) { l.wants.shift(); l.ends = !l.wants.length; if (l.ends) told(true); } ctx.go(g.go); return; }
       const f = g.look || [l.look[0], l.his.y + 1.5, l.look[1]], ey = l.his.y + 1.65; nav.place([l.his.x, l.his.z], l.his.yaw, Math.max(-0.5, Math.min(0.7, Math.atan2(f[1] - ey, Math.hypot(f[0] - l.his.x, f[2] - l.his.z)))), l.his.y);
       l.c.body.set(l.spot, figYaw(l.spot, l.look)); l.stage = 'at'; l.t = 0; l.linger = 1e9; l.done++; l.last = g; if (g.key) mark(g.key); l.wants.shift(); if (!l.wants.length) told(true); l.note = noteOf(realm, g.id); note();
     } finally { if (ctx.realm) engine.fadeTo(0, { seconds: 0.5 }); engine.poke(); }
@@ -361,7 +361,7 @@ export function createTogether(ctx, S, { say = () => {}, changed = () => {}, rng
     if (L) {
       if (realm && !(realm.place && realm.place.crossing)) {
         const c = L.c, moved = L.scene && realm.scene !== L.scene;
-        if (S._of(c.persona) !== c || c.state === 'leaving') { nav.carry(null); L = null; c.led = false; c.says = null; changed(); }
+        if (S._of(c.persona) !== c || c.state === 'leaving') { told(false, 'stopped'); nav.carry(null); L = null; c.led = false; c.says = null; changed(); }
         else if (moved || (L.stage === 'cross' && clock - L.crossT > 5) || (L.stage !== 'come' && L.stage !== 'cross' && L.stage !== 'meet' && !c.task)) {
           if (moved && L.stage !== 'cross') L.from = null; if (L.stage === 'cross' && !moved) L.ends = false;      // (that door did not open: another way)
           Object.assign(L, { stage: 'come', met: false, first: null, room: null, quiet: 0, dull: 0, scene: null, rig: null, goal: null, done: 0, last: null, failed: [], halted: false, turned: false, note: '' }); changed();

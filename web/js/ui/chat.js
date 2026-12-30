@@ -953,7 +953,6 @@ export function createChat(ctx) {
     if (note === undefined) { try { note = ctl.noteFor ? ctl.noteFor(persona, { sheet }) : ''; } catch (e) { note = ''; } }
     const whole = note && text.length + note.length + 2 <= maxLen ? text + '\n\n' + note : text;
     clearNotice(); voiceFailed = false; words = createSpeech(); tell('turn', { persona });
-    try { ctx.bell?.heard?.(text, persona); } catch (e) { /* the words go to the persona all the same */ }      // "come here", "thank you, that is all"
     clearTimeout(autoSend); autoSend = 0;
     const gen = loadGen, p = persona;
     // the voice: unlocked by this gesture, last reply's audio stopped, sentences spoken as they stream (lib/voiceplayer.js)
@@ -970,6 +969,9 @@ export function createChat(ctx) {
     turn = newTurn();
     const wrap = h('div', 'ch-msg persona thinking streaming'), body = h('div', 'ch-body'), tool = h('div', 'ch-tool'); tool.hidden = true;
     const speaks = () => voiceOn && !voiceFailed && stage.hasVoice, reply = alive.reply({ voice: speaks(), said: text, each: hand, dollars: () => !!(ctl.listens && ctl.listens(p)) });
+    // The destination resolver and the bell both understand “take me to”.
+    // Only one should send the guide; the bell still handles “follow me”, etc.
+    if (!reply.guiding) try { ctx.bell?.heard?.(text, persona); } catch (e) { /* still send the message */ }
     wrap.append(body, tool); live = { wrap, body, tool, cut: 0, tail: [], reply };
     if (files) live.unsent = () => {
       releaseAudio(mine.wrap);
@@ -983,6 +985,7 @@ export function createChat(ctx) {
     let heard = false;                              // is there an answer?  Only then has the note reached anybody
     let held = '';                                  // forge: words held back from the voice (and from the reader of marks) until the reply cannot be a forge line
     const known = Promise.race([home, new Promise(r => setTimeout(r, HOME_WAIT))]);
+    const lesson = ctx.board?.prepare?.(p, text);
     try {
       await ensureSession(); await known; if (gen !== loadGen || mine_.signal.aborted) return;
       const opts = {
@@ -1021,8 +1024,10 @@ export function createChat(ctx) {
       live.unsent = null;
       await (alive.direct(sid) || alive.used(sid) ? alive.send(sid, text, opts, { whole }) : api.chat.send(p, sid, whole, opts));
       if (gen !== loadGen || mine_.signal.aborted) return;
+      lesson?.(turn && !turn.error && !turnFailed(turn) && !isForgeReply(turn.text) ? turn.text : '');
       finishTurn(mine, text, again, files);
     } catch (e) {
+      lesson?.('');
       if (e && e.name === 'AbortError') return;                 // Stop, close or a new conversation already tidied up
       if (gen !== loadGen || mine_.signal.aborted) return;
       const started = turn && (turn.text || turn.streamed);

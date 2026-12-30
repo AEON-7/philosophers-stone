@@ -2,7 +2,7 @@
 // (docs/ALIVE.md).  ui/chat.js calls it; everything of the realm it needs is read here and nowhere else in the talk.
 //
 //   const alive = createAlive({ ctx, api, live, follow, outfits, moved })      moved(): the talk's own height has changed
-//   alive.meet(persona, who, meta) / alive.leave()        a talk opened, closed.  meta null: not known yet, and meet comes again.  Without the owner's switch `alive` nothing of this is on
+//   alive.meet(persona, who, meta) / alive.leave()        a talk opened, closed.  Stone enables world context with its own companions switch.
 //   alive.direct(sid) -> bool                             does this conversation go on the persona's direct line?
 //   alive.send(sid, text, opts, { plain, whole })         the same shape as api.chat.send (`whole`: his words with a note under them that he can see); falls back to the older line only if nothing was ever sent on this one
 //   const r = alive.reply({ voice, said, each, dollars }) one reply; each(part): its parts in their order, { say } { open: 'board' } { line, block } { close }
@@ -12,14 +12,16 @@
 //   alive.stop() / alive.answers() / alive.interrupted()  his Stop; he begins to type or to speak; he speaks over her: his word wins, he is never moved against it
 //   alive.frame({ heard, quiet })                         once a frame
 import { createFilter, clean } from '../lib/talk-marks.js';
-import { collect, createSense, addressOf, openPlaces, routeOf, things, asksToSee, points } from './sense.js';
+import { collect, createSense, addressOf, openPlaces, routeOf, things, asksToSee, points, readView } from './sense.js';
 import { createBody } from './body.js';
 import { createActs, resolve, pickName, isNamed } from './acts.js';
 import { createGuess, LASTS } from './mood.js';
 import { consents, declines } from './consent.js';
 import { wish, promised } from './wish.js';
+import { goalIn, leadWords } from './lead-words.js';
 import { PLACES, scopeOf } from '../world/places/index.js';
 import { roomNamed, roomTitle, roomWords } from '../world/places/rooms.js';
+import { withRealm } from '../stone/world.js';
 
 const TURN = 'temple/turn@1', EYE = 'temple/eye@1', LINE_KEY = sid => 'temple-chat-line:' + sid, NAMES_KEY = 'temple-place-names';
 const PICTURE_S = 60, PICTURE_WAIT = 1800, FAR = 3, BEGIN = 2500, BACK = 20000, ARRIVE = 120000;
@@ -58,7 +60,7 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
     return { place: addressOf(r), half, halves: (st && st.halves) || [], him: him() || { x: 0, z: 0 }, persona, names: (on && on.names) || known, may: may(), led: leads(), spots: body.here ? ((f && f.places) || []).map(p => ({ id: p.id, title: p.title || '' })) : [], things: r ? safe('the things here', () => things(r), []) : [] }; };
   /** Is this the name of something here?  Then [go balcony] with one bracket is a mark too; [go home] is speech. */
   const knows = name => safe('names', () => { const w = place(), o = outfits() || []; return !!roomNamed(name) || isNamed(name, [...w.spots, ...w.things, ...[...w.halves, ...Object.keys(w.names)].map(id => ({ id })), ...o]); }, false);
-  const may = () => (ours() ? [] : openPlaces(persona, { owner: true }));
+  const may = () => (ours() ? [] : openPlaces(persona, { owner: withRealm('forge') }));
   const acts = createActs({ body, world: place, offer, arrived, onward, picture: () => { wantsPicture = true; }, felt: f => { feeling = f; feltAt = performance.now(); guess.own(); live()?.life?.feel?.(f); }, dev });
 
   /* ---- one small line under the talk: an offer, never a deed ---- */
@@ -98,20 +100,32 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
     const to = routeOf(t.id); return to && t.half ? to + '/' + t.half + (t.stop ? '/' + t.stop : '') : to;
   }
   /** He goes there, and she with him: together.js sets her beside him where they arrive. */
-  const goTo = hash => { try { const T = ctx.together; if (T && T.travel && persona) Promise.resolve(T.travel(hash, persona)).catch(() => {}); else ctx.go(hash); } catch (e) { /* routing is the world's business */ } };
+  const goTo = async hash => {
+    try {
+      if (ctx.together?.travel && persona) return await ctx.together.travel(hash, persona);
+      ctx.go(hash);
+    } catch { return { ok: false }; }
+  };
   /** The way to another place or half: { title, back, go, bring }, or null if there is none or he is there. */
   function journey(t) {
     const to = way(t), r = realm(); if (!to || to === location.hash || (t.is === 'place' && !t.half && t.id === addressOf(r)) || (t.is === 'half' && !t.stop && r && r.place && r.place.half === t.id)) return null;
-    const back = location.hash, title = nameOf(t), go = () => goTo(to);
-    const bring = () => { watch(null); gone = true; asked = null; last = back; been(t.id); go(); const b = ask(`${who} brought you to ${title}.`, ['Go back', () => goTo(back)]); brought = b; b.waits = { is: t.is, id: t.id, half: t.half, to, title, home: () => goTo(back), most: performance.now() + ARRIVE }; };
-    return { title, back, go, bring };
+    const back = location.hash, title = nameOf(t);
+    const bring = () => {
+      watch(null); gone = true; asked = null; last = back; been(t.id);
+      const home = () => goTo(back);
+      const b = brought = ask(`On the way to ${title}…`, ['Go back', home]);
+      b.waits = { is: t.is, id: t.id, half: t.half, to, title, home, most: performance.now() + ARRIVE };
+      goTo(to).then(result => { if (card === b && result?.ok === false) unask(); });
+    };
+    const destination = t.is === 'half' ? `${addressOf(r)}/${t.id}` : t.id + (t.half ? '/' + t.half : '');
+    return { title, back, bring, destination };
   }
   /** Another place or half: he is asked, unless he has asked himself.  With Follow on it begins by itself, visibly, and can be undone. */
   function offer(t) {
     const j = journey(t); if (!j || (gone && t.is !== 'half')) return;      // (he said yes, or asked, and is on his way: she says it once more)
-    const { title, back, go, bring } = j;
-    const names = (on && on.names) || known, mine = over ? null : { bring, place: [title, ...(t.half ? roomWords(placeOf(t.id), t.half) : []), ...(t.is === 'half' ? [t.id, ...roomWords(realm()?.place?.id, t.id)] : Object.keys(names).filter(k => names[k] === t.id))] };      // (spoken over: a yes of his was no answer to this)
-    const question = () => { ask(`${who} would like to show you ${title}.`, ['Come along', go], ['Stay here']); offered = mine; };
+    const { title, back, bring } = j;
+    const names = (on && on.names) || known, mine = over ? null : { bring, destination: j.destination, place: [title, ...(t.half ? roomWords(placeOf(t.id), t.half) : []), ...(t.is === 'half' ? [t.id, ...roomWords(realm()?.place?.id, t.id)] : Object.keys(names).filter(k => names[k] === t.id))] };      // (spoken over: a yes of his was no answer to this)
+    const question = () => { ask(`${who} would like to show you ${title}.`, ['Come along', bring], ['Stay here']); offered = mine; };
     if (asked && !over && !walks() && location.hash === from) { bring(); return; }
     if (!follow() || over || walks()) { question(); return; }
     const me = ask(`On the way to ${title}…`, ['Stay here']); offered = mine; watch({ ask: question, hash: back, at: him() });
@@ -131,10 +145,33 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   const open = t => t && (t.is === 'half' || may().includes(t.id) || people().some(p => 'temple:' + p.id === t.id));
   /** His sentence, read once as the turn begins.  A place he names is where they go, as his words go out; else the wish waits for hers. */
   function asks(his) {
-    asked = turned = null; gone = led = false; from = location.hash; const w = on && his && !ours() ? safe('his wish', () => wish(his, world()), null) : null; if (!w) return null;
+    asked = turned = null; gone = led = false; from = location.hash;
+    // An explicit visitor request only needs the local route map. During a
+    // rolling update an older server can still provide figures but no sheet.
+    if (!his || ours() || !(usable() || ctx.comes?.(persona))) return null;
+    const w = safe('his wish', () => wish(his, world()), null);
+    const T = ctx.together;
+    if (T?.lead && ctx.nav?.mode === 'pilgrim' && ctx.comes?.(persona)) {
+      const command = leadWords(his, { people: [{ id: persona, name: who, short: persona }], walking: T.state?.walk?.persona === persona });
+      if (command?.do === 'stop') return { bring: () => T.end() };
+      if (command?.do === 'on') return { bring: () => T.walkOn() };
+      const f = w?.there ? spoke : w;
+      const local = f?.stop && hereabouts(f.to) ? f.stop : null;
+      if (local || (command?.to && !f?.to && !f?.there && !f?.back)) {
+        const { things, spots } = place();
+        const id = local || (goalIn(command.to, things) || goalIn(command.to, spots))?.id;
+        // Writing owns the approach; a simultaneous guided tour would drag
+        // the writer back to the visitor's side of the board.
+        if (command?.activity && id === 'board' && ctx.board?.writes?.(persona)) return null;
+        if (id) return { bring() {
+          gone = true;
+          turned = { id, done: walkTo(id) };
+        } };
+      }
+    }
+    if (!w || (!usable() && !w.to)) return null;
     if (w.back && last && last !== from) { const to = last; return { bring: () => { gone = true; last = from; goTo(to); } }; }
     const f = w.to ? w : w.there ? spoke : null;
-    if (f && f.stop && leads() && hereabouts(f.to)) return { bring: () => { gone = true; turned = { id: f.stop, done: walkTo(own(f.stop) || f.stop) }; } };      // (she is leading him: the walk goes there, he is not carried off from it)
     const j = f && open(f.to) ? journey({ ...f.to, stop: f.stop }) : null; if (j) return j;
     if (!w.to && !w.back) asked = w;
     return null;
@@ -149,10 +186,15 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
     if (asked.any) { const id = anywhere(); if (id) offer({ is: 'place', id }); }
   }
   /** Is he there, and is it drawn?  From then on he has twenty seconds to say `Go back`; a great place takes longer than that to be built. */
-  function landed({ is, id, half, to, most }) {
-    const r = realm(); return performance.now() > most || (location.hash === to && window.__templeReady !== false && (is === 'half' ? !!(r && r.place && r.place.half === id) : addressOf(r) === id && (!half || r.place?.half === half)));
+  function landed({ is, id, half, to }) {
+    const r = realm(); return location.hash === to && window.__templeReady !== false && (is === 'half' ? !!(r && r.place && r.place.half === id) : addressOf(r) === id && (!half || r.place?.half === half));
   }
-  function goBackEnds() { if (!brought || card !== brought || !brought.waits || !landed(brought.waits)) return; const b = brought, w = b.waits, r0 = realm(); w.at ||= performance.now(); if (r0 && r0.lives && r0.lives !== persona && both && !r0.living && performance.now() - w.at < 5000) return; b.waits = null; let mine = b;      // (whoever lives here comes in a moment after the place)
+  function goBackEnds() {
+    if (!brought || card !== brought || !brought.waits) return;
+    const b = brought, w = b.waits, r0 = realm();
+    if (!landed(w)) { if (performance.now() > w.most) unask(); return; }
+    w.at ||= performance.now(); if (r0 && r0.lives && r0.lives !== persona && both && !r0.living && performance.now() - w.at < 5000) return; b.waits = null; let mine = b;
+    strip.children[0].textContent = `${who} brought you to ${w.title}.`;
     // somebody else is at home here, in person: a talk of all three is one press away
     const q = safe('who lives here', () => { const r = realm(); return (r && r.living && r.living.state !== 'failed' && (r.lives || (r.avatar && r.avatar.persona))) || null; }, null), n = q && q !== persona && both && !ours() && both() && people().find(p => p.id === q);
     if (n) { mine = ask(`${who} brought you to ${w.title}. ${n.name} is at home here.`, ['Talk with both', () => both(q)], ['Go back', w.home]); brought = mine; }
@@ -167,7 +209,12 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   /** She is leading him on a walk (L), and he goes with her: the spot her own words name is where the walk goes next, and he with her.  Otherwise null: she goes there by herself. */
   const leads = () => { const w = ctx.together?.state?.walk; return !!w && w.persona === persona && w.inStep && !w.paused; };
   function onward(id) {
-    if (turned && turned.id === id && leads()) return turned.done;                  // (his words have said so already)
+    if (/^(board|slate\d*)$/.test(id) && (ctx.board?.state?.approaching || ctx.board?.state?.pen?.idle === false)) return Promise.resolve({ ok: true });
+    if (turned && turned.id === id) return turned.done;                  // (his words have said so already)
+    if (asked?.open && !over && !walks() && location.hash === from && ctx.together?.lead && ctx.comes?.(persona)) {
+      asked = null;
+      return walkTo(id);
+    }
     const spot = leads() && own(id); return spot ? walkTo(spot) : null;
   }
   const own = id => (live()?.figure?.places || []).find(p => p.id === id);
@@ -188,7 +235,8 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   function note(text) {
     const r = realm(); if (!r || !addressOf(r) || !ctx.nav) return null;
     if (performance.now() - feltAt > 120000) feeling = { calm: 0.5 };
-    return seen.note(collect({ realm: r, nav: ctx.nav, inspected: ctx.hud?.inspected || null, persona, host: live(), body, may: may(), exhibits: hangs(), feel: feeling, board: ctx.board?.writes?.(persona), ...(ours() ? { others: (r.people || []).filter(p => p !== persona) } : {}) }), text, acts.since());
+    const view = safe('view targets', () => readView(ctx.nav, text), null);
+    return seen.note(collect({ realm: r, nav: ctx.nav, view, inspected: ctx.hud?.inspected || null, persona, host: live(), body, may: may(), exhibits: hangs(), feel: feeling, board: ctx.board?.writes?.(persona), ...(ours() ? { others: (r.people || []).filter(p => p !== persona) } : {}) }), text, acts.since());
   }
   /** A picture from where she stands, along what the sheet calls ahead, or at what he points at; without her own body in it. */
   async function picture(sid, text, why) {
@@ -206,13 +254,33 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   async function send(sid, text, opts, { plain = false, whole = text } = {}) {
     const p = persona, used = () => ss.get(LINE_KEY(sid)) === '1';
     const mine = { ...opts };
-    if (!plain && (wantsPicture || asksToSee(text))) {
+    if (!plain && on?.eye && (wantsPicture || asksToSee(text))) {
       const why = wantsPicture ? 'her_word' : 'asked'; wantsPicture = false;
       await Promise.race([picture(sid, text, why).catch(e => dev('no picture: ' + (e && e.message))), new Promise(r => setTimeout(r, PICTURE_WAIT))]);
       if (opts.signal && opts.signal.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
     }
-    const here = plain ? null : safe('her senses', () => note(text), null); let went = false;      // (without a note she is told that she does not know the place)
+    const here = plain || !usable() ? null : safe('her senses', () => note(text), null); let went = false;
+    if (pending && !accepted && !plain && !over && from === location.hash) accepted = asks(text);
+    pending = false;
+    const destination = accepted?.destination;
     if (accepted) { const a = accepted; accepted = null; a.bring(); }                              // he said yes: she was told where they stood when he said it, and now they go
+    // One ordinary Stone chat, including files, history and context budgeting. /x/alive/send is the separate breathing guide.
+    if (on?.stone || !on) {
+      const active = on;
+      if (active) active.sheet = '';
+      if (here) {
+        const state = ctx.together?.state;
+        const mode = state?.walk?.persona === p ? (state.walk.paused ? 'paused' : 'leading') : state?.following === p ? 'following' : '';
+        mine.here = { ...here, mode, destination };
+      }
+      mine.onEvent = (name, data) => {
+        went = true;
+        if (name === 'here' && active && active === on) { active.sheet = data.text; ss.set(LINE_KEY(sid), '1'); }
+        opts.onEvent(name, data);
+      };
+      try { return await api.chat.send(p, sid, whole, mine); }
+      catch (e) { if (!went && here && active === on) acts.back(here.since); throw e; }
+    }
     mine.onEvent = (name, data) => { went = true; ss.set(LINE_KEY(sid), '1'); opts.onEvent(name, data); };
     try { return await api.x.alive.send(p, { spec: TURN, session_id: sid, text: whole, ...(plain ? { plain: true } : here ? { here } : {}) }, mine); }
     catch (e) {
@@ -227,13 +295,17 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   }
 
   /* ---- one reply ---- */
+  let pending = false; // The first message may have been typed before /x/meta arrived.
   function reply({ voice = false, said: his = '', each = null, dollars = false } = {}) {
-    const wished = asks(his); accepted = offered && his && consents(his, { place: offered.place, who }) ? offered : wished;
+    pending = on === null;
+    const wished = asks(his);
+    // A new, explicit destination overrides a pending invitation elsewhere.
+    accepted = wished || (offered && his && consents(his, { place: offered.place, who }) ? offered : null);
     if (accepted) asked = null; if (auto || accepted || asked || (offered && declines(his))) unask();   // a new sentence of his
     over = false;
     // Two readers of the same words.  The ear: what is heard and done, with a drawn block handed on line by line.  The eye: what stands on the page, where that
     // block stays.  Beside such a block nothing of an untold persona's words is read as more than words (AS_IT_IS above); `here` changes both readers.
-    let own = [], more = on ? { marks: true, stage: false, knows } : null, first = true, shown = '', said = '', ended = false, g = null;
+    let own = [], more = on ? { marks: true, knows } : null, first = true, shown = '', said = '', ended = false, g = null;
     const readers = () => [createFilter({ blocks: [...own, ...DRAWN], dollars, ...more }), more ? createFilter({ blocks: own, ...more }) : AS_IT_IS];
     let [ear, eye] = readers();
     const give = (r, seen_) => {
@@ -250,6 +322,7 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
       feed(piece) { return ended ? '' : give(ear.push(piece), eye.push(piece)); },
       text: t => (more ? clean(t, { blocks: own, ...more }).text : t),
       get shown() { return shown; }, get acting() { return !!g; },
+      get guiding() { return !!accepted; },
       /** The reply is over. `whole`: a text that came at once, not in pieces. -> what is still to be spoken */
       end(whole = null) { if (ended) return ''; let s = whole ? give(ear.push(whole), eye.push(whole)) : ''; s += give(ear.end(), eye.end()); safe('his wish', () => fulfil(said)); ended = true; return s; },
       stop() { ended = true; stop(); },
@@ -262,8 +335,8 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
   const words = h('pre', 'av-sheet'); words.tabIndex = 0; const about = h('p', 'av-about'); panel.append(about, words);
   async function look() {
     const p = persona; about.textContent = 'Asking…'; words.textContent = '';
-    const d = await api.x.alive.here(p); if (p !== persona || panel.hidden) return;
-    about.textContent = d && d.ok && d.sheet ? `This went with your last message to ${who}, word for word. Nobody else sees it, and it is not kept.` : `Nothing yet: ${who} is told where you both are with your next message.`;
+    const d = on?.stone ? { ok: true, sheet: on.sheet } : await api.x.alive.here(p); if (p !== persona || panel.hidden) return;
+    about.textContent = d && d.ok && d.sheet ? `This location note went to ${who} with your message.` : `Nothing yet: ${who} is told where you both are with your next message.`;
     words.textContent = (d && d.ok && d.sheet) || '';
   }
   button.addEventListener('click', () => { panel.hidden = !panel.hidden; button.classList.toggle('on', !panel.hidden); button.setAttribute('aria-pressed', String(!panel.hidden)); moved(); if (!panel.hidden) look(); });
@@ -275,15 +348,18 @@ export function createAlive({ ctx, api, live = () => null, follow = () => false,
     /** He speaks over her: she may walk on, but nothing of this reply moves him by itself any more. */
     interrupted() { over = true; answers(); },
     meet(p, name, meta) {
-      if (p !== persona) this.leave(); persona = p; who = name; const a = meta && meta.caller === 'owner' && meta.switches && meta.switches.alive && meta.alive;
-      on = a && Array.isArray(a.line) ? (ours() ? { line: [p], names: {}, eye: false } : { line: a.line, names: a.names || {}, eye: !!a.eye }) : meta ? false : null; if (on && !ours()) { known = on.names; ss.set(NAMES_KEY, JSON.stringify(known)); }
+      if (p !== persona) this.leave(); persona = p; who = name;
+      const stone = meta?.caller === 'here' && meta.switches?.companions;
+      const a = (stone || (meta?.caller === 'owner' && meta.switches?.alive)) && meta.alive;
+      on = a && Array.isArray(a.line) ? { stone, line: a.line, names: a.names || {}, eye: !stone && !!a.eye } : meta ? false : null;
+      if (on && !ours()) { known = on.names; ss.set(NAMES_KEY, JSON.stringify(known)); }
       const m = usable(); button.hidden = !m; button.textContent = `What ${who} knows`; button.title = `The note about this place that ${who} is given with your message`;
     },
-    leave() { if (persona) safe('leaving', () => { acts.stop(); body.calm(); }); unask(); accepted = asked = spoke = null; gone = led = false; persona = null; on = null; stood = null; seen.forget(); wantsPicture = false; feeling = { calm: 0.5 }; panel.hidden = true; button.hidden = true; button.classList.remove('on'); button.setAttribute('aria-pressed', 'false'); if (lit) { lit.attend('shown', null); lit = null; } },
+    leave() { if (persona) safe('leaving', () => { acts.stop(); acts.since(); body.calm(); }); unask(); accepted = asked = spoke = null; pending = gone = led = false; last = ''; persona = null; on = null; stood = null; seen.forget(); wantsPicture = false; feeling = { calm: 0.5 }; panel.hidden = true; button.hidden = true; words.textContent = about.textContent = ''; button.classList.remove('on'); button.setAttribute('aria-pressed', 'false'); if (lit) { lit.attend('shown', null); lit = null; } },
     /** The older line has no note and no marks, but he is taken where he asks to go all the same. */
     depart() { if (accepted) { const a = accepted; accepted = null; a.bring(); } },
     direct: usable, used: sid => !!sid && ss.get(LINE_KEY(sid)) === '1', send, reply,
-    text(t, sid) { return this.used(sid) ? clean(t, { blocks: BLOCKS, sheet: '', knows }).text : on ? clean(t, { blocks: [], stage: false, knows }).text : t; },
+    text(t, sid) { return this.used(sid) ? clean(t, { blocks: BLOCKS, sheet: '', knows }).text : on ? clean(t, { blocks: [], knows }).text : t; },
     after() { if (!panel.hidden) look(); },
     frame({ heard = false, quiet = false } = {}) {
       if (!persona || on === false) return;

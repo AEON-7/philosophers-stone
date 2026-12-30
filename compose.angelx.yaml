@@ -1,0 +1,28 @@
+# Optional, separate from both the default world and its updater. See docs/ANGELX.md.
+services:
+  angelx:
+    build: ./angelx
+    environment:
+      ANGEL_LOCAL_URL: "${ANGEL_LOCAL_URL:-http://host.docker.internal:8080/v1}"
+      ANGEL_LOCAL_MODEL: "${ANGEL_LOCAL_MODEL:?Set ANGEL_LOCAL_MODEL to the exact local model ID}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      default:
+        aliases: [stone-angelx.invalid]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 96
+    cpus: 2
+    mem_limit: 768m
+    memswap_limit: 768m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-IBc", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

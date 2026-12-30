@@ -22,7 +22,7 @@ Or with one button in your world: [UPDATES.md](UPDATES.md). Newer versions are t
 
 "Permission denied" from Docker on Linux? Put `sudo` before `docker`, or [let your account use it](https://docs.docker.com/engine/install/linux-postinstall/).
 
-The first start builds the image. It downloads Python's own image once and nothing else.
+The first start builds the world and its separate [local search service](#semantic-search). To build only the world, use `docker compose up -d --build world`.
 
 **What your world keeps** stands beside `compose.yaml` in `world/`: `settings.toml`, `data/` and `secrets/`, plain files that belong
 to you. Copy that folder to back it up. To take a world you began with `python3 run.py` along, copy those three into `world/`.
@@ -44,6 +44,42 @@ away: whoever can reach the port could read your talks. The program runs without
 
 **With voices:** `docker compose --profile voice up -d` starts the voice stack as well. It needs an NVIDIA card: [VOICE.md](VOICE.md). To stop both,
 `docker compose --profile voice down`.
+
+## Semantic search
+
+Search for “melody” and a stone about a piano can turn up even if it never uses that word. Keyword matches still come first.
+Docker Compose starts [Tencent WeMM-Embedding-Omni-0.9B](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B)
+on CPU by default. No NVIDIA runtime is needed. The app updater doesn't change host Compose files: existing installations
+need the matching checkout and `docker compose up -d --build` once. This needs Compose networking, not `network_mode: host`.
+Plain `python3 run.py` stays keyword-only.
+
+- With `STONE_SEMANTIC=auto` (default), the service checks available Linux and container memory before downloading weights.
+  Below 5 GiB it exits cleanly. Otherwise, first use downloads a pinned revision of Tencent's model code and BF16 checkpoint
+  (about 2 GB, plus the Docker image) into `wemm-models`. The service checks the weights' SHA-256 before installation.
+  It is capped at two CPUs and 6 GiB of RAM, with swap disabled.
+- `docker compose ps -a` shows the service state; `docker compose logs embeddings` explains a skipped start.
+  Run `docker compose up -d embeddings` to check again after freeing RAM. The world does not wait for a model;
+  a busy, starting or unreachable service leaves keyword search available.
+- The world sends search text and eligible standing stone claims to the local sidecar. No published model port, world mount or cloud embedding API.
+  The model cache persists; the world keeps up to 2,048 vectors in RAM only. Each search considers up to 512 recent non-keyword candidates,
+  adding up to eight uncached texts at a time. Results improve as the cache fills. Images, video and file contents are not indexed.
+- **Earlier talks are separate and off by default.** To include them, set `[dream] recall = true` in `world/settings.toml`
+  and `STONE_SEMANTIC_RECALL=1` in `.env`, then rerun the start command. The local sidecar can then receive the query and excerpts from
+  that persona's other talks. Leave this off if your harness already handles memory. See [Learning](LEARNING.md#earlier-talks).
+
+For keyword-only search, put `STONE_SEMANTIC=0` in `.env` beside `compose.yaml` and rerun `docker compose up -d`.
+Remove that line to restore automatic mode. This keeps your world and downloaded weights.
+
+**For integrations:** the internal `POST /v1/embeddings` endpoint accepts `model: wemm-embedding-omni-0.9b`
+and `input` as text, a batch of up to 32 texts, or a single object with optional `text` (up to 512 characters)
+and exactly one of these fields:
+- `pcm16`: base64 mono 16 kHz signed little-endian PCM, 0.1–10 seconds, no file header.
+- `image`: base64 JPEG or PNG, 32–768 pixels per side.
+- `frames`: 2, 4, 6 or 8 base64 JPEG or PNG frames sampled from a video, all the same size, 32–256 pixels per side.
+
+The total JSON request must fit in 512 KiB. The service returns normalized 1,024-dimensional vectors.
+It does not fetch media URLs or open paths supplied by clients. Media can take much longer than text on CPU.
+The world does not automatically send chat attachments or recordings.
 
 ## The AI
 

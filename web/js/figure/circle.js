@@ -14,7 +14,7 @@ import { meetsFigure } from '../core/local.js';
 import { RULES, roomy, inDoor } from './spots.js';
 import { freePart, groupView, farthest, seesAll, besideIn, eyes } from './circle-rules.js';
 import { createBody } from '../alive/body.js';
-import { collect, createSense, openPlaces, things } from '../alive/sense.js';
+import { collect, createSense, openPlaces, things, readView } from '../alive/sense.js';
 import { isStop } from './lead-rules.js';
 import { pickName } from '../alive/acts.js';
 import { placeById, listed as placesListed } from '../world/places/index.js';
@@ -120,7 +120,9 @@ export function createGathering(ctx, { ids, name, moved = null }) {
   const stops = r => (r.pois || []).filter(isStop).filter(p => !p.go && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(p.id) && !/^(ex|st|th)-/.test(p.id)).map(p => ({ id: p.id, title: p.title })).slice(0, 24);
   function notes(text) {
     const out = {}, r = ctx.realm; if (!r) return out; const go = stops(r), T = ctx.together, l = T && T.core && T.core.leg, lead = l && l.c && !!(T.state && T.state.walk) ? { who: l.c.persona, ...(l.goal && l.goal.title ? { to: { id: String(l.goal.id || ''), title: String(l.goal.title).slice(0, 80) } } : {}) } : null;
-    for (const p of ids()) { try { let s = senses.get(p); if (!s) senses.set(p, s = createSense()); const w = collect({ realm: r, nav, inspected: ctx.hud?.inspected || null, persona: p, host: person(p)?.live || null, body: body(p), may: openPlaces(p, { owner: true }), feel: {}, look: false, board: ctx.board?.writes?.(p), others: [] }); w.can = { ...(w.can || {}), spots: go.map(x => x.id) }; w.spots = go; if (lead) w.lead = lead; out[p] = s.note(w, text, []); } catch (e) { console.warn('circle: where ' + p + ' is:', e && e.message); } }
+    let view = null;
+    try { view = readView(nav, text); } catch { /* the room still has a map */ }
+    for (const p of ids()) { try { let s = senses.get(p); if (!s) senses.set(p, s = createSense()); const w = collect({ realm: r, nav, view, inspected: ctx.hud?.inspected || null, persona: p, host: person(p)?.live || null, body: body(p), may: openPlaces(p, { owner: true }), feel: {}, look: false, board: ctx.board?.writes?.(p), others: [] }); w.can = { ...(w.can || {}), spots: go.map(x => x.id) }; w.spots = go; if (lead) w.lead = lead; out[p] = s.note(w, text, []); } catch (e) { console.warn('circle: where ' + p + ' is:', e && e.message); } }
     return out;
   }
   /** Where somebody is at home, as he would say it. */

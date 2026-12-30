@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import html
 import json
+import os
 import re
 import threading
 import time
@@ -15,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import begin, chat_files, search, update
+from . import begin, chat_files, companion, search, update
 from .connect import Refused, load
 from .art import Art
 from .backup import Backups
@@ -32,7 +33,8 @@ from .pack import Personas
 from .prompt import prompt
 from .realms import Realms
 from .recall import Recall
-from .settings import LOCAL, ROOT, Settings
+from .semantic import Semantic
+from .settings import LOCAL, ROOT, Settings, in_container
 from .sparks import Sparks
 from .store import NotFound, Store
 from .talk import Busy, Talks
@@ -81,6 +83,10 @@ class House:
         self.library.graph.circles = self.circles
         self.lessons = self.talks.lessons = Lessons(self.settings, self.personas, self.store, self.dreams)
         self.lessons.talks, self.lessons.talking, self.talks.recall = self.talks, self.talking, Recall(self.settings, self.store, self.tidy)
+        if os.environ.get('STONE_SEMANTIC') in ('auto', '1') and in_container():
+            self.world.semantic = Semantic()
+            if os.environ.get('STONE_SEMANTIC_RECALL') == '1':
+                self.talks.recall.semantic = self.world.semantic
         self.dreams.after = [self.lessons.night, lambda pids, night: self.tidy.night('night' if night else 'hand')]
         self.updates, self.backups = Updates(self), Backups(self)
         self._checked, self._check, self._lock = 0.0, None, threading.Lock()
@@ -347,8 +353,8 @@ class Handler(BaseHTTPRequestHandler):
             '/api/realm/areas': lambda: {'areas': []}, '/api/sparks': lambda: {'sparks': w.quarry(q.get('persona', ''))}, '/api/events': lambda: {'events': []},
             '/api/search': lambda: w.search(q.get('q', '')[:200], q.get('persona', ''), q.get('status', '')),
             '/api/chat/status': lambda: {'enabled': True, 'available': {p: True for p in h.personas.all()}, 'max_len': MAX_WORDS},
-            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'study': True, 'breath': True, 'library': True, 'circle': True, 'keys': 'musichall' in h.settings.get('world', 'realms')},
-                                'alive': {'line': list(h.personas.all())}, 'caller': 'here'},
+            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'study': True, 'breath': True, 'library': True, 'circle': True, 'companions': True, 'keys': 'musichall' in h.settings.get('world', 'realms')},
+                                'alive': {'line': list(h.personas.all()), 'names': companion.ALIASES}, 'caller': 'here'},
             '/x/realms': h.realms.state, '/api/realm/network': lambda: helpers(h), '/x/breath': h.breath.said,
             '/x/overlay': h.art.overlay, '/x/find': lambda: dict(search.NOW), '/x/art': lambda: {**h.art.state(q.get('fresh') == '1'), 'pieces': h.art.all(q.get('persona', ''), q.get('session', ''))[:200]}, '/x/presence': h.dreams.presence, '/x/pulse': w.pulse, '/x/characters': lambda: {'characters': []}, '/x/productions': lambda: {'productions': []},
             '/x/forge': lambda: {'allowed': True, 'configured': bool(h.settings.get('ai', 'base_url')), 'reason': None if h.settings.get('ai', 'base_url') else 'not configured', 'personas': []},
@@ -458,7 +464,8 @@ class Handler(BaseHTTPRequestHandler):
                 files = chat_files.decode(b.get('attachments', []))
             except chat_files.Invalid as e:
                 raise Fault(e.status, str(e)) from None
-            return self.stream(pid, sid, b.get('text'), files)
+            sheet = companion.sheet(pid, b.get('here'), h.settings.get('world', 'realms'), h.personas.all()) if b.get('here') else ''
+            return self.stream(pid, sid, b.get('text'), files, sheet)
         if path == '/x/union':
             return self.json(h.talks.union(str(b.get('persona') or ''), b.get('pair')))
         if path == '/x/stones':
@@ -643,7 +650,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(b': still here\n\n')
         self.wfile.flush()
 
-    def stream(self, pid: str, sid: str, text, files=()):
+    def stream(self, pid: str, sid: str, text, files=(), sheet=''):
         if files and isinstance(text, str) and not text.strip():
             text = 'Please review the attached files.'
         text = self.words(text)
@@ -658,7 +665,7 @@ class Handler(BaseHTTPRequestHandler):
                     emit('place', {'action': 'new' if new else 'stay', 'place': spot['id'], 'place_view': spot})
             emit(name, data)
         self.events()
-        h.talks.turn(p, sid, text, first, files)
+        h.talks.turn(p, sid, text, first, files, sheet=sheet)
 
 
 class Server(ThreadingHTTPServer):

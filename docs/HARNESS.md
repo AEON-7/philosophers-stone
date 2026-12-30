@@ -19,7 +19,9 @@ Your AI agent can do all of it for you: `python3 run.py prompt` prints what to s
 
 **A plain model** (llama.cpp, vLLM, LM Studio, Ollama, a service with a key): give its address and, if it needs one, its key. That is all; [MIND.md](MIND.md) has the addresses, says where each key comes from, and how to let your world look for them.
 
-**A harness** keeps the talks itself. So it has to be told which talk a message belongs to: that is `[ai] session`. The name of the talk then goes along
+**Choose a harness in Your world → Mind.** [Deploy angelX with Docker Compose](ANGELX.md) to run a local text harness with your own model, or [connect your existing Hermes gateway](#hermes). Neither is forced on existing worlds. Select one at a time; their session settings differ.
+
+**A session-based harness** keeps the talks itself. So it has to be told which talk a message belongs to: that is `[ai] session`. The name of the talk then goes along
 with every message, and only who the persona is and your new words are sent, not the whole talk again.
 
 ### Files and the context window
@@ -54,6 +56,12 @@ into a one-turn file exchange. It requires a session, a numeric loopback address
 shared runtime directory. It is off by default. Attach a file or ask to “send a file” to give the tools a temporary
 output directory. New regular files written there come back as attachments. Uploaded audio is available to local
 tools for that turn. The directory is removed when the turn closes. This does not grant tools to a plain model.
+
+### angelX
+
+The [optional angelX bridge](ANGELX.md) runs a fresh headless task on a local LLM for each text turn.
+Leave `session` empty: Stone keeps conversation history and supplies persona, corpus and memory context.
+There is also an optional `/angelx` command for a Hermes Matrix test profile.
 
 ### Hermes
 

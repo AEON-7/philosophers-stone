@@ -1,6 +1,6 @@
 # Realms
 
-A realm is a place one can walk through. Eight come with this world. You can build your own, let your agent build one, share
+A realm is a place one can walk through. Eight public destinations and the owner's Forge come with this world. You can build your own, let your agent build one, share
 it, and let in what somebody else shares.
 
 ![The Still Pond, the realm to learn from](../realms/still-pond/picture.webp)
@@ -11,7 +11,11 @@ it, and let in what somebody else shares.
 | Your own | a folder in `data/realms/`; no change to the platform |
 | By others | **Your world → Realms**: paste a link from GitHub, look at it, let it in |
 
-Each realm you add has the address `#/realm/<id>` and a line in the codex. There are five gates in the hall; more than that are reached through the codex.
+Follow the avenues to the gold-edged outer walk in the Hall of Temples. Each enabled destination has a building of its own. Walk through its lit doorway, or press **Tab → Here**, select the building, and choose **Enter**. Returning to the Hall brings you to its front steps. Persona temples are separate: `#/hall/celina` looks at her temple, `#/hall/realm-celina` at her palace.
+
+The inner temples use the same design cards as the rooms they open: the moon dome, curved sky, copper crown or open court. A missing or unavailable card gets a rotunda. These are scaled architectural previews; they do not load conversations, library titles, machine readings or the rooms themselves.
+
+Each custom realm has the address `#/realm/<id>` and a line in the Codex. Custom realms get a pavilion while there is space on the outer walk. The optional clean Clearing keeps its five gate sites.
 
 **[The Music Hall](MUSIC-HALL.md)** (`#/musichall`) is a playable instrument, with 88 floor keys, a console, a synth and a wall for your own recordings.
 On an existing world, enable **Your world → Name → The Music Hall**, press **Go on** and reload.

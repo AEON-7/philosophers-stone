@@ -7,6 +7,7 @@ import { createMaterials } from './core/materials.js';
 import { createKit } from './core/kit.js';
 import { createFx } from './core/fx.js';
 import { createNav } from './core/nav.js';
+import { createPlayer } from './core/player.js';
 import { createLabels } from './core/labels.js';
 import { api as calls } from './core/api.js';
 import { withLocalKey } from './core/local-key.js';
@@ -39,7 +40,9 @@ const ctx = { THREE, engine, nav, labels, M, K, F, createSky: (preset = 'bluehou
   cache: new Map(),
   /** Fetch once per page (personas, design tokens, overlay…). `fresh` forces a reload. */
   async once(key, fn, fresh) { if (fresh || !ctx.cache.has(key)) ctx.cache.set(key, fn()); return ctx.cache.get(key); } };
+if (!shot && !q.has('pose')) engine.player = createPlayer(ctx);
 ctx.hud = await createHud(ctx);
+engine.player?.init(ctx.hud.ui);
 watchPicture(canvas, { talking: () => !!(ctx.chat && (ctx.chat.isOpen || ctx.chat.speaking)) });
 try { const { createAudio } = await import('./core/audio.js'); ctx.audio = createAudio(ctx); } catch (e) { /* sound is optional */ }
 try { const { createMedia } = await import('./core/media.js'); ctx.media = createMedia(ctx); } catch (e) { /* exhibits are optional */ }

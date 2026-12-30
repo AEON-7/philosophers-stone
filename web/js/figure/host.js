@@ -90,7 +90,8 @@ export function startFigure(h) {
   // after t0 the realm opened: the veil began to lift); compile, textures, draws (ms each, after the opening); total
   // (t0 to her being in); fade; toHer (the opening to her wholly in: the bar is 3 s with a cache, 8 s without);
   // underVeil (what was done before the opening, ms); programs, strips, draws, textures (counts)
-  const live = { state: 'loading', figure: null, error: null, timings: {}, statueVisible: () => !!(h.statue && h.statue.visible) };
+  const live = { state: 'loading', figure: null, error: null, timings: {}, scene: h.scene, statueVisible: () => !!(h.statue && h.statue.visible) };
+  const neighbours = [];
   // one of her in the world: whoever starts another, the last one goes first (a realm that was not left in order)
   // (of each: she may stand beside him in his own room)
   if (theOne.has(h.persona)) { try { theOne.get(h.persona).dispose(); } catch (e) { /* freed */ } }
@@ -309,7 +310,13 @@ export function startFigure(h) {
       fig.setWind(wind);
     }
     const speaking = !!(h.avatar && h.avatar.speaking) || fig.face.speaking;
-    fig.step(t, dt, camera, { focused, chat, speaking,
+    neighbours.length = 0;
+    if (fig.object.visible && fig.fade > 0.1) for (const other of theOne.values()) {
+      const f = other.figure;
+      if (other === live || other.scene !== h.scene || other.state !== 'in' || !f?.object.visible || f.fade <= 0.1) continue;
+      if (Math.abs(f.state.x - fig.state.x) < 2 && Math.abs(f.state.z - fig.state.z) < 2) neighbours.push(f);
+    }
+    fig.step(t, dt, camera, { focused, chat, speaking, neighbours,
       level: h.avatar && h.avatar.speaking ? h.avatar.level : 0 });
     if (alive) { if (tier !== alive.tier) { alive.tier = tier; alive.setTier(tier); } alive.update({ camera, dt: tier === 'still' ? 0 : dt, talk: focused || chat ? 1 : 0, rest: h.light || 0 }); }
     h.follow && h.follow(fig, camera);

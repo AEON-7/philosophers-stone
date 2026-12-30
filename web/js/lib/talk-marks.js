@@ -9,7 +9,7 @@
 //     parts   the same piece in its order: { say } { open: 'board' } { line, block } { close: 'board' }
 //     acts    with `marks`: what the marks ask for, [{ do, name?, target?, feel?, for?, at }]; at: letters of `say` before it
 //     odd     what looked like a mark (or like *smiles*) and is none: nothing done
-//     stage   (true unless it is said otherwise) stage directions go too.  They are looked for only in a reply that began with `here`
+//     stage   (true unless it is said otherwise) stage directions go too, only for replies that use marks
 //     sheet   her note of the place, or '': what she repeats of it is dropped, from [TEMPLE SHEET to [END OF SHEET] and every whole line of it but an example's
 //     knows   is this the name of something here?  Only then is [go balcony], in single brackets, a mark; without it such words are speech
 //   blocksOf(text) -> [{ block, lines }]       strip(text) -> the text without blocks (and without other code): what is spoken
@@ -119,14 +119,58 @@ function begins(after, end, same) {
   const w = /^\s*[*_]([a-z]*)([^]?)/.exec(after); return w[2] || end ? FEET.has(w[1]) || HANDS.has(w[1]) : STAGE.some(v => v.startsWith(w[1])) ? null : false;     // *smiles* *nods*
 }
 const NO_END = /(?:^|[\s(])(?:\d+|\p{L}|e\.g|i\.e|cf|vs|etc|ca|st|dr|mrs?)\.$/iu;                                                       // 1. or e.g.: no sentence has ended there
+
+// Some models narrate the pose instead of emitting a mark. Recognize a
+// whole, closed gesture sentence only. Never turn inferred prose into an
+// action: actual [[do ...]] and [[feel ...]] marks have their own reader.
+const manners = W('slowly softly slightly gently warmly faintly quietly briefly thoughtfully lightly knowingly wryly ruefully');
+const poses = W('smile grin chuckle laugh sigh nod shrug wink blink frown pause');
+const poseStarts = [...poses, ...manners, ...W('shake tilt bow raise lower close open')];
+const manner = `(?:${manners.join('|')})`;
+const pose = `(?:${poses.join('|')}|(?:shake|tilt|bow|nod) my head|(?:raise|lower) (?:my (?:eyebrows?|brow|hand)|an eyebrow)|(?:close|open) my eyes)`;
+const motion = `(?:${manner} )?${pose}(?: ${manner})?`;
+const narrated = new RegExp(`^I ${motion}(?:,? (?:and |then |and then )(?:I )?${motion}){0,2}$`, 'i');
+const wrappers = { '*': '*', '_': '_', '(': ')' };
+// null: wait for another token; 0: speech; otherwise how much to omit.
+function narratedLength(input, end) {
+  const close = wrappers[input[0]], start = close ? 1 : 0;
+  const text = input.slice(start, start + STAGE_MOST + 2);
+  const prefix = /^I ([a-z]*)/i.exec(text);
+  if (!prefix) return !end && /^(?:I)?$/i.test(text) ? null : 0;
+  const word = prefix[1].toLowerCase();
+  if (!poseStarts.some(v => v === word || (text.length === prefix[0].length && v.startsWith(word)))) return 0;
+  const at = close ? text.indexOf(close) : text.search(/[.!…\n]/);
+  if (at < 0 && !end && text.length <= STAGE_MOST && /^[a-z ,]*[.!…]?$/i.test(text)) return null;
+  if (at < 0 && (close || !end)) return 0;
+  const body = at < 0 ? text : text.slice(0, at);
+  if (body.length > STAGE_MOST || !narrated.test(body.trimEnd().replace(/[.!…]$/, ''))) return 0;
+  const size = start + body.length + (at < 0 || text[at] === '\n' ? 0 : 1);
+  if (size === input.length && !end) return null;
+  return !input[size] || /\s/.test(input[size]) ? size : 0;
+}
+
 function stageDirections(holes, on) {
+  let spoken = 0;
   let hold = '', at = 0, past = '', gap = true, ticks = 0, skip = false;       // at: letters taken in before `hold`; past: the last letters given out; skip: the space after what went
   const fresh = () => gap && (!past || (/[.!?…]["”’»]?$/.test(past) && !NO_END.test(past)));
-  return (piece, end) => {
+  return (piece, end, acts) => {
     const all = hold + piece, odd = [], was = at; let say = '', i = 0; hold = '';
+    // Action offsets refer to the speech that remains, not the omitted
+    // narration. This also keeps later marks on time in a group conversation.
+    let next = 0;
+    const sync = () => {
+      while (next < acts.length && acts[next].at <= was + i) acts[next++].at = spoken + say.length;
+    };
     const put = c => { if (skip) { skip = false; if (c === ' ') return; } say += c; if (c === '`') ticks ^= 1; if (/\s/.test(c)) gap = true; else { past = ((gap && past ? past + ' ' : past) + c).slice(-12); gap = false; } };
     for (; i < all.length; i++) {
-      const c = all[i]; if ((c !== '*' && c !== '_') || ticks) { put(c); continue; }
+      if (next < acts.length) sync();
+      const c = all[i];
+      if (on && !ticks && (c === 'I' || c === 'i' || wrappers[c]) && fresh()) {
+        const size = narratedLength(all.slice(i), end);
+        if (size === null) break;
+        if (size) { odd.push(all.slice(i, i + Math.min(40, size))); i += size - 1; skip = true; continue; }
+      }
+      if ((c !== '*' && c !== '_') || ticks) { put(c); continue; }
       let n = 1; while (all[i + n] === c) n++;
       if (i + n === all.length && !end && n < 8) break;                                                                 // ** or *?
       if (n % 2 === 0 && holes.delete(was + i + n / 2)) { skip = gap; i += n - 1; continue; }                                 // *[[do nod]]*: the mark is gone, and its stars with it
@@ -137,6 +181,9 @@ function stageDirections(holes, on) {
       }
       for (let j = 0; j < n; j++) put(c); i += n - 1;
     }
+    sync();
+    spoken += say.length;
+    while (next < acts.length) acts[next++].at = spoken;
     hold = all.slice(i); at = was + i; return { say, odd };
   };
 }
@@ -203,7 +250,7 @@ export function createMarks(knows = () => false, stage = true) {
       return;
     }
   };
-  const give = last => { const r = out; out = { say: '', acts: [], odd: [] }; const t = told(r.say, last); r.say = t.say; r.odd.push(...t.odd); return r; };
+  const give = last => { const r = out; out = { say: '', acts: [], odd: [] }; const t = told(r.say, last, r.acts); r.say = t.say; r.odd.push(...t.odd); return r; };
   return { push(p) { held += p; step(false); return give(); }, end() { step(true); if (held) { emit(held); held = ''; } return give(true); } };
 }
 

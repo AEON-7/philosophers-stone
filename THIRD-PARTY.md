@@ -10,6 +10,10 @@ Everything here that others made, under its own licence. The licence texts lie b
 
 **Not part of this project**, but fetched when somebody switches the voices on (`voice/`): [faster-qwen3-tts](https://github.com/andimarafioti/faster-qwen3-tts) (MIT), PyTorch (BSD) with NVIDIA's CUDA libraries (their own terms), Transformers (Apache 2.0), and the models Qwen3-TTS and Qwen3-ASR by the Qwen team (Apache 2.0).
 
+**Local semantic search, not shipped:** Docker builds the separate `embeddings/` service with PyTorch, TorchVision and TorchAudio (BSD), Transformers and qwen-vl-utils (Apache 2.0), PyAV and SoundFile (BSD, bundled libraries have their own terms). When memory permits it downloads [WeMM-Embedding-Omni-0.9B](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B) by Tencent ([Apache 2.0 with third-party notices](https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/main/LICENSE)) on the target machine.
+
+**Optional angelX runtime, not shipped:** the separate [angelX integration](docs/ANGELX.md) downloads the official binary at build time. Copyright 2026 Jordan Newman / OmniSpace Technologies LLC. Its [MIT + NO CLAUDE licence (MITNC-1.0)](https://github.com/newjordan/angelX/blob/v0.2.11/LICENSE) is not standard MIT or Apache 2.0. The image retains the upstream notice and exclusion in `/opt/angelx/LICENSE`.
+
 **In the figures** of the pack `companions`, under licences of their own that travel with them ([packs/companions/README.md](packs/companions/README.md)):
 
 - **The 100STYLE Dataset** by Ian Mason. CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>. <https://www.ianxmason.com/100style/> Celina's walks are made from recorded walks of it, those of the others were shaped by measurements of them; changed: laid on another body, feet planted again, led into loops, softened. Files: `packs/companions/personas/*/figure/motion.glb`.

@@ -13,8 +13,8 @@ import { finder, keyHelp, meant, programs } from './find.js';
 
 const ARCH = { doric: 'Plain columns, a low roof', ionic: 'Slender columns with scrolls', dome: 'A round hall under a dome', ziggurat: 'Steps that climb', obelisk: 'One tall stone', pagoda: 'Roofs above roofs' };
 const ORIGIN = [['invented', 'I made them up'], ['myself', 'It is me, in my own words'], ['historical', 'A portrait of a person of the past'], ['public-domain', 'A person of the past; the texts are free'], ['with-permission', 'A living person who agreed to it']];
-const ANSWERS = [['', 'A model'], ['hermes', 'Hermes'], ['openclaw', 'OpenClaw'], ['user', 'Another harness that keeps the talks']];
-const KINDS = [['home', 'On your own computers'], ['harness', 'The harness your agents live in'], ['service', 'Services on the internet']];
+const ANSWERS = [['', 'A model or angelX (Stone keeps the conversation)'], ['hermes', 'Hermes'], ['openclaw', 'OpenClaw'], ['user', 'Another harness that keeps the talks']];
+const KINDS = [['harness', 'Agent harnesses'], ['home', 'On your own computers'], ['service', 'Services on the internet']];
 const COMPANIONS = ['companions', 'Celina, Plato, Einstein, Tesla and Thoth, the ibis-headed scribe. Each has a walking figure, a temple and a voice description.'];
 const KEPT = 'kept; write a new one to change it';
 const INTRO = 'Your talks grow into a world here. Whoever you speak with has a place in it, and a thought worth keeping becomes a stone. The best of them stands in the middle.';
@@ -95,19 +95,24 @@ export async function begin({ again = false, at = '' } = {}) {                  
     };
     const say = () => { const m = meant(all, url.value); note.textContent = model.value !== 'auto' ? '' : m?.kind === 'service' && !m.auto ? 'A service has many models, at different prices. Press “Try it” with your key, then choose one here.' : m?.auto ? 'The service chooses one for every question.' : 'The one that is loaded there, or the first that can talk.'; };
     model.addEventListener('change', () => { own.hidden = model.value !== '?'; if (!own.hidden) own.focus(); say(); });
-    const wants = (m, f) => { key.placeholder = a.has_key && url.value === a.base_url ? KEPT : m?.kind === 'service' || m?.kind === 'harness' || f?.key ? 'it needs one: see below' : 'most at home need none'; };
+    const wants = (m, f) => {
+      const sidecar = m?.id === 'angelx';
+      if (sidecar) { key.value = ''; what.value = ''; }
+      key.disabled = what.disabled = sidecar;
+      key.placeholder = sidecar ? 'no key for the local bridge' : a.has_key && url.value === a.base_url ? KEPT : m?.kind === 'service' || m?.kind === 'harness' || f?.key ? 'it needs one: see below' : 'most at home need none';
+    };
     const help = keyHelp(), which = h('select', { class: 'field plain' }, h('option', { value: '', text: 'Choose a program or a service …' }));
     const put = (m, f) => { url.value = f ? f.base_url : m.url; what.value = (f ? f.session : m.session) || ''; which.value = m?.id || ''; models(f ? f.models : []); help.show(m && (!f || f.key || m.kind !== 'home') ? m : null, !!f); wants(m, f); s.say(''); };
     which.addEventListener('change', () => { const m = all.find(x => x.id === which.value); if (m) { put(m); (m.kind === 'service' ? key : url).focus(); } else help.show(null); });
     const search = finder('mind', f => { put(all.find(x => x.id === f.who) || null, f); (f.key ? key : f.words ? url : model).focus({ preventScroll: !f.key }); }, { inside: state.inside });
-    programs().then(d => { all = d.minds; which.append(...KINDS.map(([k, t]) => h('optgroup', { label: t }, all.filter(m => m.kind === k).map(m => h('option', { value: m.id, text: m.name }))))); const m = meant(all, url.value); if (m) { which.value = m.id; if (m.kind !== 'home') help.show(m); } say(); }).catch(e => s.say(e.message, true));
+    programs().then(d => { all = d.minds; which.append(...KINDS.map(([k, t]) => h('optgroup', { label: t }, all.filter(m => m.kind === k).map(m => h('option', { value: m.id, text: m.name }))))); const m = meant(all, url.value); if (m) { which.value = m.id; if (m.kind !== 'home') help.show(m); if (m.id === 'angelx') wants(m); } say(); }).catch(e => s.say(e.message, true));
     const tell = () => { const c = state.check; models(c.models, state.ai.model); seen.className = 'st-check-line ' + (c.ok ? 'good' : ''); seen.textContent = c.ok ? `It answers: ${c.model}.` : state.ai.base_url ? c.words : ''; };
     if (!ANSWERS.some(([v]) => v === a.session)) what.append(h('option', { value: a.session, text: `Something that wants the header ${a.session}`, selected: true }));
     url.addEventListener('change', () => { const m = meant(all, url.value); which.value = m?.id || ''; if (m?.session) what.value = m.session; help.show(m && m.kind !== 'home' ? m : null); wants(m); say(); });
     const hold = h('input', { type: 'checkbox', checked: state.hold_out }), [night, learn, recall] = ['at_night', 'learn', 'recall'].map(k => h('input', { type: 'checkbox', checked: again ? state[k] : true }));
     const save = async () => { state = await ask('/x/begin/ai', { base_url: url.value, model: named(), key: key.value, session: what.value, hold_out: hold.checked, at_night: night.checked, learn: learn.checked, recall: recall.checked }); key.value = ''; tell(); };
     const f = form(async () => { await save(); if (state.check.ok) after(ai); else s.say('It is kept, but nobody answers there yet. Change the address, or go on and do it later.', true); },
-      h('p', { class: 'st-lede', text: 'What should your personas speak through? Anything that answers like OpenAI’s chat interface will do: a model on this computer, a service you have a key for, or the harness your agents live in.' }),
+      h('p', { class: 'st-lede', text: 'Choose angelX for a local harness deployed with Docker Compose, or Hermes to connect an existing gateway. You can also use a model or service directly.' }),
       search.el, label('Or say what it is', which),
       label('Its address', url, 'It usually ends in /v1.'), label('Its key', key, 'Kept in a file only you can read, and sent to this address only.'), help.el, h('div', { class: 'st-two top' }, h('div', { class: 'st-l' }, label('The model', model), own, note), label('What answers there?', what)),
       h('fieldset', {}, h('legend', { text: 'How they look for the philosopher’s stone with you' }), h('label', { class: 'st-check' }, hold, 'In a talk they hold a thought out to you when it deserves it'), h('label', { class: 'st-check' }, night, 'At night they turn the day over and question your stones; each asks the model twice'),

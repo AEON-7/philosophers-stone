@@ -10,6 +10,9 @@ import * as P from './parts.js';
 import { shafts, lakeMist, lakeMirror, FILL } from './air.js';
 import { createSounds } from './sound.js';
 import { chalkWork } from './board.js';
+import { atTheBoard } from './writing.js';
+import { SPOTS } from './spots.js';
+import { spotPlaces } from '../../../figure/places.js';
 import { visitor } from '../../../core/switched.js';
 import { HOURS, hands as clockHands } from './hours.js';
 import { HOUSE, TW, FT, LANT, HW, shore, farMaterial } from './town.js';
@@ -171,13 +174,57 @@ export async function buildRoom(engine, { q, ctx }) {
   const talks = (await visitor(ctx, { tries: 1 }))?.can_chat !== false;                 // who may not speak with him reads what the board said before there were lessons
   await ctx.boardReady?.(); ctx.board?.attach(lesson.surface);                         // (main.js fetches the lesson when the temple stands; who comes here first waits for it)
   if (shows) put(shows.loose);
-  let chalk = null, gone = false;                                                        // his own hand at the board, when he is here himself
+  // One holder at a time. Borrow just the slate stops for a visiting figure
+  // and remove those exact objects when the next writer takes over.
+  let chalk = null, gone = false, resident = null, owner = null, borrowed = [];
+  function releaseChalk() {
+    chalk?.dispose();
+    const fig = owner?.figure;
+    if (fig) {
+      if (borrowed.some(p => p.id === fig.state.errand?.id)) fig.dropErrand('finished at the board');
+      for (const p of borrowed) {
+        const i = fig.places.indexOf(p);
+        if (i >= 0) fig.places.splice(i, 1);
+      }
+    }
+    borrowed = []; owner = chalk = null;
+  }
+  const local = l => l && (!l.scene || l.scene === scene) && l.state !== 'failed' && l.state !== 'gone';
+  function writer(persona) {
+    const realm = ctx.realm || window.__empyrean?.realms?.current;
+    const home = persona === 'einstein' ? resident : null;
+    if (home && home === owner && local(home) && chalk) return chalk.state;
+    const visiting = persona && ctx.summon?._of?.(persona)?.body?.live;
+    const arriving = persona && (realm?.person?.(persona)?.live || (realm?.avatar?.persona === persona && realm.living));
+    const live = [home, visiting, arriving].find(l => local(l) && l.figure && (!l.state || l.state === 'in'));
+    if (live && owner === live && chalk) return chalk.state;
+    if (owner) releaseChalk();
+    if (gone) return;
+    if (!live) return [home, visiting, arriving].some(local) ? 'loading' : undefined;
+    owner = live;
+    const { places } = live.figure;
+    if (live !== resident) {
+      borrowed = spotPlaces(SPOTS.room).filter(p => p.id.startsWith('slate') && !places.some(q => q.id === p.id));
+      places.push(...borrowed);
+    }
+    chalk = atTheBoard({ scene, surface: lesson.surface, live, brass: L.get('gold', { color: 0x4a3216, roughness: 0.6 }) });
+    return chalk.state;
+  }
+  lesson.surface.writer = persona => {
+    const state = writer(persona);
+    return chalk?.unavailable ? 'blocked' : state;
+  };
   return {
     /** He who lives here has come in (his figure, host.js), or null: he is gone. */
-    met(live) { shows?.met(live); chalk?.dispose(); chalk = null; if (live) import('./writing.js').then(m => { if (!gone && live.figure) chalk = m.atTheBoard({ scene, surface: lesson.surface, live, brass: L.get('gold', { color: 0x4a3216, roughness: 0.6 }) }); }).catch(e => console.info('the hand at the board: ' + e.message)); },
+    met(live) {
+      shows?.met(live);
+      if (!live && owner === resident) releaseChalk();
+      resident = live;
+      if (live && !owner) writer('einstein');
+    },
     chalk: () => chalk,                                                                 // (a function: place.js copies this object, and a getter would stay at null)
     shows, spots: shows?.spots,
-    dispose() { gone = true; chalk?.dispose(); chalk = null; shows?.dispose(); sounds.close(); ctx.board?.detach(lesson.surface); lesson.dispose(); }, scene, look: { ...NIGHT_LOOK, exposure: H.exposure }, lens: { near: 0.08, far: 9000 }, walk, occluders, spawn: { at: [-2.45, 3.5], look: [3.35, 1.98, -1.35] },
+    dispose() { gone = true; releaseChalk(); shows?.dispose(); sounds.close(); ctx.board?.detach(lesson.surface); lesson.dispose(); }, scene, look: { ...NIGHT_LOOK, exposure: H.exposure }, lens: { near: 0.08, far: 9000 }, walk, occluders, spawn: { at: [-2.45, 3.5], look: [3.35, 1.98, -1.35] },
     views: { 'd-einstein-1': { pos: [-2.35, 1.32, 3.75], look: [3.35, 1.98, -1.35], fov: 60 }, 'from-the-balcony': { pos: [0.9, 1.63, -6.35], look: [-0.6, -9, -34], fov: 66 }, 'board-writing': { pos: [1.15, 1.65, -0.75], look: [HX, 1.98, -0.45], fov: 62 }, 'board-near': { pos: [3.42, 1.75, -1.9], look: [HX, 1.98, -1.9], fov: 50 }, 'to-the-door': { pos: [3.6, 1.65, -1.9], look: [-3.0, 1.5, 3.6], fov: 66 } },
     stops: [
       { id: 'board', title: 'The Blackboard', sub: talks ? 'where a thought takes its shape' : 'what was thought this afternoon', kind: 'board', data: ctx.board?.card || {}, note: talks ? 'When Einstein explains something, he writes it here in chalk. The drawings that hang here now are only drawings.' : 'Here his answers will be written out in chalk, stroke by stroke; that is not connected yet, and what stands there now are only drawings.', at: [HX - 0.1, 1.95, -0.45], size: [0.6, 2.2, 6.2], lift: 1.95, focus: { pos: [1.7, 1.65, -0.45], look: [HX, 1.95, -0.45], fov: 62 } },

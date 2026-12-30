@@ -8,6 +8,8 @@ services:
     image: philosophers-stone
     environment:
       STONE_CONTAINER: "1"
+      STONE_SEMANTIC: "${STONE_SEMANTIC:-auto}"
+      STONE_SEMANTIC_RECALL: "${STONE_SEMANTIC_RECALL:-0}"
       STONE_PORT: "${STONE_PORT:-24780}"
       TZ: "${TZ:-UTC}"                     # by which clock it is night, for example Europe/Berlin (a file .env beside this one can say so)
     ports:                                 # keep the 127.0.0.1: there is no sign-in yet, so nobody else in your network may reach it
@@ -25,6 +27,31 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cap_add: [CHOWN, SETUID, SETGID]       # used once at the start, to become the owner of ./world (docker/start.py)
+
+  embeddings:                              # local only; on low-memory hosts the world uses keywords
+    build: ./embeddings
+    environment:
+      STONE_SEMANTIC: "${STONE_SEMANTIC:-auto}"
+    networks:
+      default:
+        aliases: [stone-embeddings.invalid]
+    volumes:
+      - wemm-models:/models
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=256m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cpus: 2
+    pids_limit: 96
+    mem_limit: 6g
+    memswap_limit: 6g
+    restart: "on-failure:2"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).close()"]
+      interval: 30s
+      timeout: 6s
+      start_period: 5m
+      retries: 3
 
   voice:                                   # speaking, listening and the voice designer; it starts only with --profile voice
     profiles: [voice]
@@ -44,3 +71,4 @@ services:
     cap_drop: [ALL]
 volumes:
   voice-models:
+  wemm-models:

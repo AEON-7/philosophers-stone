@@ -207,18 +207,30 @@ export function createEngine(canvas, opts = {}) {
     return out;
   }
 
-  function frame(now) {
-    raf = running ? requestAnimationFrame(frame) : 0;
-    if (document.hidden) { last = now; return; }
+  // Only the headset schedules frames while presenting. Keep the desktop
+  // camera for navigation and use a separate stereo camera for the eyes.
+  const xr = renderer.xr;
+  xr.setAnimationLoop((now, xrFrame) => { if (running && xrFrame) frame(now, xrFrame); });
+  xr.addEventListener('sessionstart', () => { if (raf) cancelAnimationFrame(raf); raf = 0; last = performance.now(); });
+  xr.addEventListener('sessionend', () => {
+    buildSizes(); last = performance.now();
+    if (running && !raf) raf = requestAnimationFrame(frame);
+  });
+  function frame(now, xrFrame) {
+    if (!xrFrame && xr.isPresenting) return;
+    raf = running && !xrFrame ? requestAnimationFrame(frame) : 0;
+    if (document.hidden && !xrFrame) { last = now; return; }
     const elapsed = now - last;
-    if (tier.fps > 0) {
-      const budget = 1000 / tier.fps;
-      if (elapsed < budget - 1.5) return;
-    } else if (!needsRender && fade.value === fade.target) { last = now; return; }
+    if (!xrFrame) {
+      if (tier.fps > 0) {
+        const budget = 1000 / tier.fps;
+        if (elapsed < budget - 1.5) return;
+      } else if (!needsRender && fade.value === fade.target) { last = now; return; }
+    }
     const dt = Math.min(0.1, Math.max(0.0005, elapsed / 1000));
     last = now;
     const t = now / 1000;
-    if (sizeDirty || scaleWanted !== null) applySizes();      // before anything is drawn this frame
+    if (!xrFrame && (sizeDirty || scaleWanted !== null)) applySizes();
     if (timer && !gpuPending) { gpuQuery = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, gpuQuery); }
     for (const fn of frameFns) fn(t, dt);
     if (fade.value !== fade.target) {
@@ -232,7 +244,20 @@ export function createEngine(canvas, opts = {}) {
     renderer.info.reset();
     const t0 = performance.now(), ride = engine.around;
     ride?.begin();
-    try { composer.render(dt); } finally { ride?.end(); }
+    const view = engine.player;
+    try {
+      // First-person geometry is never part of room disposal, probe captures
+      // or navigation picking. The flat post-processing chain isn't stereo.
+      view?.beforeDraw(scene, t, dt, xrFrame);
+      if (xrFrame) {
+        xr.enabled = true;
+        renderer.render(scene, view.xrCamera);
+      } else composer.render(dt);
+    } finally {
+      if (xrFrame) xr.enabled = false;
+      view?.afterDraw();
+      ride?.end();
+    }
     needsRender = false;
     if (gpuQuery) { gl.endQuery(timer.TIME_ELAPSED_EXT); gpuPending = gpuQuery; gpuQuery = null; }
     else if (gpuPending && gl.getQueryParameter(gpuPending, gl.QUERY_RESULT_AVAILABLE)) {
@@ -243,7 +268,7 @@ export function createEngine(canvas, opts = {}) {
     const ms = Math.max(elapsed, performance.now() - t0);
     frames++; acc += elapsed;
     if (now - fpsAt > 500) { fps = Math.round(frames * 1000 / Math.max(1, acc)); frames = 0; acc = 0; fpsAt = now; }
-    if (tier.fps > 0) {
+    if (!xrFrame && tier.fps > 0) {
       const budget = 1000 / tier.fps;
       msAvg += (Math.min(ms, budget * 3) - msAvg) * 0.08;     // one stall (a shader compile) is not sustained load
       if (!opts.fixedResolution && now > holdUntil) {
@@ -326,7 +351,7 @@ export function createEngine(canvas, opts = {}) {
     },
     get filming() { return !!filming; },
     poke() { needsRender = true; },
-    start() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },
+    start() { if (!running) { running = true; last = performance.now(); if (!xr.isPresenting) raf = requestAnimationFrame(frame); } },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); },
     resize: buildSizes,
     /** Fade the whole frame to a colour (0..1). Resolves when it gets there. */

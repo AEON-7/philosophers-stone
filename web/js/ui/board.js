@@ -11,7 +11,8 @@
 // unless he pressed Keep, which sends the page to the server (server/study.py, behind the switch `study`).
 import { THREE } from '../core/engine.js';
 import { createLayout, layPages } from '../lib/board-page.js';
-import { pagesOf, ownLine, parse, LIMITS, NOTE, AGAIN, pageNote } from '../lib/board-talk.js';
+import { pagesOf, ownLine, parse, LIMITS, NOTE, GUEST_NOTE, AGAIN, pageNote, lessonIntent, lessonLines, formLesson } from '../lib/board-talk.js';
+import { currentForm } from '../alive/sense.js';
 import { createPen } from '../lib/board-pen.js';
 import { PICTURES } from '../world/places/einstein/board-pictures.js';
 import { demoSwitch } from '../core/local.js';
@@ -82,7 +83,7 @@ export function createBoard(ctx) {
   function adopt(p, d) { const q = layout.lay(d.lines); taken = layout.acts.length; Object.assign(q, p, { acts: q.acts, lines: q.lines, title: q.title, missed: q.missed, strokes: q.strokes, at_: d.at, hand: d.hand || [], done: q.acts.slice(), loaded: true, rev: d.rev, dirty: false }); const i = pages.indexOf(p); if (i >= 0) pages[i] = q; return q; }
   function forget(p) { const i = pages.indexOf(p); if (i < 0) return; const was = i === open; pages.splice(i, 1); layout.drop(p); if (open > i) open--; if (was) { open = -1; noon(); } else rail(); paint(); }
   /** A conversation is over, or another begins: its pages go, what he added himself stays. */
-  function putAway() { events = []; talkOn = null; settle(pen.finish()); S?.nib(null); const keep = current(); for (const p of pages.slice()) if (p.from && !p.kept && !p.own) { known.push({ who: p.from.persona, told: p.told || [], at: p.from.at, sent: p === sendPage, seen: p === keep }); known.splice(0, known.length - 60); pages.splice(pages.indexOf(p), 1); layout.drop(p); } open = pages.indexOf(keep); if (keep && open < 0) noon(); else rail(); started = false; paint(); }
+  function putAway() { lesson = null; events = []; talkOn = null; settle(pen.finish()); S?.nib(null); const keep = current(); for (const p of pages.slice()) if (p.from && !p.kept && !p.own) { known.push({ who: p.from.persona, told: p.told || [], at: p.from.at, sent: p === sendPage, seen: p === keep }); known.splice(0, known.length - 60); pages.splice(pages.indexOf(p), 1); layout.drop(p); } open = pages.indexOf(keep); if (keep && open < 0) noon(); else rail(); started = false; paint(); }
   /** The page he writes on: the open one, or a new one when the afternoon's drawings hang there. */
   function mine() {
     layout.flush(); gather({}, false); catchUp();                                             // what was being written stands there whole before his hand comes
@@ -91,12 +92,50 @@ export function createBoard(ctx) {
 
   /* ------------------------------------------------------------------ what a reply carries */
   const fromTalk = p => ({ from: { persona: p, at: now() }, by: 'talk' });
-  function heard(ev) { if ('open' in ev && ev.open !== 'board') return; if ((ev.block || ev.open || ev.close) !== 'board') return; events.push({ ...ev, t: performance.now() }); if (!here()) drain(true); }
+  let lesson = null;
+  const approaching = () => !!lesson && !lesson.received && !lesson.off && !away && !layer && performance.now() < lesson.until;
+  /** Only the current live answer can supply fallback chalk. Starting the walk
+   * doesn't wipe anything: wait for real material before turning the page. */
+  function prepare(persona, question) {
+    lesson = null;
+    if (!persona || !here() || layer) return null;
+    const intent = lessonIntent(question);
+    const exhibit = persona === WHO && intent !== 'off' && formLesson(question,
+      currentForm(window.__empyrean?.realms?.current?.place), ctx.nav?.focused?.id || ctx.hud?.inspected?.id);
+    if (!intent && !exhibit) return null;
+    if (persona !== WHO && intent !== 'off' && !/\b(?:chalk|(?:black|chalk)?board)\b/i.test(question)) return null;
+    away = false;
+    const turn = lesson = { persona, off: intent === 'off', received: false, until: performance.now() + 45000 };
+    return (answer, hasBlock = false) => {
+      if (lesson !== turn) return;
+      lesson = null;
+      if (turn.off || turn.received || hasBlock || !answer || !here() || away || layer) return;
+      const lines = exhibit || lessonLines(answer);
+      if (lines.length) {
+        lesson = turn;
+        try { ctx.chat.lay(persona, lines); } finally { lesson = null; }
+      }
+    };
+  }
+  function heard(ev) {
+    if ((ev.block || ev.open || ev.close) !== 'board') return;
+    const turn = ev.persona === lesson?.persona && lesson;
+    if (turn?.off) return;
+    const fresh = !!(turn && !turn.received && ev.open);
+    if (fresh) turn.received = true;
+    events.push({ ...ev, fresh, after: turn ? 0 : ev.after, t: performance.now() });
+    if (!here()) drain(true);
+  }
   function drain(all) {
     while (events.length) {
       const e = events[0]; if (!all && e.open && !started_(e)) return; events.shift();
       if (started && talkOn && layout.on !== talkOn && layout.pages.includes(talkOn)) layout.open(talkOn, true);      // he wrote on another page meanwhile: the answer goes on where it was
-      if (e.open) { const p = layout.pages.includes(current()) ? current() : null; if (!started) { layout.reply(); if (!p || !p.from || p.kept || p.from.persona !== e.persona) { if (pages.length || p) leaf(); } else layout.open(p); started = true; } else layout.block(); }
+      if (e.open) {
+        const p = layout.pages.includes(current()) ? current() : null;
+        if (e.fresh) { layout.reply(); layout.page(true, true); started = true; }
+        else if (!started) { layout.reply(); if (!p || !p.from || p.kept || p.from.persona !== e.persona) { if (pages.length || p) leaf(); } else layout.open(p); started = true; }
+        else layout.block();
+      }
       else if ('line' in e) layout.line(e.line, { by: e.persona }); else layout.flush();
       talkOn = layout.on; gather(fromTalk(e.persona), all);
     }
@@ -123,15 +162,15 @@ export function createBoard(ctx) {
     c.on('block', heard); c.on('history', fromHistory); c.on('new', () => { putAway(); told = false; known = []; }); c.on('lost', () => { told = false; }); c.on('turn', () => { started = false; away = said = false; });
     // only an answer shows that the note arrived: a message that failed leaves everything as it was, and the next try carries it again
     c.on('heard', e => { if (e.noted && carried) { if (carried.full) told = true; if (sendPage === carried.page) sendPage = null; paint(); } carried = null; });
-    c.on('opened', e => { if (e.persona !== talk) { putAway(); talk = e.persona; told = false; } }); c.on('stop', () => { events = []; layout.block(); gather({}, false); draw(pen.halt()); });
-    c.listens = p => p === WHO && here();
-    // Public chat has no separate server-side room instructions. Include them
-    // with the question; only share the current page by explicit request.
+    c.on('opened', e => { if (e.persona !== talk) { lesson = null; putAway(); talk = e.persona; told = false; } }); c.on('stop', () => { lesson = null; events = []; layout.block(); gather({}, false); draw(pen.halt()); });
+    c.listens = p => !!p && here();
+    // The "Show Einstein" control must never include that page for guests.
     c.noteFor = p => {
       carried = null;
       if (!c.listens(p)) return '';
-      const page = sendPage && pages.includes(sendPage) ? sendPage : null;
+      const page = p === WHO && sendPage && pages.includes(sendPage) ? sendPage : null;
       carried = { full: !told, page };
+      if (p !== WHO) return GUEST_NOTE;
       return [told ? AGAIN : NOTE, page ? pageNote(page) : ''].filter(Boolean).join('\n\n');
     };
   }
@@ -153,13 +192,29 @@ export function createBoard(ctx) {
   async function burn() { const p = current(); if (!p || !p.kept) return; try { await ctx.api.x.studyDo({ do: 'page.remove', id: p.kept, rev: p.rev }); } catch (e) { if (!e || e.status !== 404) { say(e?.status === 409 ? 'This page changed in another window. Reopen it before removing it.' : 'It could not be removed just now.'); return; } } forget(p); say('Removed from the study.'); }
 
   /* ------------------------------------------------------------------ the pace of it: called by the room, once a frame, while he is in it */
+  let waitingPage = null, waited = 0;
   function frame(t, dt) {
     clock = performance.now() / 1000; const gap = lastTick > 0 ? clock - lastTick : 0; lastTick = clock; join(); if (gap > 5) finish();                // he was in the square: it was written meanwhile
     drain(false); S.sound.speed = 0; const act = pen.act;
+    const writer = act || approaching() ? S.writer?.(act ? act.on.from?.persona : lesson.persona) : null;
+    // A loading speaker is not a voice-only guest. Give the room time to
+    // bind its writer before the pen consumes even the first stroke.
+    if (act && writer === 'loading') {
+      if (waitingPage !== act.on) { waitingPage = act.on; waited = 0; }
+      waited += dt;
+      if (waited < PATIENCE) return;
+    } else waitingPage = null;
+    if (!act && approaching() && !calm()) S.hold?.();
     if (act && !S.busy) {
       if (act.on !== current() && !act.own && (away || layer)) { catchUp(); if (!said) { said = true; say('The lesson goes on beside this page. You find it on the rail.'); } return; }      // he looks at a page of his own, or has the chalk in his hand: nothing is turned under it
       if (act.on !== current()) { const wipe = layout.acts.find(a => a.k === 'turn' && a.on === act.on)?.wipe && open >= 0; turnTo(act.on, calm() ? 'now' : wipe ? 'wipe' : open < 0 ? 'wipe' : 'turn'); return; }
-      const k = pen.taps, l = pen.step(calm() ? dt * 40 : Math.min(dt, 0.1)); for (const p of l) { S.stroke(p.act, p.i, p.to); if (!p.act.on.done.includes(p.act)) p.act.on.done.push(p.act); } S.sound.speed = pen.speed; S.sound.taps += pen.taps - k; S.nib(calm() ? null : pen.at, pen.down, (act.strokes[0] && act.strokes[0].col) || act.col);
+      // A blocked or failed approach should still leave a readable page,
+      // but never pass the physical chalk to an invisible second writer.
+      const quiet = calm() || (writer && writer !== 'writing');
+      const k = pen.taps, l = pen.step(quiet ? dt * 40 : Math.min(dt, 0.1));
+      for (const p of l) { S.stroke(p.act, p.i, p.to); if (!p.act.on.done.includes(p.act)) p.act.on.done.push(p.act); }
+      if (!quiet) { S.sound.speed = pen.speed; S.sound.taps += pen.taps - k; }
+      S.nib(quiet ? null : pen.at, !quiet && pen.down, (act.strokes[0] && act.strokes[0].col) || act.col);
       if (pen.idle) { S.nib(null); rail(); paint(); }
     }
     S.lesson(open >= 0 || !!act); if (allowed && (t - polled > POLL || t < polled)) { polled = t; poll(); } fit(t);
@@ -257,13 +312,13 @@ export function createBoard(ctx) {
   let ribbon = null;
   function play() { if (!demo || pages.length) return; ribbon ||= el('div', 'bd-ribbon', 'A demonstration: nobody said this'); document.body.append(ribbon); layout.reply(); for (const l of DEMO) layout.line(l); layout.flush(); const quick = ctx.shot && !new URLSearchParams(location.search).has('boardlive'); gather({ from: null, by: 'talk', demo: true }, quick); if (quick) turnTo(pages[0], 'now'); }
   const api = {
-    card: { card }, slate, show, speak,
+    card: { card }, slate, show, speak, prepare,
     /** Also advertised in the room note for group conversations. */
-    writes: p => here() && p === WHO,
+    writes: p => !!p && here(),
     attach(s) { S = s; s.tick = frame; fitted = ''; polled = -1e9; rights(); if (open >= 0) turnTo(current(), 'now'); rail(); play(); },
-    detach(s) { if (S !== s) return; settle(pen.finish()); stopDraw(); s.tick = null; S = null; refresh = null; ribbon?.remove(); },
+    detach(s) { if (S !== s) return; lesson = waitingPage = null; settle(pen.finish()); stopDraw(); s.tick = null; S = null; refresh = null; ribbon?.remove(); },
     /** For the tests and the curious. */
-    get state() { return { pages, open, pen, events, told, allowed, layout, here: here(), atBoard: here(), surface: S, near, drawing: !!layer }; }, finish, go, write, wipe, keep,
+    get state() { return { pages, open, pen, events, approaching: approaching(), told, allowed, layout, here: here(), atBoard: here(), surface: S, near, drawing: !!layer }; }, finish, go, write, wipe, keep,
   };
   return api;
 }

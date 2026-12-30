@@ -5,6 +5,21 @@ is complete, nobody has to make one, and nobody has to share one.
 
 Five come with this world, in the pack `companions`: Celina, Plato, Albert Einstein, Nikola Tesla and Thoth ([packs/companions](../packs/companions/README.md)).
 
+## Go somewhere together
+
+Open a conversation with a figure. **Follow me** (F) asks them to come along; **Lead the way** (L) starts a guided walk. Use the buttons while typing, or the keys when focus is outside the text box.
+
+Try asking Einstein “Take me to your office” or Thoth “Take me to the pyramids.” On foot, a direct request for a known destination or a local activity such as “Play the violin” asks the companion to lead. Name the guide in group chat. **Esc** pauses the walk; press it again to end it. **Go back** returns you to where you started. If a companion suggests a trip, you can decline it. **Go there** is a separate preference for automatically accepting offers.
+
+In the professor’s office, math questions cue Einstein to approach the board. A fresh page starts when there is work to show. Say “words only” to skip the board. Any speaker can write or draw here, including a guest in group chat. Speakers without a body use the chalk directly. Only **Show Einstein this page** includes a page with your next question to him.
+
+## First person
+Open **Tab → Settings → First person → Walk as**. Choose Visitor, a persona’s outfit colors, or Hide body. The first-person figure is a shared gloved walker, not a copy of the resident. The selection stays in this browser. Look down to see your outfit. Clicking a person or object reaches toward it within arm’s length. Ground and travel clicks still navigate. Still quality and reduced motion disable automatic reaches.
+
+On a WebXR headset, use HTTPS or localhost and choose **Enter VR** in the same panel. Allow hand tracking when prompted. Tracked fingers take priority over automatic reaches. Pinch or use controller select to interact; aim at the floor to walk. Use the headset’s system menu to end VR. This mode renders the 3D world directly, without the desktop post-processing or floating HTML panels.
+
+**What [name] knows** shows the location and action instructions sent with the latest message. Stone builds these from the current room, nearby objects and available abilities. It sends them to your configured model or harness, not to the saved Stone transcript. No camera image is required.
+
 ## Use one of them for somebody of your own
 
 Plato, Einstein, Tesla and Thoth may be used that way. **Celina may not:** she belongs to AEON-7 and has [a licence of her own](../packs/companions/personas/celina/LICENSE).

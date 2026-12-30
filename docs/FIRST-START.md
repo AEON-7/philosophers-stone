@@ -13,7 +13,7 @@ The rest of this page is for that agent, together with the skill [stone-setup](.
 Ask these together, in the person's language, and do not guess an answer:
 
 1. What should the world be called? And what should stand there: our realms (a hall, temples, the Grand Library, the Forge, the Dojo, Einstein's Country, Tesla's Laboratory, Plato's Cave, Thoth’s River and the Music Hall), or open land?
-2. What should the personas think with: a model on this computer, a service, or the harness you live in? Which address, which model, is a key needed?
+2. What should the personas think with? Offer [angelX deployed locally with Docker Compose](ANGELX.md) or [an existing Hermes gateway](HARNESS.md#hermes). A direct model or service works too. Which address, which model, is a key needed?
    If they do not know: may you look? `python3 run.py find --in here` asks this computer only, `python3 run.py find` their home network too ([MIND.md](MIND.md)).
 3. Who should live there: the `companions` (Celina, Plato, Einstein, Tesla and Thoth), somebody new, or both? For somebody new: who are they, how do they speak, are there texts of theirs?
 4. May they dream at night? It asks the model twice for every persona that was talked with that day. May they also learn from answers that went wrong (at most nine questions more, and only when
@@ -39,8 +39,8 @@ A key is written by the person into the file, or by you with permissions 600. Ne
 |---|---|---|---|
 | `[ai] base_url`, `key_file` | its address, ending in `/v1` | the same | the same: [HARNESS.md](HARNESS.md) |
 | `[ai] model` | `"auto"` | `"auto"` at home; at a service a name | `"auto"` |
-| `[ai] session` | empty | empty | `"hermes"`, `"openclaw"`, `"user"` or a header |
-| `[ai] timeout` | 120 | 120 | 600 |
+| `[ai] session` | empty | empty | empty for angelX; `"hermes"`, `"openclaw"`, `"user"` or a header for a session harness |
+| `[ai] timeout` | 120 | 120 | 180 for angelX, 600 for Hermes |
 | `[ai] thinking` | `"low"`, or `"none"` if it is slow | empty | empty |
 | `[ai] memory_chars` | 1.5 × its context length in tokens: 12000 for 8k, 24000 for 16k | 48000 and more | 24000 |
 | `[ai] max_tokens` | 2000 for 8k of context, otherwise 4000 | 4000 | 4000 |

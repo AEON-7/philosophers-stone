@@ -25,6 +25,16 @@ export const points = t => /\b(this|that|these|those|it|here|there|what|which|lo
 /** Do his words ask what is seen?  Then a picture is worth its time. */
 export const asksToSee = t => /\b(look(s|ing)?( at| around)?|see|view|picture|colou?rs?|what('s| is| are) (this|that|these|those|here|there|around|before|in front)|describe|around (you|us|here))\b/i.test(String(t || ''));
 
+export function readView(nav, text) {
+  if (!asksToSee(text) && !/\b(?:looking at|pointing at|what(?:'s|’s| is| are) (?:on|in|over)|this|that|these|those)\b/i.test(text)) return null;
+  return nav.viewTargets?.() || null;
+}
+
+export function currentForm(place) {
+  if (place?.id !== 'einstein' || place.half !== 'room') return null;
+  return place.stops?.find(s => s.id === 'forms')?.data?.snapshot?.() || null;
+}
+
 /** The address of a realm on the sheet: 'hall', 'temple:<persona>', ... or '' when it is none of ours. */
 export function addressOf(realm) {
   const id = String((realm && realm.id) || '');
@@ -63,7 +73,7 @@ export function things(realm) {
 }
 
 /** The realm as it is now.  host: the living figure's (figure/host.js) or null; body: what she can do (body.js). */
-export function collect({ realm, nav, inspected = null, persona, host = null, body = null, may = [], exhibits = null, feel = {}, look = true, board = false, others = null }) {
+export function collect({ realm, nav, inspected = null, persona, host = null, body = null, may = [], exhibits = null, feel = {}, look = true, board = false, others = null, view = null }) {
   const place = addressOf(realm), n = nav.state, st = host && host.state === 'in' && host.figure ? host.figure.state : null, all = things(realm);
   const spots = st ? host.figure.places || [] : [], can = body ? body.can() : null;
   const spot = st && spots.find(s => s.id === st.place), walking = !!(st && st.mode !== 'idle' && st.mode !== 'wait');
@@ -74,11 +84,14 @@ export function collect({ realm, nav, inspected = null, persona, host = null, bo
     const own = ((realm && realm.pois) || []).find(p => p.kind === 'persona' && p.id === 'speak'), f = own && own.focus && own.focus.pos;
     me = place === 'temple:' + persona && own ? { body: false, x: own.pos[0], z: own.pos[1], yaw: f ? Math.atan2(f[0] - own.pos[0], f[2] - own.pos[1]) : 0 } : { body: false, beside: true, x: n.x, z: n.z, yaw: wrap(n.yaw + Math.PI) };
   }
-  const f = nav.focused, seen = f && f.kind && f.kind !== 'persona' ? f : inspected && inspected.kind !== 'persona' ? inspected : null;
-  const seenAt = seen && seen.focus && seen.focus.look;
+  const targets = Object.fromEntries(Object.entries(view || {}).filter(([, id]) => all.some(t => t.id === id && !WORK.test(id))));
+  const f = nav.focused, seen = f && f.kind && f.kind !== 'persona' ? f : inspected && inspected.kind !== 'persona' ? inspected : all.find(t => t.id === targets.center);
+  const seenAt = seen?.focus?.look || seen?.at;
   const ours = seen && all.find(t => t.id === String(seen.id));
   const living = realm && realm.living, other = living && living.state === 'in' && realm.avatar && realm.avatar.persona !== persona ? [realm.avatar.persona] : [];
   return {
+    form: board && persona === 'einstein' ? currentForm(realm?.place) : null,
+    targets,
     place, half: (realm && realm.place && realm.place.halves && realm.place.halves.length > 1 && realm.place.half) || '', halves: (realm && realm.place && realm.place.halves) || [], me, feel,
     him: { x: n.x, z: n.z, looks: seen && seen.id && seen.title ? { id: String(seen.id), title: String(ours ? ours.title : seen.title).slice(0, 80), at: seenAt ? [...seenAt] : null, ...(WORK.test(seen.id) ? { kind: String(seen.kind || ''), by: String((seen.data && seen.data.by) || '') } : {}) } : null },
     things: all, others: others || other, exhibits: exhibits || [], spots: spots.map(s => ({ id: s.id, title: s.title || '' })), can, may, look, board: !!board,
@@ -99,6 +112,8 @@ export function sense(w, since = []) {
   const can = w.can || {}, names = Object.fromEntries((w.spots || []).filter(s => s.title).map(s => [s.id, s.title]));
   return {
     spec: HERE, place: w.place, half,
+    ...(w.targets && Object.keys(w.targets).length ? { view: w.targets } : {}),
+    ...(w.form ? { form: w.form } : {}),
     me: { body: !!me.body, ...(me.spot ? { spot: me.spot, title: me.title } : {}), pose: me.pose || 'stand', feel: Object.fromEntries(Object.entries(w.feel || {}).map(([k, v]) => [k, round1(v)])) },
     him: { ...(me.beside ? { m: 1 } : { side: side(from, me.yaw, [him.x, him.z]), m: Math.round(Math.hypot(him.x - me.x, him.z - me.z)) }), ...(looks ? { looks: { id: looks.id, title: looks.title, ...(looks.kind ? { kind: looks.kind, by: looks.by } : {}) } } : {}) },              // (whose hand hung it: the server looks for itself)
     near: near.map(t => ({ id: t.id, title: t.title, side: t.side, ...(t.far ? { far: true } : { m: Math.max(1, Math.round(t.m)) }) })),
@@ -113,10 +128,9 @@ export function createSense() {
   let last = null;                                       // { note, key, x, z, m }
   return {
     note(w, text = '', since = []) {
-      const n = sense(w, since), key = JSON.stringify([n.place, n.half, n.me.body, n.me.spot || '', n.others, n.can, n.hangs, n.lead || 0]);
+      const n = sense(w, since), key = JSON.stringify([n.place, n.half, n.me.body, n.me.spot || '', n.others, n.can, n.hangs, n.lead || 0, n.form, n.view, n.him.looks?.id]);
       const far = !last || Math.hypot(w.me.x - last.x, w.me.z - last.z) > MOVED || Math.abs((n.him.m ?? 0) - (last.note.him.m ?? 0)) > STRAYED;
-      const looked = points(text) && (n.him.looks || {}).id !== ((last && last.note.him.looks) || {}).id;
-      if (last && last.key === key && !far && !looked) return { ...last.note, me: { ...last.note.me, feel: n.me.feel }, since: n.since };
+      if (last && last.key === key && !far && !asksToSee(text)) return { ...last.note, me: { ...last.note.me, feel: n.me.feel }, since: n.since };
       last = { note: n, key, x: w.me.x, z: w.me.z }; return n;
     },
     forget() { last = null; },

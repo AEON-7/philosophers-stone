@@ -38,12 +38,29 @@ export function manuals(st, con, q, prf) {
     }
     const sameKind = g.map(x => x.index ? x.toNonIndexed() : x).map(x => { const o = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) o.setAttribute(n, x.attributes[n] || new THREE.Float32BufferAttribute(new Float32Array(x.attributes.position.count * 2), 2)); return o; }); con.add(mesh(merge(sameKind), wood, { cast: false }), instanced(knob, gold, s, { cast: false })); }
   const move = (R, k) => { const e = R.slot[k], d = R.down[k]; hinge.makeTranslation(0, 0, -LONG / 2); tilt.makeRotationX(d * DOWN / LONG); back.makeTranslation(0, 0, LONG / 2); e.im.setMatrixAt(e.i, m4.copy(R.place0[k]).multiply(hinge).multiply(tilt).multiply(back)); e.im.instanceMatrix.needsUpdate = true; e.on.array[e.i] = R.lit[k] * 0.34; e.on.needsUpdate = true; };
+  const pressed = new Map(), surface = new THREE.Matrix4();
   return {
-    rows: ROWS, press(row, k, on, level = 0.8) { const R = rows[row]; if (R && k >= 0 && k < 88) { R.want[k] = on ? 1 : 0; if (on) R.lit[k] = Math.max(R.lit[k], 0.5 + 0.5 * level); } },
-    still() { for (const R of Object.values(rows)) { R.want.fill(0); for (let k = 0; k < 88; k++) if (R.down[k] || R.lit[k]) { R.down[k] = R.lit[k] = 0; move(R, k); } } },
-    letAll() { for (const R of Object.values(rows)) R.want.fill(0); },
+    rows: ROWS, pressed,
+    press(row, k, on, level = 0.8) {
+      const R = rows[row];
+      if (!R?.slot || !Number.isInteger(k) || k < 0 || k >= 88) return;
+      const id = `${row}:${k}`;
+      R.want[k] = on ? 1 : 0;
+      if (on) {
+        R.lit[k] = Math.max(R.lit[k], 0.5 + 0.5 * level);
+        pressed.set(id, { row, k, level });
+      } else pressed.delete(id);
+    },
+    still() { pressed.clear(); for (const R of Object.values(rows)) { R.want.fill(0); for (let k = 0; k < 88; k++) if (R.down[k] || R.lit[k]) { R.down[k] = R.lit[k] = 0; move(R, k); } } },
+    letAll() { pressed.clear(); for (const R of Object.values(rows)) R.want.fill(0); },
     update(dt) { const up = 1 - Math.exp(-dt * 26), dn = 1 - Math.exp(-dt * 60), out = Math.exp(-dt * 3.2); for (const R of Object.values(rows)) for (let k = 0; k < 88; k++) { const d = R.down[k], w = R.want[k]; let g = R.lit[k]; if (d === w && !g) continue; let n = d + (w - d) * (w > d ? dn : up); if (Math.abs(n - w) < 0.01) n = w; g = w ? Math.max(0.45, g * out) : g * out; if (g < 0.01) g = 0; R.down[k] = n; R.lit[k] = g; move(R, k); } },
-    tip(row, k, out = V(), along = 0.32) { const R = ROWS[row], a = angleOf(row, k), black = AT[k].black, r = R.r + (black ? 0.026 - 0.047 + 0.094 * along : -LONG / 2 + LONG * along); return out.set(Math.cos(a) * r, R.y + 0.011 + (black ? 0.012 : 0) - rows[row].down[k] * DOWN * (1 - along), Math.sin(a) * r); },
+    // The chamfered key starts at y=0, not its centre. Sample its rendered
+    // top after hinge rotation, including the shorter black keys.
+    tip(row, k, out = V(), along = 0.32) {
+      const { im, i } = rows[row].slot[k];
+      im.getMatrixAt(i, surface);
+      return out.set(0, .022, (.5 - along) * (AT[k].black ? .094 : LONG)).applyMatrix4(surface);
+    },
     /** Which key does a ray (o, d in the world) meet?  { row, k, level (nearer the front edge: louder), far } or null. */
     aim(o, d) {
       const inv = back.copy(con.matrixWorld).invert(), a = o.clone().applyMatrix4(inv), v = d.clone().transformDirection(inv); if (v.y > -1e-3) return null;

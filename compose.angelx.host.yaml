@@ -1,0 +1,6 @@
+# Optional for a trusted, single-user host running the Hermes Matrix command.
+# Not needed for Stone in Docker. No LAN listener or Matrix credentials.
+services:
+  angelx:
+    ports:
+      - "127.0.0.1:24786:8080"

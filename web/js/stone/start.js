@@ -16,6 +16,17 @@ const world = (again, at) => import('./begin.js').then(m => m.begin({ again, at 
   if (!STARTED && !quiet) world(false);
   const chat = await until(() => ctx.chat), work = o => import('./keep.js').then(m => m.stones(ctx, { ...o, world: at => world(true, typeof at === 'string' ? at : '') }));
 
+  // A deep link can open chat before the lazy companion controls finish loading.
+  // Attach them to that same conversation without requiring a close and reopen.
+  const bindWalking = async () => {
+    const slot = document.querySelector('.ch-pair');
+    if (!slot || slot.firstChild) return;
+    const together = ctx.together || await until(() => ctx.together, 10000).catch(() => null);
+    if (together && chat.isOpen && !slot.firstChild) slot.append(together.pair(() => chat.persona));
+  };
+  chat.on('opened', bindWalking);
+  if (chat.isOpen) bindWalking();
+
   // ---- "Speak here", at a place that grew from a talk, takes up that talk; so does chat.open(persona, { session })
   const SID = p => 'temple-chat-sid:' + p, open = chat.open;
   chat.open = async (p, o = {}) => {

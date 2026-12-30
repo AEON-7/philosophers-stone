@@ -47,7 +47,11 @@ Only talks from the moment on in which you switch it on are looked at. Gathering
 ## Earlier talks
 
 With `recall = true`, a persona is given up to three passages from your earlier talks with them when these share the rare words of what you say now, and the day on which it was said. A talk that was linked to
-it in the memory graph ([LIBRARY.md](LIBRARY.md)) may come along. This is counted on your computer and asks no model anything.
+it in the memory graph ([LIBRARY.md](LIBRARY.md)) may come along. By default this is counted on your computer and asks no model anything.
+
+With [Docker semantic search](DOCKER.md#semantic-search) **and** `STONE_SEMANTIC_RECALL=1`, the world can fill any remaining
+places with passages about the same idea in different words. The local embedding service sees the search question (which may include your
+preceding message) and candidate excerpts, not attached files. Turning `recall` off stops both kinds of earlier-talk retrieval.
 
 - Only their own talks with you: what you said to somebody else stays there.
 - The passages go to the same model as the talk itself, and take at most an eighth of `[ai] memory_chars`.

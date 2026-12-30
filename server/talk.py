@@ -165,7 +165,7 @@ class Talks:
             self.now.add(session)
         return p
 
-    def turn(self, p: dict, session: str, text: str, emit, files=()) -> None:
+    def turn(self, p: dict, session: str, text: str, emit, files=(), *, sheet='') -> None:
         """emit(name, data) sends an event and raises OSError when nobody listens any more.  What was said until then is kept."""
         pid, t0, gone, said, ok, marks = p['id'], time.time(), False, [], False, Marks()
 
@@ -182,14 +182,16 @@ class Talks:
             local = connector.remembers and hasattr(connector, 'local_files') and connector.local_files(pid)
             content = exchange.prepare(text, files) if local else chat_files.user_content(text, files)
             context = None
+            # Only the standalone connector replays history. Budget the live room
+            # with the persona, never append it to the visitor's saved message.
+            before = [] if connector.remembers else self.store.history(pid, session)
+            last = next((m['content'] for m in reversed(before) if m['role'] == 'user'), '')
+            system = self.system(p, f'{last} {text}' if last else text, session=session)
+            if sheet:
+                system += '\n\n' + sheet
             if connector.remembers:
-                # The harness owns its context. Never replay a transcript into an existing remote session.
-                asked = self.new_words(p, text, session)
-                asked[-1]['content'] = content
+                asked = [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}]
             else:
-                before = self.store.history(pid, session)
-                last = next((m['content'] for m in reversed(before) if m['role'] == 'user'), '')
-                system = self.system(p, f'{last} {text}', session=session)
                 detected = 0
                 if not self.settings.get('ai', 'context_window') and hasattr(connector, 'context_size'):
                     detected = connector.context_size(p)
@@ -197,6 +199,8 @@ class Talks:
             # Never put file contents into automatic transcripts, recall, lessons or exports.
             receipt = ''.join(f'\n[Attached: {name}]' for name, _, _ in files)
             self.store.say(pid, session, 'user', text + receipt)
+            if sheet:
+                tell('here', {'text': sheet})  # must precede even the initial place event
             tell('typing', {})
             if context:
                 tell('context', context)

@@ -152,8 +152,9 @@ export function createSummon(ctx) {
       stand() { B.rest(); fig()?.standHere(); },
       /** She stands and waits for him to let her by: her way, from where she is; else null. */
       waitsFor() { const s = st(); if (s.mode !== 'wait' || !s.waitFor || live.heed) return null; return [[s.x, s.z], ...(s.path ? s.path.slice((s.seg || 0) + 1) : [s.waitFor.pos])].map(q => [q[0], q[1]]); },
-      /** Her own words have sent her somewhere (alive/body.js): nobody calls her back from it. */
-      get errand() { return !!st().errand; },
+      /** Keep following and group navigation from reclaiming the figure
+       * between arrival at a workstation and release of its prop. */
+      get errand() { const s = st(); return !!(s.errand || s.work || s.holds); },
       /** She stops where she is and turns to him, as if he had stepped up to her; go() sends her on. */
       halt(on = true) { live.coming = true; live.heed = !!on; },
       glance() { fig().glance?.(); }, show(p) { const g = fig().gestures(), k = ['offer', 'open'].find(x => g.includes(x)); if (k && p) fig().gesture(k, { at: 0.3 }); },
@@ -433,7 +434,7 @@ export function createSummon(ctx) {
       if (c.waiting) { const a = c.waiting(); if (a) c.answer?.(a); else if (clock - c.since > 90) c.answer?.('failed'); }
       if (c.failed) { c.failed = false; c.state = 'gone'; off(c); company.delete(c.persona); emit(c, 'gone', { say: `${c.name} could not come just now` }); continue; }
       c.loading?.update(t, dt); if (!company.has(c.persona)) continue;
-      if (c.body && !c.loading) { if (c.task && c.state !== 'leaving' && c.wait <= 0) c.task(t, dt, realm, c); if (!company.has(c.persona) || !c.body) continue; c.body.update(t, dt); } c.gold?.update(dt); if (c.wait > 0 && c.body && (c.body.kind === 'light' || c.body.live?.state === 'in')) c.wait -= dt;
+      if (c.body && !c.loading) { if (c.task && !c.body.errand && c.state !== 'leaving' && c.wait <= 0) c.task(t, dt, realm, c); if (!company.has(c.persona) || !c.body) continue; c.body.update(t, dt); } c.gold?.update(dt); if (c.wait > 0 && c.body && (c.body.kind === 'light' || c.body.live?.state === 'in')) c.wait -= dt;
       if (!down() && c.state !== 'leaving') continue;          // seen from above he is nowhere: they wait
       if (c.state === 'leaving') { if (c.body) leaving(c, realm, dt); else gone(c); } else if (now) think(c, realm);
     }

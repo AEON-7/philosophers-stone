@@ -2,6 +2,16 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.7, 2026-12-30
+
+- In Your world → Mind, choose angelX for a local harness deployed alongside Stone with Docker Compose, or connect an existing Hermes gateway. Existing connections stay as configured. The angelX bridge takes text and extracted documents; it needs your own running model.
+- Search stones by meaning with WeMM-Embedding-Omni-0.9B. Docker enables local search automatically with 5 GiB available RAM. Keyword search still works without it. Semantic search of earlier talks is a separate opt-in.
+- Upgrading an existing world? The in-app updater installs the game, not new Docker services. For WeMM or angelX, update the host checkout and follow docs/DOCKER.md or docs/ANGELX.md. The first WeMM download is about 2 GB.
+- Explore architectural landmarks around the Hall of Temples and companion temples based on their individual designs. Ask a companion to lead the way, follow you, or take you to a particular room.
+- In the Professor’s Room, ask what is on the corner table. Einstein can explain the current model on the blackboard. Other companions can use the board too. Closing chat no longer cancels the walk to a lesson.
+- Companions can use mapped objects in your view to answer pointing questions. Dialogue and speech filter out more narrated gestures.
+- Choose a first-person appearance, reach for objects, or use tracked VR hands. Companions give one another more room as they walk. Music Hall performances and recordings now show a player at the keys.
+
 ## 1.6, 2026-12-29
 
 - New worlds start with the companions only: Celina, Plato, Einstein, Tesla and Thoth. Existing worlds keep their roster choices. You can turn off the legacy starter pack under Your world → Somebody.

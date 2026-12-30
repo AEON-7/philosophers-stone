@@ -31,6 +31,7 @@ def public(s: dict | None) -> dict | None:
 class World:
     def __init__(self, settings, personas, store: Store, sparks, realms):
         self.settings, self.people, self.store, self.sparks, self.realms = settings, personas, store, sparks, realms
+        self.semantic = None
 
     def record(self) -> dict:
         """What index.html carries (web/js/stone/world.js reads it)."""
@@ -128,11 +129,25 @@ class World:
 
     def search(self, q: str, persona='', status='') -> dict:
         words = q.lower().split()
-        hit = [s for s in self.store.stones(True) if (not persona or s['persona'] == persona) and all(w in s['claim'].lower() for w in words)]
-        stand = sorted((s for s in hit if s.get('state', 'stands') == 'stands' and (status != 'unresolved' or s['unresolved'])), key=lambda s: -s['value']['value'])
+        stand, shattered, related = [], [], []
+        for s in self.store.stones(True):
+            if persona and s['persona'] != persona:
+                continue
+            state = s.get('state', 'stands')
+            match = all(w in s['claim'].lower() for w in words)
+            if state == 'stands' and (status != 'unresolved' or s['unresolved']):
+                if match:
+                    stand.append(s)
+                elif self.semantic:
+                    related.append((s, s['claim']))
+            elif state == 'shattered' and match:
+                shattered.append(s)
+        stand.sort(key=lambda s: -s['value']['value'])
+        if self.semantic and related and len(stand) < 50:
+            stand.extend(self.semantic.best(q, reversed(related), min(8, 50 - len(stand))))
         out = {'stones': [{k: public(s)[k] for k in ('id', 'claim', 'persona', 'value', 'disciplines', 'example', 'unresolved')} for s in stand[:50]]}
         if words:
-            out['shattered'] = [{'id': s['id'], 'former_id': s['id'], 'claim': s['claim'], 'persona': s['persona']} for s in hit if s.get('state') == 'shattered'][:20]
+            out['shattered'] = [{'id': s['id'], 'former_id': s['id'], 'claim': s['claim'], 'persona': s['persona']} for s in shattered[:20]]
             out['sparks'] = []
         return out
 

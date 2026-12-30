@@ -7,7 +7,7 @@
 // conversation showed is laid again from its own history after a reload.
 import { THREE } from '../core/engine.js';
 import { blocksOf } from '../lib/talk-marks.js';
-import { FORMS, COLOURS, parseForm, parseChart, wish, linesOf, plain } from '../world/places/einstein/display-lines.js';
+import { FORMS, COLOURS, parseForm, parseChart, wish, plain } from '../world/places/einstein/display-lines.js';
 import { whose } from './board.js';
 
 export const WHO = 'einstein', PATIENCE = 12, KEPT = 12;
@@ -18,7 +18,7 @@ export const NOTE = `[The blackboard is still there. This room also has a table 
 When asked to show something, include the actual fenced block, not just a description. Explain in words outside the block; its contents are drawn, not spoken.
 For the table use a \`\`\`form block with ONE line like: bulb n 8 twist 0 cut 0 (Mandelbulb), julia c1 -0.13 c2 -0.26 c3 0.85 c4 0.09, menger step 3 turn 0 cut 0 (Menger sponge), or plant angle 27 depth 7 thin 0.76 (tree). Only these four are supported. Optional extra lines: breathe n from 6 to 9 in 20 s; color lapis-gold, pearl-rose, verdigris or ember.
 For frame data use a \`\`\`chart block. First line: line, bars, dots, number or table followed by a title. Then one command per line: source followed by the source, columns seconds | metres, then row 0 | 0 for each pair of values. Use only known or explicitly calculated values. Close each block with three backticks on their own line.]`;
-const again = f => `[On the table now: ${linesOf(f).join('; ')}. To show work use fenced blocks: board (title, math, axes, plot, picture), form (bulb, julia, menger or plant with parameters), chart (type and title, source, columns, row). One command per line. Explain outside the blocks.]`;
+const AGAIN = '[To show work use fenced blocks: board (title, math, axes, plot, picture), form (bulb, julia, menger or plant with parameters), chart (type and title, source, columns, row). One command per line. Explain outside the blocks.]';
 const capital = s => String(s || '').replace(/[-_]+/g, ' ').replace(/\b\p{L}/gu, c => c.toUpperCase()), hour = at => (at ? ', ' + new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
 export function createStudy(ctx, { forms, frame, him = () => null, poses = {} }) {
@@ -30,8 +30,12 @@ export function createStudy(ctx, { forms, frame, him = () => null, poses = {} })
   function stand(form, from) { if (calm()) form.breathe = null; by = from; hint = ''; const p = forms.show(form); paint.forms?.(); return p.then(() => paint.forms?.()); }
   function hang(piece) { pieces.push(piece); if (pieces.length > KEPT) pieces.shift()?.bitmap?.close?.(); turnTo(pieces.length - 1); }
   function turnTo(i) { if (!pieces[i]) return; open = i; frame.hang(pieces[i]); paint.frame?.(); }
-  /** He goes and stands beside what he shows, unless he writes just now. */
-  const walkTo = id => { const f = him(); try { if (f && !f.state.holds && f.state.pose !== 'sit') f.errand?.(id); } catch (e) { /* he stays where he is */ } };
+  /** Show the exhibit immediately, but don't divert him on the way to a queued lesson. */
+  const walkTo = id => {
+    const f = him(), slate = ctx.board?.state;
+    if (!f || f.state.holds || f.state.pose === 'sit' || slate?.approaching || slate?.pen?.idle === false) return;
+    try { f.errand?.(id); } catch (e) { /* he stays where he is */ }
+  };
 
   /* ------------------------------------------------------------------ what a reply carries */
   let block = null, queue = [], chat = null, told = false, noted = false;
@@ -49,7 +53,7 @@ export function createStudy(ctx, { forms, frame, him = () => null, poses = {} })
     const c = ctx.chat; if (!c || !c.on) return;
     if (c !== chat) { chat = c; off.push(c.on('block', heard), c.on('history', history), c.on('new', () => { told = false; }), c.on('lost', () => { told = false; }), c.on('stop', () => { block = null; queue = []; }), c.on('heard', e => { if (e.noted && noted) told = true; noted = false; })); }
     if (c.noteFor && !c.noteFor.study) {                                                    // the board's own note comes first; when the room is left it is alone again
-      const was = c.noteFor, f = (p, o) => { const a = was(p, o); noted = !gone && p === WHO && !!a; return [a, noted ? (told ? again(forms.form) : NOTE) : ''].filter(Boolean).join('\n\n'); }; f.study = true; c.noteFor = f; off.push(() => { if (c.noteFor === f) c.noteFor = was; });
+      const was = c.noteFor, f = (p, o) => { const a = was(p, o); noted = !gone && p === WHO && !!a; return [a, noted ? (told ? AGAIN : NOTE) : ''].filter(Boolean).join('\n\n'); }; f.study = true; c.noteFor = f; off.push(() => { if (c.noteFor === f) c.noteFor = was; });
     }
   }
 
@@ -103,9 +107,22 @@ export function createStudy(ctx, { forms, frame, him = () => null, poses = {} })
     fill(); if (!ghost) paint.frame = () => { if (who.isConnected) fill(); };
   };
 
+  // Only the live controls travel on the transient place sheet. Never copy
+  // a custom name, chart, local image or previous page into the question.
+  function snapshot() {
+    const f = forms.form;
+    if (gone || !f || !Object.hasOwn(FORMS, f.kind)) return null;
+    const set = {};
+    for (const { k } of FORMS[f.kind].set) {
+      const v = f.breathe?.k === k ? forms.now[k] : f.set[k];
+      if (!Number.isFinite(v)) return null;
+      set[k] = +v.toFixed(3);
+    }
+    return { kind: f.kind, set, varying: f.breathe?.k || '' };
+  }
   hang(drawing('lightcone')); const first = stand(plain('bulb'), { house: true }); let painted = 0;
   return {
-    forms: { card: formsCard }, frame: { card: frameCard }, first, stand, hang, wish: t => { const w = wish(t); if (w.form) stand(w.form, { human: true }); return w; },
+    forms: { card: formsCard, snapshot }, frame: { card: frameCard }, first, stand, hang, wish: t => { const w = wish(t); if (w.form) stand(w.form, { human: true }); return w; },
     tick(t) {
       last = now(); join(); fit(t); if (queue.length && ((ctx.chat ? ctx.chat.spoken : Infinity) >= queue[0].after || last - queue[0].t > PATIENCE * 1000)) take(queue.shift());
       if (forms.form.breathe && paint.forms && last - painted > 120) { painted = last; paint.forms(); }

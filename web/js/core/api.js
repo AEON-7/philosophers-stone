@@ -114,8 +114,9 @@ export const api = {
     /** opts.signal (optional): drop the request when it aborts (the visitor moved on). */
     create: (p, opts) => post(`/api/chat/${enc(p)}/new`, {}, 'chat', opts && opts.signal),
     history: (p, sid) => post(`/api/chat/${enc(p)}/history`, { session_id: sid }, 'chat'),
-    /** events: place, typing, delta{text}, tool{name,state}, context{used?,limit?,compressed}, error{message}, done{content} */
+    /** events: here{text} (optional, first), place, typing, delta{text}, tool{name,state}, context{used?,limit?,compressed}, error{message}, done{content} */
     send: (p, sid, text, opts) => stream(`/api/chat/${enc(p)}/send`, { session_id: sid, text,
+      ...(opts.here ? { here: opts.here } : {}),
       ...(opts.attachments?.length ? { attachments: opts.attachments } : {}) }, 'chat', opts),
     here: (p, sid, place) => post(`/api/world/${enc(p)}/here`, { session_id: sid, place }, 'chat'),
   },

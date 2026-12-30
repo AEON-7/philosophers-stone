@@ -272,11 +272,30 @@ export function createNav(engine, dom) {
   // -- public -------------------------------------------------------------
   const nav = {
     marker,
+    /** A WebXR select uses the same object priority and walkable ground as a tap. */
+    selectRay(origin, direction, hand) {
+      if (!enabled || mode === 'glide') return;
+      ray.set(origin, direction);
+      activate(false, hand);
+    },
     get mode() { return mode; },
     get state() { return { ...s, foot: world.walk ? foot : groundAt(s.x, s.z), mode, moving: Math.hypot(vel.x, vel.z) > 0.2 || !!auto, focused }; },
     get heading() { return s.yaw; },
     /** The thing (or bare pose) the visitor has stepped up to, from the click on; null when walking free. */
     get focused() { return focused; },
+    /** Sample interactive targets, not pixels. Never move the camera or
+     * disturb the pointer/VR ray. Proxies describe aim, not wall occlusion. */
+    viewTargets() {
+      const list = world.interactables?.() || [], targets = {};
+      if (!list.length || mode === 'glide') return targets;
+      const probe = new THREE.Raycaster(), used = new Set();
+      for (const [side, x, y] of [['center', 0, 0], ['left', -0.55, 0], ['right', 0.55, 0], ['above', 0, 0.45], ['below', 0, -0.45]]) {
+        probe.setFromCamera({ x, y }, cam);
+        const id = chosen(probe, list)?.thing?.id;
+        if (id && !used.has(id)) { targets[side] = id; used.add(id); }
+      }
+      return targets;
+    },
     /** Where a glide under way will set him down: { x, z, y (his feet), yaw, pitch }; null when there is none. */
     get bound() {
       if (mode !== 'glide' || glide.nextMode !== 'pilgrim') return null; const t = glide.to, y = world.walk ? world.walk.ground(t.x, t.z, t.y - 0.9) : groundAt(t.x, t.z);
@@ -442,11 +461,12 @@ export function createNav(engine, dom) {
           else auto = null;
         }
         if (auto) {
-          const top = clamp(auto.total / 3.0, auto.run ? RUN : WALK + 1.5, world.walk ? 15 : 36);
+          const vr = engine.player?.presenting;
+          const top = vr ? 1.5 : clamp(auto.total / 3.0, auto.run ? RUN : WALK + 1.5, world.walk ? 15 : 36);
           let rest = d; for (let i = 0, qx = auto.x, qz = auto.z; i < auto.path.length; i++) { rest += Math.hypot(auto.path[i][0] - qx, auto.path[i][1] - qz); qx = auto.path[i][0]; qz = auto.path[i][1]; }
           const sp = Math.min(top, 2.2 + rest * 2.4, auto.path.length ? (world.walk ? 1.8 + d * 5 : 2.6 + d * 5.5 + 5) : Infinity);
           wx = dx / d * sp; wz = dz / d * sp;
-          if (now - lastDrag > 1.2) look.yaw += wrap(Math.atan2(-dx, -dz) - look.yaw) * (1 - Math.exp(-3.2 * dt));
+          if (!vr && now - lastDrag > 1.2) look.yaw += wrap(Math.atan2(-dx, -dz) - look.yaw) * (1 - Math.exp(-3.2 * dt));
         }
       }
       if (Math.abs(scroll) > 0.01) {                          // wheel / pinch stroll
@@ -524,14 +544,19 @@ export function createNav(engine, dom) {
   }
   function click(ev, dbl) {
     setRay(ev);
+    activate(dbl);
+  }
+  function activate(dbl, hand) {
     const hit = pick();
     if (hit) {
+      if (hand) hit.hand = hand;
       emit('interact', hit);
       if (hit.thing.focus && !hit.thing.noFocus) nav.focus(hit.thing.focus, hit.thing);
       return;
     }
     const g = groundPoint();
     if (!g) return;
+    emit('ground', g);
     if (mode === 'oracle') nav.descend(g);
     else nav.walkTo(g, { run: dbl });
   }

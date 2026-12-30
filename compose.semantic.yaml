@@ -1,0 +1,2 @@
+# Compatibility with early testers' COMPOSE_FILE settings. Included by default now.
+services: {}

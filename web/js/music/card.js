@@ -17,7 +17,14 @@ export function createCard(ctx, P) {
   try { perPicture = JSON.parse(localStorage.getItem('stone-film-speed')) || {}; } catch (e) { /* private */ }
   const btn = (text, fn, cls = '', more = {}) => h('button', { type: 'button', class: 'mb-b mb-w ' + cls, onclick: fn, ...more }, text), url = b => { const u = URL.createObjectURL(b); urls.push(u); return u; }, free = () => { for (const u of urls) URL.revokeObjectURL(u); urls = []; };
   const box = h('section', { class: 'mb-card panel ui-live', hidden: true, role: 'dialog', 'aria-label': 'Your recording', tabindex: '-1' }), strip = h('div', { class: 'mb-watch ui-live', hidden: true }), said = h('p', { class: 'mb-said', role: 'status', 'aria-live': 'polite' }); root.append(box, strip);
-  const say = (t, bad = false) => { said.textContent = t || ''; said.classList.toggle('bad', bad); }, shots = () => direct({ notes: take.notes, seconds: take.seconds, bars: take.performance?.bars }, { look, seed, person: false });
+  const say = (t, bad = false) => { said.textContent = t || ''; said.classList.toggle('bad', bad); };
+  function shots() {
+    const person = !!P.player && ctx.engine.player?.id !== 'off';
+    const cuts = direct({ notes: take.notes, seconds: take.seconds, bars: take.performance?.bars }, { look, seed, person });
+    // A short take normally gets just a distant establishing shot.
+    if (person && cuts.length === 1 && look === 'close') cuts[0].cam = 'desk';
+    return cuts;
+  }
   const shelfOf = async () => (shelf ||= await openShelf());
 
   // ---- the picture of the notes: time to the right, pitch up; the cuts of the film as fine lines

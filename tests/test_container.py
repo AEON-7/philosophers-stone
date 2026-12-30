@@ -43,9 +43,9 @@ class Container(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp(prefix='stone-container-'))
         cls.home, cls.port, cls.name = cls.tmp / 'world', free_port(), f'stone-test-{os.getpid()}'
         cls.notes = invented_vault.make(cls.tmp / 'notes', 5)   # as docs/LIBRARY.md says: somebody's own notes, only to be read
-        (cls.tmp / 'test.yaml').write_text(f'services:\n  world:\n    volumes: ["{cls.home}:/world", "{cls.tmp}/app:/app", "{cls.notes}:/notes:ro", "{cls.tmp}/disk:/backups"]\n    restart: "no"\n')
+        (cls.tmp / 'test.yaml').write_text(f'services:\n  embeddings:\n    profiles: [model-test]\n  world:\n    volumes: ["{cls.home}:/world", "{cls.tmp}/app:/app", "{cls.notes}:/notes:ro", "{cls.tmp}/disk:/backups"]\n    restart: "no"\n')
         (cls.tmp / 'disk').mkdir()                              # as docs/BACKUP.md says: another disk for the backups
-        cls.env = {**os.environ, 'STONE_PORT': str(cls.port)}
+        cls.env = {**os.environ, 'STONE_PORT': str(cls.port), 'STONE_SEMANTIC': '0'}
         cls.good('build')
         cls.good('up', '-d', '--wait')                          # waits for the health check: it is part of the test
 
@@ -242,15 +242,15 @@ class QuickStart(unittest.TestCase):
     def test_with_docker(self):
         here, port = self.tmp / 'docker', free_port()
         here.mkdir()
-        env = {**self.env, 'STONE_PORT': str(port), 'COMPOSE_PROJECT_NAME': f'stone-start-{os.getpid()}'}
+        env = {**self.env, 'STONE_PORT': str(port), 'COMPOSE_PROJECT_NAME': f'stone-start-{os.getpid()}', 'STONE_SEMANTIC': '0'}
         try:
-            r = subprocess.run(['bash', '-c', self.blocks[0]], cwd=here, env=env, capture_output=True, text=True, timeout=110)
+            r = subprocess.run(['bash', '-c', self.blocks[0]], cwd=here, env=env, capture_output=True, text=True, timeout=600)
             self.assertEqual(r.returncode, 0, r.stderr[-1500:])
             self.assertEqual(self.answers(port), (200, False))
             self.assertTrue((here / 'philosophers-stone/world/settings.toml').is_file())
         finally:
             if (here / 'philosophers-stone').is_dir():
-                docker('compose', 'down', '--timeout', '3', cwd=here / 'philosophers-stone', env=env)
+                docker('compose', 'down', '--volumes', '--timeout', '3', cwd=here / 'philosophers-stone', env=env)
 
     def test_without_docker(self):
         here, port = self.tmp / 'python', free_port()

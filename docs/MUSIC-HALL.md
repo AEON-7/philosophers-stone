@@ -29,6 +29,11 @@ At the console, press the red record button, play after the count-in, then press
 The click is not recorded. **Kept** opens the browser's takes, including those made in **Synth**. Choose one to download WAV or MIDI,
 watch the keys play it back or make a film of the instrument. Film formats depend on the browser's encoders.
 
+Choose **Shoulder** or **Keys** to watch the seated musician play. The gloves and coat use your walking
+colours; hiding the walking body leaves just the instrument. For a short recording choose **Close** on
+the recording card to frame the performance. Films reconstruct the hand movements from notes, not video.
+Drums and floor keys don't move the fingers. Notes outside a two-hand span still sound.
+
 Takes and patches stay in this browser profile on this address. They do not travel with the world's backups.
 Download anything you want to keep before clearing site data or changing ports.
 **Keep it as a golden disc** saves a separate copy in this world's `data/stage/`, including the film if you made one.

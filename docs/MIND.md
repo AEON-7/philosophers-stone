@@ -44,7 +44,8 @@ It is kept in `secrets/ai.key`, readable only by you, and sent to this one addre
 
 | | address | the key |
 |---|---|---|
-| Hermes | `http://127.0.0.1:8642/v1` | your own word: `API_SERVER_KEY` in `~/.hermes/.env`, beside `API_SERVER_ENABLED=true` |
+| angelX | `http://stone-angelx.invalid:8080/v1` | [Start the bundled Compose service](ANGELX.md) with your local model. No key; Stone manages history. This address works inside the Compose network only. |
+| Hermes | `http://127.0.0.1:8642/v1` | connect an existing gateway with `API_SERVER_KEY` in `~/.hermes/.env`, beside `API_SERVER_ENABLED=true` |
 | OpenClaw | `http://127.0.0.1:18789/v1` | `gateway.auth.token` in `~/.openclaw/openclaw.json`; its chat address must be switched on there |
 
 **Services on the internet.** What you say to your personas, and what they remember of you, is sent there.

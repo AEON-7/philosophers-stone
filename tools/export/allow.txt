@@ -5,7 +5,7 @@
 
 copy web/style.css
 copy web/ui.css
-copy web/js/main.js
+own web/js/main.js
 own web/js/core/api.js
 own web/js/core/audio.js
 copy web/js/core/doors.js
@@ -26,6 +26,7 @@ copy web/js/core/lost.js
 copy web/js/core/materials.js
 copy web/js/core/media.js
 own web/js/core/nav.js
+own web/js/core/player.js
 copy web/js/core/reflect.js
 copy web/js/core/sight.js
 copy web/js/core/sky.js
@@ -41,15 +42,15 @@ copy web/js/lib/facekit.js
 copy web/js/lib/live.js
 copy web/js/lib/listen.js
 copy web/js/lib/motion.js
-copy web/js/lib/talk-marks.js
+own web/js/lib/talk-marks.js
 copy web/js/lib/talk-math.js
 copy web/js/lib/formula.js
 copy web/js/lib/chalk-hand.js
 
-copy web/js/ui/chat.js
+own web/js/ui/chat.js
 copy web/js/ui/chat.css
 copy web/js/ui/attachments.js
-copy web/js/ui/codex.js
+own web/js/ui/codex.js
 copy web/js/ui/color.js
 copy web/js/ui/compass.js
 copy web/js/ui/forge-talk.js
@@ -59,13 +60,13 @@ own web/js/ui/palette.js
 copy web/js/ui/voice/*.js
 
 copy web/js/alive/acts.js
-copy web/js/alive/body.js
+own web/js/alive/body.js
 copy web/js/alive/consent.js
 copy web/js/alive/journal.js
 copy web/js/alive/life.js
 copy web/js/alive/mood.js
-copy web/js/alive/sense.js
-copy web/js/alive/talk.js
+own web/js/alive/sense.js
+own web/js/alive/talk.js
 copy web/js/alive/wardrobe.js
 copy web/js/alive/alive.css
 
@@ -75,7 +76,9 @@ copy web/js/world/forge-parts.js
 copy web/js/world/grounds.js
 copy web/js/world/grounds-parts.js
 copy web/js/world/place.js
-copy web/js/world/plaza.js
+own web/js/world/plaza.js
+own web/js/world/landmarks.js
+own web/js/stone/world.js
 copy web/js/world/plaza-parts.js
 copy web/js/world/pulse.js
 own web/js/world/realms.js
@@ -147,9 +150,23 @@ copy web/js/breath/*.js
 own web/js/breath/breath.css
 copy web/js/lib/board-pen.js
 copy web/js/lib/board-page.js
-copy web/js/lib/board-talk.js
+own web/js/lib/board-talk.js
 copy web/js/lib/expression.js
-copy web/js/world/places/einstein/*.js
+copy web/js/world/places/einstein/air.js
+copy web/js/world/places/einstein/board*.js
+copy web/js/world/places/einstein/display*.js
+copy web/js/world/places/einstein/figures.js
+copy web/js/world/places/einstein/forms.js
+copy web/js/world/places/einstein/frame.js
+copy web/js/world/places/einstein/hours.js
+copy web/js/world/places/einstein/index.js
+copy web/js/world/places/einstein/parts.js
+own web/js/world/places/einstein/room.js
+copy web/js/world/places/einstein/sound.js
+copy web/js/world/places/einstein/spots.js
+copy web/js/world/places/einstein/square.js
+copy web/js/world/places/einstein/town.js
+own web/js/world/places/einstein/writing.js
 copy web/js/world/places/cave/*.js
 copy web/js/world/places/tesla/*.js
 copy web/js/world/places/homes.js
@@ -163,9 +180,9 @@ copy web/js/figure/decode.worker.js
 copy web/js/figure/face.js
 copy web/js/figure/fetch.js
 copy web/js/figure/fetch.worker.js
-copy web/js/figure/figure.js
+own web/js/figure/figure.js
 copy web/js/figure/hand.js
-copy web/js/figure/host.js
+own web/js/figure/host.js
 copy web/js/figure/letby.js
 copy web/js/figure/motion.js
 copy web/js/figure/physics.js
@@ -175,9 +192,10 @@ copy web/js/figure/resident.js
 copy web/js/figure/rig.js
 copy web/js/figure/sheets.js
 copy web/js/figure/soft.js
+own web/js/figure/spacing.js
 copy web/js/figure/spots.js
-copy web/js/figure/summon.js
-copy web/js/figure/together.js
+own web/js/figure/summon.js
+own web/js/figure/together.js
 copy web/js/figure/living/atpoints.js
 copy web/js/figure/living/contact.js
 copy web/js/figure/living/fine.js
@@ -186,7 +204,7 @@ copy web/js/figure/living/gown.js
 copy web/js/figure/living/laid.js
 copy web/js/figure/living/light.js
 copy web/js/figure/living/lively.js
-copy web/js/figure/living/living.js
+own web/js/figure/living/living.js
 copy web/js/figure/living/mesh.js
 copy web/js/figure/living/order.js
 copy web/js/figure/living/seated.js
@@ -198,7 +216,7 @@ copy web/js/figure/living/whole.js
 copy web/js/ui/bell.js
 copy web/js/ui/bell.css
 copy web/js/ui/summon-words.js
-copy web/js/ui/together.js
+own web/js/ui/together.js
 copy web/js/ui/together.css
 copy web/js/world/temples/apart.js
 copy web/js/world/temples/face.js
@@ -220,6 +238,7 @@ own web/js/world/temples/plan-court.js
 copy web/js/world/temples/plan-crown.js
 copy web/js/world/temples/plan-curve.js
 copy web/js/world/temples/plan-moon.js
+own web/js/world/temples/previews.js
 copy web/js/world/temples/play-beam.js
 copy web/js/world/temples/play-circle.js
 copy web/js/world/temples/play-egg.js
@@ -238,18 +257,18 @@ copy web/js/world/places/tesla/make/*.js
 copy web/js/world/places/mystics-veil.js
 
 # ---- talks of several, walks with them, and the books of the Grand Library (since v0.30.0)
-copy web/js/ui/circle.js
+own web/js/ui/circle.js
 copy web/js/ui/circle.css
 copy web/js/ui/circle-voices.js
 copy web/js/ui/circle-words.js
 copy web/js/ui/reader.js
 copy web/js/ui/reader.css
 copy web/js/ui/entry-text.js
-copy web/js/figure/circle.js
+own web/js/figure/circle.js
 copy web/js/figure/circle-rules.js
 copy web/js/figure/walk-along.js
 copy web/js/figure/walk-rules.js
-copy web/js/alive/lead-words.js
+own web/js/alive/lead-words.js
 copy web/js/alive/meet.js
 
 # Playable Music Hall (initial import v0.43.0): source only; no media, saves or guest performers.
@@ -296,9 +315,10 @@ own web/js/world/places/musichall/hall.js
 copy web/js/world/places/musichall/hours.js
 copy web/js/world/places/musichall/index.js
 copy web/js/world/places/musichall/instrument.js
-copy web/js/world/places/musichall/manuals.js
+own web/js/world/places/musichall/manuals.js
 copy web/js/world/places/musichall/outside.js
 copy web/js/world/places/musichall/people.js
+own web/js/world/places/musichall/pianist.js
 copy web/js/world/places/musichall/plan.js
 own web/js/world/places/musichall/play.js
 copy web/js/world/places/musichall/seats.js

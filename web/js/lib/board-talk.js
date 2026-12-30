@@ -5,7 +5,7 @@
 //   ownLine(text)   -> a line he typed himself, with its first word          pagesOf(text) -> [{ block, lines }] of a finished reply
 // How a block is found in a reply that streams in, and kept from the voice, is talk-marks.js.  server/study.py reads the same lines;
 // tests/fixtures/board-lines.json holds both to one mind.
-import { CONTROL, firstWord, blocksOf } from './talk-marks.js';
+import { CONTROL, firstWord, blocksOf, strip } from './talk-marks.js';
 import { compile, splitPlot } from './expression.js';
 
 export const LIMITS = { lines: 40, line: 160, pages: 3, strokes: 6000 };
@@ -16,6 +16,61 @@ export const PICTURE_NAMES = ['lightcone', 'lightclock', 'net', 'bend', 'orbit',
 const COLOURS = { white: 'w', yellow: 'y', gold: 'y', blue: 'b', red: 'r', pink: 'r', orange: 'r', green: 'b' };
 
 export const pagesOf = (text, opts) => blocksOf(text, opts).filter(b => b.block === 'board');
+
+/** Start the approach while the model thinks. No question or chat history is
+ * copied onto the slate. A request to keep the page takes precedence. */
+export function lessonIntent(text) {
+  const s = String(text || '').slice(0, 2000).toLowerCase().replace(/’/g, "'");
+  if (/\b(?:without|no|skip|avoid|don't|do not|stop|never)\b[^.!?\n]{0,45}\b(?:writ\w*|draw\w*|eras\w*|wip\w*|chalk|(?:black|chalk)?board)\b|\b(?:speech|voice|words|verbally|orally|text) only\b|\b(?:keep|leave|continue on) (?:the |this )?(?:page|board)\b/.test(s)) return 'off';
+  if (/\b(?:use|write|draw|put|work|sketch|explain|show .+ on)\b[^.!?\n]{0,90}\b(?:black|chalk)?board\b/.test(s)) return 'new';
+  const maths = /\b(?:math(?:s|ematics|ematical(?:ly)?)?|fractals?|mandelbulb|julia set|menger sponge|lindenmayer tree|equations?|formulas?|algebra|calculus|geometry|trigonometry|deriv(?:e|ation|atives?)|integrals?|differentiate|quadratic|polynomial|theorem|matri(?:x|ces)|vectors?|tensors?|probability|statistics|fractions?|exponents?|logarithms?|pythagor\w*|plot|graph|calculate|solve for)\b/;
+  const physics = /\b(?:relativity|physics|quantum|gravity|spacetime|time dilation|mass.energy|black holes?|schr[oö]dinger|momentum|kinetic energy|(?:speed|velocity) of light)\b/;
+  return maths.test(s) || physics.test(s) || /[a-z0-9)]\s*[=^]\s*\S|[∫√]|\d\s*[-+*/×÷]\s*\d/.test(s) ? 'new' : '';
+}
+
+/** Only identity/explanation questions about the current exhibit. The
+ * fallback comes from the display controls at question time, not the chat. */
+export function formLesson(question, form, focus) {
+  if (!form) return null;
+  const s = String(question || '').slice(0, 2000).toLowerCase();
+  if (/\b(?:violin|desk|periodic table|times table|data table)\b/.test(s)) return null;
+  const corner = /\b(?:table of forms|forms table|corner table|table (?:over )?(?:in|at|by) (?:the |that )?(?:back |far )?corner)\b/.test(s);
+  const table = /\bon (?:the |that |this |your )?(?:3d )?table\b/.test(s);
+  const pointing = focus === 'forms' && /\b(?:this|that|it|looking at)\b/.test(s);
+  if (!corner && !pointing && !(table && focus !== 'violin')) return null;
+  if (!/\b(?:what|which|why|how|describe|explain|tell me|identify)\b/.test(s) || lessonIntent(s) === 'off') return null;
+  const v = form.set;
+  switch (form.kind) {
+    case 'bulb': return ['title Mandelbulb', 'write Spherical power, then add c',
+      `math r' = r^{${v.n}}`, `math \\phi' = ${v.n} \\phi`, `math \\theta' = ${v.n} \\theta${v.twist ? (v.twist < 0 ? ' - ' : ' + ') + Math.abs(v.twist) : ''}`];
+    case 'julia': return ['title Quaternion Julia set', `math c = (${v.c1}, ${v.c2}, ${v.c3}, ${v.c4})`, 'math q_{k+1} = q_k^2 + c', 'math q_0 = 0, q_1 = c'];
+    case 'menger': return ['title Menger sponge', `write Display: scale ${v.step}, turn ${v.turn}, cut ${v.cut}`,
+      'write Standard rule: keep 20 of 27 cubes', 'math N_k = 20^k', 'math V_k = (20/27)^k V_0'];
+    case 'plant': return ['title Lindenmayer tree', 'write Three new shoots per tip', 'math N_k = 3^k', `math L_{k+1} = ${v.thin} L_k`];
+    default: return null;
+  }
+}
+
+/** A harness may answer in ordinary mathematical prose. Recover its own
+ * equations, or a short chalk note, without inventing a worked example. */
+export function lessonLines(reply) {
+  const text = strip(String(reply || '').slice(0, 8000), { marks: true });
+  const lines = [];
+  for (const m of text.matchAll(/\\\(([^\n]{1,150}?)\\\)|\$([^$\n]{1,150})\$|\\\[([\s\S]{1,150}?)\\\]/g)) {
+    const eq = (m[1] || m[2] || m[3]).trim();
+    if (eq && !lines.includes(eq)) lines.push(eq);
+  }
+  // Take a complete expression or leave it as prose. Never turn "y = 2 x + 3"
+  // into the misleading "y = 2" by stopping at the first space.
+  if (!lines.length) for (const part of text.split(/[\n;!?]|\.(?=\s|$)/)) {
+    const eq = part.replace(/[*]{2}|`/g, '').trim().replace(/^(?:the (?:equation|formula) is|we (?:have|get|obtain)|so|thus|therefore|[^=]{1,70}:)\s+/i, '');
+    if (eq.length <= 150 && /^[^=≈≤≥]+[=≈≤≥].+/u.test(eq) && !/https?:|@|\p{L}{7}/u.test(eq)) lines.push(eq);
+  }
+  if (lines.length) return lines.slice(0, 6).map(eq => 'math ' + eq);
+  const words = text.replace(/[*_`#]/g, '').trim().split(/[\n]|(?<=[.!?])\s+/);
+  const note = words.find(s => s.length >= 15 && s.length <= 145 && !/https?:|@|^\s*(?:i'll|let me|sure|of course|certainly)\b/i.test(s));
+  return note ? ['write ' + note] : [];
+}
 
 /* ------------------------------------------------------------------------------------------ one line */
 const NUMBER = /^[\s,;()[\]]*(-?\d{1,6}(?:\.\d{0,6})?|-?\.\d{1,6})%?/;
@@ -62,8 +117,10 @@ export function ownLine(text) {
 
 /* ------------------------------------------------------------------------------------------ the notes under his words */
 // How the persona knows that it may write: the first note of a conversation, and the short one after it.  ui/chat.js folds them (splitNote).
-export const NOTE = '[A blackboard stands beside you. If a formula or a sketch helps, put one block in your answer: a line with three backticks and the word board, then up to 8 lines, then three backticks. Each line starts with one of: title, write, math, axes, plot, line, arrow, circle, dot, label, picture, page, wipe. Examples: math E = m c^2 | axes time / distance | plot y = x^2 from -2 to 2 | arrow 10 20 to 60 80 light | picture lightclock. Points run 0 to 100, x right, y up. The block is drawn, not read aloud. Explain it in words outside the block.]';
-export const AGAIN = '[The blackboard is still there: one board block if it helps.]';
+const boardNote = use => `[A blackboard stands beside you. ${use}: a line with three backticks and the word board, then up to 8 lines, then three backticks. Each line starts with one of: title, write, math, axes, plot, line, arrow, circle, dot, label, picture, page, wipe. Examples: math E = m c^2 | axes time / distance | plot y = x^2 from -2 to 2 | arrow 10 20 to 60 80 light | picture lightclock. Points run 0 to 100, x right, y up. The block is drawn, not read aloud. Explain it in words outside the block.]`;
+export const NOTE = boardNote('For math and physics, start with a worked example unless asked not to');
+export const GUEST_NOTE = boardNote('You may write here yourself whenever useful, or when asked');
+export const AGAIN = '[The blackboard is still there: for math and physics, start with a fenced ```board block of worked steps unless asked not to. Explain outside the block.]';
 /** What goes along when he sends the page: its words, never his drawing.  At most `most` letters. */
 export function pageNote(p, most = 1200) {
   let body = p.lines.join(' / '); const head = '[On the blackboard now' + (p.hand && p.hand.length ? ', beside something drawn by hand that you cannot see' : '') + ': ', room = most - head.length - 1;

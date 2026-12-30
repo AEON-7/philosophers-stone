@@ -28,6 +28,9 @@ const FOOT = re(`(?:lead|guide|walk|escort) ${US}|walk|stroll|wander`);
 /** By whatever way there is. */
 const TAKE = re(`(?:take|bring) ${US}|show ${US}|go|head|move`);
 const SHOWS = re(`show ${US}`);
+// An activity only starts a walk when its target matches an actual local
+// stop. "Play a song" and "use your imagination" are ordinary conversation.
+const ACTIVITY = /^(?:play|use|demonstrate|stand (?:by|at|beside)|sit (?:by|at|on)|dance (?:by|at|on)) (.+)$/;
 /** Behind it, and it changes nothing. */
 const SMALL = re(`with (?:${US}|you|you all|them)|together|all together|all|both|now|please|then|a bit|a little|a while|for a (?:while|bit|moment|little|walk)|around(?: here)?|round|here|outside|out|again|first|today|tonight|this evening|my friends?|friends|everybody|everyone|if you (?:like|want|please|will)|thank you|thanks|on|instead`);
 const TOWARD = re('(?:(?:over|down|up|out|back|on|along|in|off|straight|right) )*(?:to|into|towards?|toward|through|around|round|along|past|across|inside|in|at|of)'), LOOSE = /^(?:(?:over|down|up|out|back|on|along|in|off) )*(?:through|around|round|along|past|across|in|at|of)(?![\p{L}'])/u;
@@ -53,6 +56,11 @@ export function leadWords(text, { people = [], walking = false } = {}) {
     { const f = /^(?:(?:let's|let us|shall we|we|i|can we|please|and|then|now) )*follow (?:the |professor |dr )?/.exec(c), n = f && name(c.slice(f[0].length)); if (n) { found ||= {}; found.who ||= n[1]; const s = c.slice(f[0].length + n[0].length).trim(), g = goal(s); if (g === null) { if (Object.keys(found).length === 1) found = null; rest.push(c); continue; } Object.assign(found, { foot: true, sure: !s || !g.to }, g); continue; } }
     let s = bare(c, met); if (!s) { if (met.who) who ||= met.who; else rest.push(c); continue; }              // (a name by itself: "Tesla, …", "…, Tesla")
     if (TALE.test(s) || LATER.test(c.replace(/\bif you (?:like|want|please|will|can|would)\b/g, ' '))) { rest.push(c); continue; }
+    const activity = ACTIVITY.exec(s);
+    if (activity) {
+      found ||= { who: met.who, to: activity[1], activity: true };
+      continue;
+    }
     if (met.who) s = s.replace(/^(leads|takes|guides|walks) /, (m, v) => ({ leads: 'lead', takes: 'take', guides: 'guide', walks: 'walk' })[v] + ' ').replace(/^leads$/, 'lead');
     const noun = NOUN.exec(s), ahead = !noun && AHEAD.exec(s), foot = !noun && !ahead && FOOT.exec(s), take = !noun && !ahead && !foot && TAKE.exec(s), m = noun || ahead || foot || take; let g = m && goal(s.slice(m[0].length).trim(), !!take);
     if (ahead && /^lead$/.test(ahead[0]) && !met.who && g && !g.to) g = null;                                  // ("lead" by itself is a metal as well)
@@ -62,7 +70,7 @@ export function leadWords(text, { people = [], walking = false } = {}) {
   }
   if (stops && !found) return { do: 'stop', only: !rest.length };
   if (!found) return on ? { do: 'on', only: !rest.length } : null;
-  return { do: 'walk', who: found.who || who || null, to: found.to || '', foot: !!found.foot, sure: !!found.sure, ...(found.any ? { any: true } : {}), ...(found.there ? { there: true } : {}), ...(found.back ? { back: true } : {}), ...(found.shows ? { shows: true } : {}) };
+  return { do: 'walk', who: found.who || who || null, to: found.to || '', foot: !!found.foot, sure: !!found.sure, ...(found.activity ? { activity: true } : {}), ...(found.any ? { any: true } : {}), ...(found.there ? { there: true } : {}), ...(found.back ? { back: true } : {}), ...(found.shows ? { shows: true } : {}) };
 }
 /** What stands behind the verb: { to } the goal, { any }, { there }, { back }, {} nothing more, null: something else, and it was no walk he meant. */
 function goal(s, go = false) {

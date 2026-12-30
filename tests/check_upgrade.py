@@ -45,6 +45,12 @@ class Upgrade(Whole):
         self.assertGreater(update.order(target), update.order(previous))
         self.assertEqual(self.start()['number'], previous)
         self.fill()
+        # Realm defaults changed in 1.6. Keep a genuine user selection
+        # (one disabled room) and compare with the old server's own result.
+        old_realms = self.ask('GET', '/x/begin')['world']['realms']
+        selected = [r for r in old_realms if r != 'celina']
+        saved_realms = self.ask('POST', '/x/begin/world', {'realms': selected})['world']['realms']
+        self.assertEqual(saved_realms, selected)
         model = standin_model.start()
         self.addCleanup(model.server_close)
         self.addCleanup(model.shutdown)
@@ -76,14 +82,18 @@ class Upgrade(Whole):
         self.assertIn('Hieros Gamos', self.ask('GET', '/js/stone/union.js'))
         self.assertIn('extend(ctx, def)', self.ask('GET', '/js/world/places/thoth/index.js'))
         self.assertIn('stars-all.bin', self.ask('GET', '/js/world/places/thoth/stars.js'))
-        self.assertIn('thoth', self.ask('GET', '/x/begin')['realms'])
-        self.assertNotIn('thoth', self.ask('GET', '/x/begin')['world']['realms'], 'keep the existing choice of realms')
+        upgraded = self.ask('GET', '/x/begin')
+        self.assertEqual(upgraded['world']['realms'], saved_realms, 'keep the existing choice of realms')
+        self.assertIn('thoth', upgraded['realms'])
         self.assertIn('buildApproach', self.ask('GET', '/js/world/places/palace/index.js'))
-        self.assertIn('celina', self.ask('GET', '/x/begin')['realms'])
-        self.assertNotIn('celina', self.ask('GET', '/x/begin')['world']['realms'])
-        self.assertIn('musichall', self.ask('GET', '/x/begin')['realms'])
-        self.assertNotIn('musichall', self.ask('GET', '/x/begin')['world']['realms'])
-        self.assertFalse(self.ask('GET', '/x/meta')['switches']['keys'])
+        self.assertIn('celina', upgraded['realms'])
+        self.assertIn('musichall', upgraded['realms'])
+        self.assertEqual(upgraded['ai']['base_url'], model.url)
+        self.assertEqual(upgraded['ai']['session'], '')
+        minds = self.ask('GET', '/js/stone/minds.json')['minds']
+        self.assertEqual({m['id']: m['session'] for m in minds if m['id'] in ('angelx', 'hermes')},
+                         {'angelx': '', 'hermes': 'hermes'})
+        self.assertEqual(self.ask('GET', '/x/meta')['switches']['keys'], 'musichall' in saved_realms)
         self.assertIn('createPlay', self.ask('GET', '/js/world/places/musichall/play.js'))
         self.assertIn('registerProcessor', self.ask('GET', '/js/music/worklet.js'))
         draft = self.ask('POST', '/x/union', {'persona': 'tobren', 'pair': ['A bridge is a promise.', 'How does trust grow?']})

@@ -29,10 +29,12 @@ const wanted = Array.isArray(given.realms) ? given.realms : Object.keys(SHIPPED)
 export const withRealm = id => wanted.includes(id);
 
 const ours = wanted.filter(id => SHIPPED[id]).map(id => ({ id, ...SHIPPED[id] })), FIRST = 3;
-// Three of ours, then your own, then the rest of ours; the last gate stays free until you have a realm of your own.  What has no gate is reached by the doors of other places and by the list.
-const open = [...ours.slice(0, FIRST),
+// The built Hall has room for the full register. The optional clean Clearing
+// still uses its original five gate sites and reserves the last for a custom realm.
+export const HALL_REALMS = [...ours.slice(0, FIRST),
   ...own.map(r => ({ id: 'own-' + r.id, title: r.title || r.id, go: '#/realm/' + r.id, hue: Number.isFinite(r.hue) ? r.hue : 0.55, blurb: [r.sub || (r.apart ? '' : 'a realm of your own'), r.apart && `by ${r.maker}, ${r.licence}`].filter(Boolean).join(' · ') })),
-  ...ours.slice(FIRST)].slice(0, own.length ? 5 : 4);
+  ...ours.slice(FIRST)];
+const open = HALL_REALMS.slice(0, own.length ? 5 : 4);
 const ANGLES = [-Math.PI / 2, -0.35, -2.79, 0.785, 2.36];
 export const GATES = ANGLES.map((a, i) => (open[i] ? { ...open[i], a }
   : { id: 'dormant-' + i, title: 'A realm not yet dreamed', a, go: null, hue: 0.6, dormant: true, blurb: 'this gate waits for a realm of your own, or for one that somebody shares' }));

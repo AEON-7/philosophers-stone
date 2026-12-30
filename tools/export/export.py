@@ -124,6 +124,11 @@ def main():
     src = Source(a.source, a.tag)
     copy, own = allow(src)
     todo = changes(a.private)
+    # A former copy now maintained here no longer receives source rewrites.
+    # Report obsolete entries without printing any of their private text.
+    for f in sorted(set(todo).intersection(own)):
+        print(f'  locally maintained; remove the obsolete changes.toml entry for {f}')
+        del todo[f]
     stray = [f for f in todo if f not in copy]
     if stray:
         die('changes.toml names files that are not copied: ' + ', '.join(stray))

@@ -32,6 +32,8 @@ all" is a good answer:
 
 - **The model.** What already runs on their computer comes first. You may look on this computer only with `python3 run.py find --in here`; ask before
   you look through the network. A small model talks well but forgets to hold thoughts out; say so.
+- **The harness.** Offer both presets in Your world → Mind: **angelX** (Docker Compose installs a local text harness for their existing LLM; Stone manages history) or **Hermes** (use their existing gateway, sessions and tools). A direct model is also fine. Follow `skills/stone-harness/SKILL.md` for the selected route. Preserve working settings on upgrades.
+- **Local semantic search.** Docker starts WeMM automatically with 5 GiB free, downloading about 2 GB of model files. Offer `STONE_SEMANTIC=0` before building if they prefer keywords. Ask separately before enabling semantic recall of earlier conversations; see `docs/DOCKER.md`.
 - **The memory graph** behind the library. A new, empty one, or one they have, for example an Obsidian vault? Theirs is only read. Do not look for it yourself; no answer means a new one.
 - **Voices and pictures** are optional and can come later. Say what they cost in memory of the card (`docs/VOICE.md`) or in money (`docs/ART.md`).
 - **The port.** 24780, unless something else answers there; then another one in `[server] port`, and the same in every line for a guest.
@@ -43,8 +45,8 @@ Wait for the answers. Do not invent a persona, a name or a key.
 
 | | how | the page |
 |---|---|---|
-| the mind | `[ai]` in `settings.toml`; the key alone in `secrets/ai.key`, readable by them only | `docs/MIND.md` |
-| their harness as the mind | the skill `stone-harness` | `docs/HARNESS.md` |
+| the mind | `[ai]` in `settings.toml`; only if needed, the key alone in `secrets/ai.key`, readable by them only | `docs/MIND.md` |
+| their harness as the mind | deploy angelX with Compose or connect existing Hermes; test the chosen one, not both | `docs/ANGELX.md`, `docs/HARNESS.md` |
 | who lives there | the skill `stone-persona` | `docs/PERSONAS.md` |
 | memory | `[dream] memory = true`, `[ai] memory_chars` as in the table; what they want known from the start in `data/memory/<id>.md` | `docs/STONES.md` |
 | their memory graph, the books of the library | `[library] folder`: `""` for a new one, or the path of the one they have; the skill `stone-library` | `docs/LIBRARY.md` |

@@ -1,7 +1,7 @@
 """What the two of you have said to each other before (docs/LEARNING.md).  [dream] recall
 
 In a talk the persona is given the few passages of their earlier talks with the person that share the rare words of what is said now, and the same of a talk
-that belongs to it in the memory graph (server/tidy.py).  Plain counting, on this computer; nothing is asked for it.  Only their own talks: what was said
+that belongs to it in the memory graph (server/tidy.py). Plain counting unless local semantic recall was also enabled. Only their own talks: what was said
 to somebody else stays there."""
 from __future__ import annotations
 
@@ -17,12 +17,13 @@ LONGEST, MOST = 1400, 3
 class Recall:
     def __init__(self, settings, store, tidy=None):
         self.settings, self.store, self.tidy, self.made, self.lock = settings, store, tidy, {}, threading.Lock()
+        self.semantic = None
 
     def pieces(self, pid: str, sid: str) -> tuple:
         """([(time, what was said, its words)], how often each word is in it); made once until the talk goes on."""
         ms = self.store.history(pid, sid)
         with self.lock:
-            hit = self.made.get(sid)
+            hit = self.made.get((pid, sid))
         if hit and hit[0] == len(ms):
             return hit[1]
         out = []
@@ -36,7 +37,7 @@ class Recall:
         with self.lock:
             if len(self.made) > 5000:
                 self.made.clear()
-            self.made[sid] = (len(ms), made)
+            self.made[pid, sid] = (len(ms), made)
         return made
 
     def find(self, pid: str, question: str, session: str, letters: int) -> list[str]:
@@ -60,6 +61,11 @@ class Recall:
         if rows and self.tidy:                                             # what belongs with the talk that fits best comes along, if it has something to say to this at all
             near = self.tied(first[0][2])
             rows += [r for r in sorted((r for r in self.scored(talks, near, rare, mean)), key=lambda r: -r[0])[:1] if r[3] not in {x[3] for x in rows}]
+        if self.semantic and len(rows) < MOST:
+            found = {r[3] for r in rows}
+            candidates = (((0, at, sid, said), said) for sid in reversed(talks)
+                          for at, said, _ in reversed(talks[sid][0]) if said not in found and len(said) <= letters)
+            rows.extend(self.semantic.best(question, candidates, MOST - len(rows)))
         out, seen = [], set()
         for _, at, sid, said in rows:
             if len(out) == MOST or letters < len(said) or said in seen:

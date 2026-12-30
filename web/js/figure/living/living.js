@@ -6,6 +6,18 @@
 import * as THREE from './three.js';
 const TYPES = { float32: Float32Array, float16: Uint16Array, uint32: Uint32Array, uint16: Uint16Array, uint8: Uint8Array };
 const PARTS = { chest: 0 };
+// Preserve each mesh's painted weights and any stricter clothing limits.
+// A little extra damping settles a footfall before the next one. The response
+// is driven only by acceleration and posture, never a periodic bounce.
+const TRAVEL_MM = { chest: 7, seat: 6, thigh_o: 4, thigh_i: 4, belly: 4, arm: 3, calf: 3 };
+export function softRegion(r) {
+  const part = r.name?.split('.')[0];
+  return {
+    ...r, most_mm: Math.min(r.most_mm, TRAVEL_MM[part] ?? r.most_mm),
+    damp: Math.min(0.99, Math.max(0.69, r.damp)), w: 2 * Math.PI * r.hz,
+    r: [0, 0, 0], v: [0, 0, 0], X: null, V: [0, 0, 0], peak: 0, moved: [0, 0, 0],
+  };
+}
 export class Living {
   constructor(json, buf) {
     this.j = json; this.a = {}; for (const [k, d] of Object.entries(json.arrays)) this.a[k] = new TYPES[d.type](buf, d.at, d.n);
@@ -16,7 +28,7 @@ export class Living {
     this.rec = new THREE.DataTexture(rec, W, H, THREE.RGBAFormat, THREE.HalfFloatType); this.rec.needsUpdate = true;
     const [nt, na] = json.map; this.maps = new THREE.DataArrayTexture(this.a.maps, na, nt, json.limbs.length); Object.assign(this.maps, { format: THREE.RedFormat, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, unpackAlignment: 2, needsUpdate: true });
     const v3 = (n) => Array.from({ length: n }, () => new THREE.Vector3()), L = json.limbs, f3 = (k) => L.map(l => new THREE.Vector3().fromArray(l[k]));
-    this.soft = json.regions.map(r => ({ ...r, w: 2 * Math.PI * r.hz, r: [0, 0, 0], v: [0, 0, 0], X: null, V: [0, 0, 0], peak: 0, moved: [0, 0, 0] }));
+    this.soft = json.regions.map(softRegion);
     this.uniforms = { bpBones: { value: this.bones }, bpRec: { value: this.rec }, bpMaps: { value: this.maps }, bpShape: { value: new Float32Array(json.nshapes) }, bpSoft: { value: v3(this.soft.length) }, bpBreath: { value: new THREE.Vector2() }, bpContact: { value: 1 },
       bpLimbBone: { value: L.map(l => l.bone) }, bpLimbA: { value: f3('a') }, bpLimbAxis: { value: f3('axis') }, bpLimbE1: { value: f3('e1') }, bpLimbE2: { value: f3('e2') }, bpLimbLen: { value: L.map(l => l.len) }, bpSeat: { value: new THREE.Vector4(-99, 0, 0, 0) }, bpSeatInv: { value: new THREE.Matrix4() }, bpPress: { value: 0 }, bpArmUp: { value: new THREE.Vector2(1, 1) } }; { const p = this.ix['upperarm01.L'] * 3; this.open = { bpOpen: { value: new THREE.Vector2() }, bpPit: { value: new THREE.Vector2(Math.abs(this.rest[p]), this.rest[p + 1]) } }; }       // under a raised arm the baked shade of the hanging arm is let go
     // directional samples (hip, shoulder): smooth weights that are exactly one shape at each solved position and nothing at rest
@@ -74,7 +86,7 @@ export class Living {
         const V = sub3(X, s.X).map(x => x / h), g = mulv(M, s.bone, gr); if (s.first) { s.first = false; s.V = V; } const w = s.w, z = s.damp * w, d = w * Math.sqrt(1 - s.damp * s.damp), e = Math.exp(-z * h), c = Math.cos(d * h), n = Math.sin(d * h);
         for (let a = 0; a < 3; a++) { const eq = g[a] / (w * w), x = s.r[a] - eq, v = s.v[a] - (V[a] - s.V[a]); s.r[a] = eq + e * (x * c + (v + z * x) / d * n); s.v[a] = e * (v * c - (w * w * x + z * v) / d * n); } s.V = V; s.X = X;
       }
-      const m = Math.hypot(...s.r), mx = s.most_mm * 1e-3, q = m > 1e-9 ? mx * Math.tanh(m / mx) / m : 1; s.moved = s.r.map(x => x * q * this.on.soft); s.peak = Math.max(s.peak, m); const l = tmul(M, s.bone, s.moved); U.bpSoft.value[k].set(l[0], l[1], l[2]);
+      const m = Math.hypot(...s.r), mx = s.most_mm * 1e-3, q = m > 1e-9 ? mx * Math.tanh(m / mx) / m : 1; s.moved = s.r.map(x => x * q * this.on.soft); s.peak = Math.max(s.peak, Math.hypot(...s.moved)); const l = tmul(M, s.bone, s.moved); U.bpSoft.value[k].set(l[0], l[1], l[2]);
     }
     // breath: faster and deeper when she has been moving
     const R = this.soft[0], sp = Math.hypot(...R.V); this.busy += (clamp(sp / 1.1, 0, 1) - this.busy) * (1 - Math.exp(-h / 6)); const b = this.j.breath; this.phase += h * (b.per_min + (b.per_min_busy - b.per_min) * this.busy) / 60; const f = this.phase % 1, air = f < .4 ? .5 - .5 * Math.cos(Math.PI * f / .4) : f < .92 ? .5 + .5 * Math.cos(Math.PI * (f - .4) / .52) : 0, f2 = (this.phase + .03) % 1, air2 = f2 < .4 ? .5 - .5 * Math.cos(Math.PI * f2 / .4) : f2 < .92 ? .5 + .5 * Math.cos(Math.PI * (f2 - .4) / .52) : 0, k = (1 + (b.deeper_busy - 1) * this.busy) * this.on.breath; U.bpBreath.value.set(air * k, air2 * k); this.air = air * k;

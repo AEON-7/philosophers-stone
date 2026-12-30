@@ -15,6 +15,7 @@ import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import { keyOf, worldPos, worldQuat, rotateWorld, setWorldQuat, solveTwoBone, wrapAngle, clamp, approach, smooth } from './rig.js';
 import { createMotion } from './motion.js';
 import { createSoft, follow } from './soft.js';
+import { makeSpace } from './spacing.js';
 import { createHand } from './hand.js';
 const WARP_T = 0.1, STOP_MOST = 1.35, _drop = { x: 0, v: 0 };       // s a change of stride takes; the most a stop is stretched; the hips' spring
 const BALL_Y = 0.004, SKIM = 0.016;                                 // m: the held point under the ball of a foot, over the sole; how high a foot is carried that moves on slowly (its sandal's sole is 12 mm thick)
@@ -2423,6 +2424,7 @@ export function createFigure(opts) {
       // a join's alignment: her place moved over the cross-fade so the new clip has the held foot where it stands
       if (st.align) { const A = st.align, k = Math.min(1, dt / Math.max(1e-3, A.left)); st.x += A.dx * k; st.z += A.dz * k; A.dx *= 1 - k; A.dz *= 1 - k; A.left -= dt; if (A.left <= 0) st.align = null; }
       // her place is on the floor under her; her body's height follows her feet (or a step clip's or a flight's rise)
+      makeSpace(st, ctx.neighbours, planner, dt);
       st.y = ground(st.x, st.z);
       if (sheets && Math.abs(st.y - sheetFloor) > 0.5) { sheetFloor = st.y; sheets.forgetFloor(); }     // (the cloth remembers the floor round her: another storey is another floor)
       body(dt, d.dy || 0);
@@ -2439,7 +2441,7 @@ export function createFigure(opts) {
       const reach = st.chat ? 8 : 5.5;
       let target = cam && visitor.d < reach ? cam.position : null;
       let engage = target ? clamp((reach - visitor.d) / 1.5, 0, 1) * (st.mode === 'walk' || st.mode === 'start' ? 0.5 : 1) : 0;
-      const look = st.glance && st.timer < st.glance.until ? st.glance : st.watch || null;
+      const look = st.glance && st.timer < st.glance.until ? st.glance : st.watch || (st.bump?.until > st.timer ? st.bump : null);
       if (look) { target = _g.set(look.x, look.y, look.z); engage = 1; }
       const leading = st.lead && !(!look && st.lead.why === 'turn' && target && st.attending && Math.abs(visitor.ang) < 1.75);
       if (leading) {
