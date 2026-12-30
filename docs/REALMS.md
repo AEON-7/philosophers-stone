@@ -1,17 +1,38 @@
 # Realms
 
-A realm is a place one can walk through. Six come with this world, each behind a gate of its own. You can build your own, let your agent build one, share
+A realm is a place one can walk through. Eight come with this world. You can build your own, let your agent build one, share
 it, and let in what somebody else shares.
 
 ![The Still Pond, the realm to learn from](../realms/still-pond/picture.webp)
 
 | | |
 |---|---|
-| Ours | `realms = ["library", "forge", "dojo", "einstein", "tesla", "cave"]` in `settings.toml`; leave out what you do not want |
+| Ours | `realms = ["library", "forge", "dojo", "einstein", "tesla", "cave", "thoth", "musichall", "celina"]` in `settings.toml`; leave out what you do not want |
 | Your own | a folder in `data/realms/`; no change to the platform |
 | By others | **Your world → Realms**: paste a link from GitHub, look at it, let it in |
 
-Every realm has the address `#/realm/<id>` and a line in the codex. There are five gates in the hall; more than that are reached through the codex.
+Each realm you add has the address `#/realm/<id>` and a line in the codex. There are five gates in the hall; more than that are reached through the codex.
+
+**[The Music Hall](MUSIC-HALL.md)** (`#/musichall`) is a playable instrument, with 88 floor keys, a console, a synth and a wall for your own recordings.
+On an existing world, enable **Your world → Name → The Music Hall**, press **Go on** and reload.
+
+**Celina’s Palace of the Moon** (`#/house/celina`) has eighteen rooms. Cross the causeway or jump to the Court of the Long Basin
+(`#/house/celina/court`). The palace also has a gate in Celina’s temple. In an existing world, enable the palace under **Your world → Name**.
+The architecture works with or without the companions pack. The atelier uses only paintings from your own world.
+
+**Thoth’s River** (`#/house/thoth`) begins at the moonlit gate. Go through the gate for the Hall of Columns at sunrise,
+or press **B** at the landing to board the barque. Choose **The Sphinx** for the White Shore, **The Great Pyramid** for
+the canal, or **Let it drift** for a circuit. You can stop, turn back or arrive at once.
+
+Search for any room by name, or add its address to `#/house/thoth`:
+- `/river`, `/hall`, `/shore`: the landing, the columns, and the White Shore with the Sphinx and pyramids.
+- `/stars`: open the wheel of hours to change the sky. The full catalogue has 9,096 stars; low graphics draws the brighter ones.
+- `/twelve`: give a column your word. Promises start empty and stay in this world’s data and backups.
+- `/union`: join two thoughts into a third in [Hieros Gamos](STONES.md). Review it before saving.
+
+This is a fictional setting, not a reconstruction of an ancient rite.
+Upgrading keeps your choice of realms. To add the river, check **Your world → Name → Thoth’s River**, press **Go on** and reload.
+Thoth himself is part of the **companions** choice under **Somebody**. You can have either without the other. Meet him in his temple (`#/temple/thoth`), at the landing or in the Hall of Columns.
 
 ## Let your agent build one
 

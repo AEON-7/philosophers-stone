@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / 'settings.example.toml'
-REALMS = ('library', 'forge', 'dojo', 'einstein', 'tesla', 'cave')
+REALMS = ('library', 'forge', 'dojo', 'einstein', 'tesla', 'cave', 'thoth', 'musichall', 'celina')
 HARNESS = {'hermes': 'X-Hermes-Session-Id', 'openclaw': 'x-openclaw-session-key'}      # [ai] session: the header in which each of them wants the name of a talk
 LOCAL = ('127.0.0.1', 'localhost', '::1')
 LOCK = threading.RLock()
@@ -70,8 +70,8 @@ class Settings:
         """What is wrong, in plain words; empty when all is well."""
         s, out = self.all(), [self.fault] if self.fault else []
         kinds = {'name': str, 'framework': str, 'realms': list, 'packs': list, 'started': bool, 'connector': str, 'base_url': str, 'model': str, 'key_file': str, 'temperature': (int, float),
-                 'max_tokens': int, 'thinking': str, 'memory_chars': int, 'timeout': (int, float), 'host': str, 'port': int, 'data': str, 'link': str, 'label': str,
-                 'session': str, 'hold_out': bool, 'at_night': bool, 'hour': int, 'memory': bool, 'open': bool, 'talks': bool,
+                 'max_tokens': int, 'context_window': int, 'thinking': str, 'memory_chars': int, 'timeout': (int, float), 'host': str, 'port': int, 'data': str, 'link': str, 'label': str,
+                 'session': str, 'local_files': bool, 'hold_out': bool, 'at_night': bool, 'hour': int, 'memory': bool, 'open': bool, 'talks': bool,
                  'speak': bool, 'listen': bool, 'speak_url': str, 'listen_url': str, 'design_url': str, 'speak_model': str, 'listen_model': str, 'language': str,
                  'folder': str, 'kept': bool, 'books': bool, 'make': bool, 'dreams': str, 'url': str, 'film_url': str, 'film_model': str, 'size': str, 'style': str,
                  'learn': bool, 'recall': bool, 'tidy': bool, 'tidy_mine': bool, 'every': str, 'place': str, 'keep': int, 'pictures': bool}
@@ -85,6 +85,8 @@ class Settings:
         if out:
             return out
         w, a, v = s['world'], s['ai'], s['server']
+        if a['context_window'] and a['context_window'] <= max(0, a['max_tokens']):
+            out.append('[ai] context_window must exceed max_tokens, or be 0 for automatic sizing')
         if w['framework'] not in ('realms', 'clean'):
             out.append('[world] framework: "realms" or "clean"')
         out += [f'[world] realms: there is no realm {r!r} here; choose from {", ".join(REALMS)}' for r in w['realms'] if r not in REALMS]

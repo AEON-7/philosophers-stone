@@ -25,9 +25,12 @@ const yawPitch = (from, at) => { const dx = at[0] - from[0], dy = at[1] - from[1
  *  then one can speak with them where they stand (realm.person(id)), and still `realm.living` is somebody else: they are not called and do not come along.
  *  comes: { <place>: <half> }: whoever comes from that neighbour, by the plain address, is let in at this half (its door is there), not at the first.
  *  moved: { <stop or view>: <half> }: names that once belonged to the first half and still open by their old, short address.
+ *  keep: how many halves stay built at once (the one longest left is freed first, never the first half); without it all of them, as ever.
+ *  vessel: something in which one travels from half to half (places/thoth/vessel.js): it says what can be touched, where one stands on arriving, and is told of every frame.
  *  build returns the half (docs/PLACES.md, "What a half returns").  kit: { ctx, tier, q (0 low, 1 medium, 2 high), half, from }. */
 export async function createPlace(ctx, params, def) {
   const { engine, nav, labels, hud } = ctx, me = placeById(def.id), halves = def.halves || { main: { build: def.build } }, names = Object.keys(halves), first = def.first || names[0], home = me.route;
+  const V = def.vessel || null, touch = h => (V ? V.touchable(h) : h.interactables), used = [];
   const built = {}, addr = (half, more = '') => home + (half === first && !more ? '' : half === first ? '/' + more : '/' + half + (more ? '/' + more : ''));
   let name = '', active = null, crossing = false, wanted = null, gone = false, arm = 0;
   const rows = [].concat(def.lives || []); let here = [], coming = [], folk = [], her = null, resident = null;      // here: the rows this visitor meets; folk: who is in this half, `her` the first of them
@@ -91,7 +94,7 @@ export async function createPlace(ctx, params, def) {
     if (half.overlay) {                                                                              // what the personas hang here (docs/ARCHITECTURE.md, buildScope)
       const o = await buildScope(ctx, scopeOf(me), half.overlay); half.scene.add(o.object); half.walk.parts(o.colliders || []); half.interactables.push(...(o.interactables || [])); half.pois.push(...(o.pois || [])); half.occluders.push(...(o.occluders || [])); half.built = o;
     }
-    return half;
+    V?.raised(half); return half;
   }
   const lens = l => { const c = engine.camera, n = l?.near ?? 0.2, f = l?.far ?? 3000; if (c.near !== n || c.far !== f) { c.near = n; c.far = f; c.updateProjectionMatrix(); } };      // a wide land sees further than the plaza
   const rename = t => { const n = t.now && t.now().title; if (n && n !== t.text) { t.text = n; t.label?.set?.(n); } };
@@ -107,22 +110,27 @@ export async function createPlace(ctx, params, def) {
     h.scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m.uniforms && !m.userData.shared) for (const u of Object.values(m.uniforms)) for (const v of [].concat(u.value)) if (v && v.isTexture && !v.userData.shared) { if (v.renderTarget) v.renderTarget.dispose(); else v.dispose(); } });
     for (const x of h.things) { try { x.dispose(); } catch (e) { /* already freed */ } } h.things.clear();
   }
-  const world = h => ({ walk: h.walk, interactables: () => h.interactables, oracle: h.oracle || false });
+  const world = h => ({ walk: h.walk, interactables: () => touch(h), oracle: h.oracle || false });
+  /** Under the veil, before another half is raised: what has been left longest makes room. */
+  function makeRoom(next) {
+    if (!def.keep || built[next]) return; const old = used.filter(n => built[n] && n !== name && n !== first && n !== next);
+    while (Object.keys(built).length >= def.keep && old.length) { const n = old.shift(), h = built[n]; delete built[n]; V?.freed(n); free(h); ctx.F.forget?.(h.scene); disposeTree(h.scene); }
+  }
 
   async function cross(next, rest) {
     if (crossing) { wanted = [next, rest]; return; }
-    crossing = true; active.leave?.(); const before = active, was = name, route = { name: 'place', place: def.id, key: 'place:' + def.id, sub: next };
+    crossing = true; const riding = !!V?.away, veil = riding ? V.veil : me.veil; active.leave?.(); const before = active, was = name, route = { name: 'place', place: def.id, key: 'place:' + def.id, sub: next };
     try {
-      nav.enable(false); await engine.fadeTo(1, { color: me.veil, seconds: DARK }); if (gone) return;
-      const fresh = !built[next]; if (fresh) { hud.veil(true, route); const h = await raise(next); if (gone) { free(h); ctx.F.forget?.(h.scene); disposeTree(h.scene); return; } built[next] = h; await engine.prepare(h.scene); if (gone) return; }      // its shaders are made while the old half still stands: once it is on view every frame would wait for them
+      nav.enable(false); await engine.fadeTo(1, { color: veil, seconds: riding ? V.dark : DARK }); if (gone) return; makeRoom(next);
+      const fresh = !built[next]; if (fresh) { hud.veil(true, route); if (riding) V.waiting(); const h = await raise(next); if (gone) { free(h); ctx.F.forget?.(h.scene); disposeTree(h.scene); return; } built[next] = h; await engine.prepare(h.scene); if (gone) return; }      // its shaders are made while the old half still stands: once it is on view every frame would wait for them
       const h = built[next]; ownedBy(engine, ctx, h.things); part(); before.scene.remove(nav.marker); labels.clear(); labels.setSight(null); window.__templeReady = false;
       active = h; name = next; h.scene.add(nav.marker); useFog(h); lens(h.lens); const sm = engine.renderer.shadowMap; if (fresh) { sm.autoUpdate = true; sm.needsUpdate = true; } else { sm.autoUpdate = h.auto; sm.needsUpdate = false; }
       for (const v of before.scene.userData.views || []) v.free(); const seen = views(h);      // the pictures behind the doors (a house may paint them): only those of the half one is in
-      engine.setScene(h.scene, h.look); nav.setWorld(world(h)); const s = h.starts[was] || h.start; nav.place(s.pos, s.yaw, s.pitch, s.y);
-      if (!h.settled) await settle(h); await seen; if (gone) return; hang(h); moveIn(); await engine.ready(4); if (her) await engine.quiet(); if (gone) return;
-      hud.setRealm(realm, route); hud.veil(false); engine.fadeTo(0, { color: me.veil, seconds: LIGHT }); if (h.title && !ctx.shot) hud.title(h.title, me.title);
+      engine.setScene(h.scene, h.look); const s = V?.startIn(next, was) || h.starts[was] || h.start; nav.setWorld(world(h)); nav.place(s.pos, s.yaw, s.pitch, s.y); V?.entered(next, h);
+      if (!h.settled) await settle(h); await seen; if (gone) return; hang(h); moveIn(); await engine.ready(4); if (her) await engine.quiet(); if (riding) await V.gathered(); if (gone) return; { const i = used.indexOf(next); if (i >= 0) used.splice(i, 1); used.push(next); }
+      hud.setRealm(realm, route); hud.veil(false); V?.goesOn(); engine.fadeTo(0, { color: veil, seconds: riding ? V.light : LIGHT }); if (h.title && !ctx.shot) hud.title(h.title, me.title);
     } catch (e) {
-      console.error(e); if (gone) return; hud.veil(false); hud.toast('That part could not be raised: ' + (e && e.message ? e.message : e)); engine.fadeTo(0, { seconds: 0.3 }); history.replaceState(null, '', addr(name));
+      console.error(e); if (gone) return; hud.veil(false); hud.toast('That part could not be raised: ' + (e && e.message ? e.message : e)); engine.fadeTo(0, { seconds: 0.3 }); history.replaceState(null, '', addr(name)); V?.goesOn(true);
     } finally { crossing = false; arm = ARM; if (!gone) nav.enable(true); }
     if (gone) return; if (wanted) { const w = wanted; wanted = null; return enter(...w); } if (rest) show(rest);
   }
@@ -132,24 +140,25 @@ export async function createPlace(ctx, params, def) {
   }
   const enter = (h, rest) => (h === name && !crossing ? (rest ? show(rest) : undefined) : cross(h, rest));
 
-  const src = String(params.from || '').replace(/^place:/, ''), start = (!params.sub && def.comes?.[src]) || split(params.sub)[0]; if (!params.sub && start !== first) history.replaceState(null, '', addr(start)); active = built[start] = await raise(start); name = start;
+  V?.bind({ go: (half, rest) => { history.replaceState(null, '', addr(half, rest)); return enter(half, rest); }, get half() { return name; }, get crossing() { return crossing; }, active: () => active, title: () => me.title, addr });
+  const src = String(params.from || '').replace(/^place:/, ''), start = (!params.sub && def.comes?.[src]) || split(params.sub)[0]; if (!params.sub && start !== first) history.replaceState(null, '', addr(start)); active = built[start] = await raise(start); name = start; used.push(start);
   const at0 = active.starts[src] || active.start;
   const realm = {
     // another half than the first has a name of its own, for the title of the page and for whoever arrives there by its address
     id: 'place:' + def.id, get title() { return name !== first && active?.title || me.title; }, get subtitle() { return name !== first && active?.title ? me.title : me.subtitle; }, veil: me.veil, bounds: null, colliders: [], spawn: at0,
     get scene() { return active.scene; }, get look() { return active.look; }, get walk() { return active.walk; }, get interactables() { return active.interactables; }, get occluders() { return active.occluders; },
-    get pois() { return active.pois; }, get oracle() { return active.oracle || false; }, get arrival() { return active.arrival; }, get triggers() { return crossing || arm > 0 ? [] : active.triggers; },
-    async afterPlace() { const seen = views(active); await settle(active); await seen; hang(active); arm = 0; if (!her) moveIn(); },
+    get pois() { return active.pois; }, get oracle() { return active.oracle || false; }, get arrival() { return active.arrival; }, get union() { return active.union || null; }, get triggers() { return crossing || arm > 0 || V?.aboard ? [] : active.triggers; }, vessel: V, ...(V ? { touchable: () => touch(active) } : {}),
+    async afterPlace() { const seen = views(active); V?.entered(name, active); await settle(active); await seen; hang(active); arm = 0; if (!her) moveIn(); },
     get lives() { const r = rows.find(r => !r.silent); return (r && r.spots[name] && r.persona) || null; },                          // (known before she is here: summon.js never makes a second one.  In a half without a spot of hers she comes along like everybody else)
     get living() { return her ? her.live : null; }, get folk() { return folk.map(p => p.live); }, get avatar() { return her && !her.silent ? her.avatar : null; },     // the living figure who lives here, for whoever meets her (no avatar: nobody to speak with)
     /** Somebody who stands here and can be spoken with, by name: { live, avatar } (figure/resident.js), or null; and all who are in, whether they speak or not. */
     person(p) { const f = folk.find(f => f.persona === p); return f && f.speaks ? f : null; }, get people() { return folk.filter(f => f.live.state === 'in').map(f => f.persona); },
-    onRoute(sub) { const [h, rest] = split(sub); return enter(h, rest); },
+    onRoute(sub) { const w = V?.route(sub, name); if (w === true) return; const [h, rest] = w || split(sub); return enter(h, rest); },
     update(t, dt, camera) {
       if (arm > 0) { arm -= dt; if (arm <= 0 && active.triggers.some(g => g.in(nav.state.x, nav.state.z))) arm = 0.1; }      // still in the doorway: wait until he steps out of it
-      if (!active.settled) return; const h = active; for (const g of h.tags) if (g.now) rename(g); for (const p of h.parts) p.update(t, dt, camera); h.update ? h.update(t, dt, camera) : h.stage?.update(t, dt, camera); h.built?.update?.(t, dt, camera); for (const p of folk) p.update(t, dt, camera); if (coming.length && /^(in|failed|gone)$/.test(folk[folk.length - 1].live.state)) comeIn();
+      if (!active.settled) return; const h = active; if (V) { V.update(t, dt, h); V.begin(); } for (const g of h.tags) if (g.now) rename(g); for (const p of h.parts) p.update(t, dt, camera); h.update ? h.update(t, dt, camera) : h.stage?.update(t, dt, camera); h.built?.update?.(t, dt, camera); V?.end(); for (const p of folk) p.update(t, dt, camera); if (coming.length && /^(in|failed|gone)$/.test(folk[folk.length - 1].live.state)) comeIn();
     },
-    dispose() { gone = true; part(); lens(null); for (const h of Object.values(built)) { free(h); if (h !== active) { ctx.F.forget?.(h.scene); disposeTree(h.scene); } } ownedBy(engine, ctx, null); },
+    dispose() { gone = true; V?.dispose(); part(); lens(null); for (const h of Object.values(built)) { free(h); if (h !== active) { ctx.F.forget?.(h.scene); disposeTree(h.scene); } } ownedBy(engine, ctx, null); },
     /** For the tests, the photographs and the curious (window.__empyrean.realms.current.place). */
     place: {
       id: def.id, near: me.near, halves: names, first, address: addr, get half() { return name; }, get crossing() { return crossing; }, get walk() { return active.walk; }, get ways() { return active.ways; }, get stops() { return active.stops; }, get furniture() { return active.furniture; }, get doors() { return active.doors; }, get views() { return active.views; },

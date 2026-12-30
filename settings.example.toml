@@ -4,8 +4,8 @@
 [world]
 name = ""                       # what your world is called; empty: "Philosopher's Stone"
 framework = "realms"            # "realms": a hall and a temple for every persona · "clean": open ground, nothing built, yours to shape
-realms = ["library", "forge", "dojo", "einstein", "tesla", "cave"]    # which of our realms are open; leave out what you do not want, [] for none
-packs = ["companions", "starter"]    # world packs whose personas live here (folders in packs/); [] for only your own (data/personas)
+realms = ["library", "forge", "dojo", "einstein", "tesla", "cave", "thoth", "musichall", "celina"]    # which of our realms are open; leave out what you do not want, [] for none
+packs = ["companions"]    # world packs whose personas live here (folders in packs/); [] for only your own (data/personas)
 started = false                 # true: the first start is done and does not show again
 
 [ai]                            # what your personas speak through
@@ -15,6 +15,8 @@ model = "auto"                  # the model's name; "auto": the one that is load
 key_file = "secrets/ai.key"     # a file with the key, if one is needed.  Never write the key itself in here
 temperature = 0.8
 max_tokens = 4000               # the longest answer; what a model thinks before it speaks counts too
+context_window = 0              # total tokens; 0 uses model metadata or estimates from memory_chars. Reserve max_tokens, compress at 85% of the rest
+local_files = false             # only for a trusted local session harness with same-user file tools on Linux; see docs/HARNESS.md
 thinking = ""                   # for models that think first: "none", "low", "medium" or "high"; empty: as the model likes
 memory_chars = 24000            # how much of a talk, of the corpus and of the stones is sent along with each message
 timeout = 120                   # seconds without a word before a talk is given up; 600 for a harness that uses tools
@@ -22,7 +24,7 @@ session = ""                    # only when a harness answers there and keeps th
                                 # along as OpenAI's `user`) or the name of a header.  Empty: a plain model, the whole talk is sent.  docs/HARNESS.md
 
 [minds]                         # an address of their own for single personas; the others use the one above.  Their key: secrets/<persona>.key
-# tobren = "http://127.0.0.1:8643/v1"
+# plato = "http://127.0.0.1:8643/v1"
 
 [stones]                        # docs/STONES.md
 hold_out = true                 # true: in a talk they may hold a thought out to you.  You alone decide what becomes a stone

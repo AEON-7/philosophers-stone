@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The four companions, their figures and temples, and what the new realms ask the server for:   python3 tests/test_companions.py        (a few seconds)"""
+"""The companions, their figures and temples, and what the new realms ask the server for:   python3 tests/test_companions.py"""
 from __future__ import annotations
 
 import hashlib
@@ -21,24 +21,36 @@ from server import figures, pack  # noqa: E402
 from server.app import serve  # noqa: E402
 
 PEOPLE = ROOT / 'packs' / 'companions' / 'personas'
-FOUR = ('celina', 'einstein', 'plato', 'tesla')
+FIVE = ('celina', 'einstein', 'plato', 'tesla', 'thoth')
 SHOW_HER = tuple(f'docs/pictures/{n}.webp' for n in ('celina', 'gathering', 'gathering-walk', 'stone-rough', 'guide/talk'))      # a new picture with her in it belongs here and into her licence
 
 
 class InThePack(unittest.TestCase):
-    def test_the_four(self):
-        self.assertEqual(tuple(sorted(d.name for d in PEOPLE.iterdir())), FOUR)
-        for pid in FOUR:
+    def test_the_five_figures(self):
+        self.assertEqual(tuple(sorted(d.name for d in PEOPLE.iterdir())), FIVE)
+        for pid in FIVE:
             d = PEOPLE / pid
             p, bad = pack.read(d)
             self.assertEqual(bad, [], pid)
-            self.assertEqual(p['origin']['kind'], 'invented' if pid == 'celina' else 'historical')
+            self.assertEqual(p['origin']['kind'], 'invented' if pid in ('celina', 'thoth') else 'historical')
             self.assertEqual({f.name for f in d.iterdir()}, {'persona.toml', 'temple.json', 'voice', 'figure'} | ({'LICENSE'} if pid == 'celina' else set()), 'words, a described voice, a temple and a figure, and nothing else')
             self.assertEqual([f.name for f in (d / 'voice').iterdir()], ['voice.toml'], 'no recording of anybody')
             self.assertIn('kind = "described"', (d / 'voice' / 'voice.toml').read_text('utf-8'))
 
+    def test_scribe_has_no_recordings_or_saved_world(self):
+        d = PEOPLE / 'thoth'
+        p, bad = pack.read(d)
+        self.assertEqual(bad, [])
+        self.assertEqual((p['name'], p['origin']['kind']), ('Thoth', 'invented'))
+        self.assertEqual({f.relative_to(d).as_posix() for f in d.rglob('*') if f.is_file()},
+                         {'persona.toml', 'temple.json', 'voice/voice.toml',
+                          'figure/figure.json', 'figure/figure.glb', 'figure/motion.glb', 'figure/hair.bin',
+                          'figure/linen.glb', 'figure/linen_far.glb', 'figure/contact.json', 'figure/look.json',
+                          'figure/living.json', 'figure/living.bin'})
+        self.assertIn('kind = "described"', (d / 'voice/voice.toml').read_text('utf-8'))
+
     def test_every_file_is_the_one_on_the_label(self):
-        for pid in FOUR:
+        for pid in FIVE:
             d = PEOPLE / pid / 'figure'
             t = json.loads((d / 'figure.json').read_text('utf-8'))
             self.assertEqual({f.name for f in d.iterdir()}, {*t['files'], 'figure.json'}, pid)
@@ -48,13 +60,13 @@ class InThePack(unittest.TestCase):
                 self.assertLess(len(b), 26 * 1024 * 1024, 'GitHub warns from 50 MB on, and phones long before')
             for k in ('maker', 'licence', 'likeness', 'may_be_changed', 'may_be_sold'):
                 self.assertIn(k, t)
-            self.assertEqual({c['work'] for c in t['credits']}, {'The 100STYLE Dataset', 'ICT-FaceKit'}, pid)
+            self.assertEqual({c['work'] for c in t['credits']}, {'The 100STYLE Dataset'} | (set() if pid == 'thoth' else {'ICT-FaceKit'}), pid)
 
     def test_celina_is_under_a_licence_of_her_own(self):
         """She is a character of a music group and belongs to AEON-7.  Nothing here may give her away under the licence of the project."""
         words = lambda f: ' '.join((ROOT / f).read_text('utf-8').split())
         own = 'packs/companions/personas/celina/LICENSE'
-        for pid in FOUR:
+        for pid in FIVE:
             t = json.loads((PEOPLE / pid / 'figure' / 'figure.json').read_text('utf-8'))
             self.assertEqual((t['licence'], t['may_be_changed'], t['may_be_sold']), ('Celina Licence 1.0', False, False) if pid == 'celina' else ('Apache-2.0', True, True), pid)
         text = words(own)
@@ -151,11 +163,27 @@ class InTheWorld(unittest.TestCase):
 
     def test_who_is_there_in_person(self):
         m = self.get('/x/meta')
-        self.assertEqual(sorted(m['figures']), sorted(FOUR))
+        self.assertEqual(sorted(m['figures']), sorted(FIVE))
         self.assertTrue(m['switches']['temples'])
-        for pid in FOUR:
+        for pid in FIVE:
             self.assertEqual(self.get('/x/temples/' + pid)['card']['persona'], pid)
+        self.assertEqual(self.get('/x/temples/celina')['card']['doors'][0]['to'], 'house/celina')
+        self.assertEqual(self.get('/x/figures/thoth/figure.json')['wears'], 'linen')
         self.assertIsNone(self.get('/x/temples/tobren')['card'])
+
+    def test_scribe_can_speak_without_the_river(self):
+        self.assertEqual(self.get('/x/temples/thoth')['card']['doors'][0]['to'], 'house/thoth')
+        realms = self.s.house.settings.get('world', 'realms')
+        self.s.house.settings.set('world', realms=[])
+        try:
+            self.assertEqual(self.get('/x/temples/celina')['card']['doors'], [])
+            self.assertEqual(self.get('/x/temples/thoth')['card']['doors'], [])
+            self.assertEqual(self.get('/x/talks/thoth')['talks'], [])
+            code, d, _ = self.ask('POST', '/x/alive/thoth/send', {'text': 'How would a scribe measure time?'})
+            self.assertEqual(code, 200)
+            self.assertIn(b'Thoth', d)
+        finally:
+            self.s.house.settings.set('world', realms=realms)
 
     def test_the_credits_say_whose_she_is(self):
         code, text, head = self.ask('GET', '/licence/celina')
@@ -211,7 +239,7 @@ class InTheWorld(unittest.TestCase):
             self.assertEqual(self.ask('GET', '/x/figures/celina/figure.glb')[0], 404)
             self.assertEqual({p['persona'] for p in self.get('/api/personas')['personas'] if p['persona'] != 'commons'}, {'tobren', 'ivenna'})
         finally:
-            self.s.house.settings.set('world', packs=['companions', 'starter'])
+            self.s.house.settings.set('world', packs=['companions'])
 
     def test_a_figure_can_be_given_to_somebody_else(self):
         d = self.tmp / 'data' / 'personas' / 'ada'

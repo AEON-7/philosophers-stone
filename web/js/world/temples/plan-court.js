@@ -23,8 +23,14 @@ export function raise(T) {
   flat(-WALL, WALL, IZ, FRONT + 0.9); flat(-WALL, WALL, NORTH, -IZ); { const g = prep(new THREE.CircleGeometry(R + 0.1, 48, 0, Math.PI).rotateX(-Math.PI / 2)); g.translate(0, FL, NORTH); floor.push(g); }
   for (const s of [-1, 1]) { bx(stone, OUT - WALL + 0.9, FL, 2 * IZ + 9.4, s * (OUT + WALL + 0.6) / 2, 0, 0.0, { occBottom: 0.4 }); }
   bx(stone, 2 * WALL, FL - 0.02, 3.2, 0, 0, FRONT - 0.7, { occBottom: 0.4 }); bx(stone, 2 * OUT + 1, FL, 5.2, 0, 0, NORTH - 2.6, { occBottom: 0.4 }); { const c = cyl(R + 1.4, R + 1.6, FL, 48); c.translate(0, -0.012, NORTH); stone.push(c); }
-  const steps = placePart(B, K.steps({ width: 2 * WALL - 1.6, count: 5, rise: FL / 5, run: 0.44 }), { z: FRONT + 0.9 + 5 * 0.44 }), stepsEnd = FRONT + 0.9 + 5 * 0.44; void steps;
-  T.grounds.push((x, z) => { const ax = Math.abs(x); if (z > FRONT + 0.9) return z < stepsEnd && ax < WALL - 0.8 ? FL * Math.min(5, Math.ceil((stepsEnd - z) / 0.44)) / 5 : undefined; if (z > NORTH - 0.2 && ax < WALL + 0.2) return FL; return Math.hypot(x, z - NORTH) < R + 0.2 ? FL : undefined; });
+  // Rectangular steps are centred on their run, not anchored at the lowest tread.
+  const landing = FRONT + 0.9, count = 5, run = 0.44, stepsEnd = landing + count * run;
+  const steps = placePart(B, K.steps({ width: 2 * WALL - 1.6, count, rise: FL / count, run }), { z: (landing + stepsEnd) / 2 });
+  T.grounds.push((x, z) => {
+    if (z > landing) return z <= stepsEnd && Math.abs(x) <= WALL - 0.8 ? steps.ground(x, z) : undefined;
+    if (z > NORTH - 0.2 && Math.abs(x) < WALL + 0.2) return FL;
+    return Math.hypot(x, z - NORTH) < R + 0.2 ? FL : undefined;
+  });
   const water = mesh(merge([-1, 1].map(s => { const g = prep(new THREE.PlaneGeometry(p1 - p0, 2 * pz).rotateX(-Math.PI / 2)); g.translate(s * (p0 + p1) / 2, FL - 0.10, 0); return g; })), stillWater(S, { color: 0x0c2440, ripple: 0.012, base: 0.42, scale: 0.16 }), { cast: false, name: 'pools' }); B.add(water);
   for (const s of [-1, 1]) { const x0 = s * p0, x1 = s * p1; for (const x of [x0, x1]) { bx(gold, 0.09, 0.05, 2 * pz + 0.09, x, FL - 0.03, 0); bx(lapis, 0.32, 0.20, 2 * pz, x + (x === x0 ? s : -s) * 0.13, FL - 0.24, 0); } for (const z of [-pz, pz]) { bx(gold, p1 - p0, 0.05, 0.09, (x0 + x1) / 2, FL - 0.03, z); bx(lapis, p1 - p0, 0.20, 0.32, (x0 + x1) / 2, FL - 0.24, z * 0.988); }
     for (const x of [x0, x1]) T.colliders.push({ type: 'seg', x1: x, z1: -pz, x2: x, z2: pz, t: 0.08 }); for (const z of [-pz, pz]) T.colliders.push({ type: 'seg', x1: x0, z1: z, x2: x1, z2: z, t: 0.08 }); }
@@ -43,9 +49,19 @@ export function raise(T) {
   const bays = []; for (let k = 0; k < 6; k++) for (const s of [-1, 1]) bays.push({ x: s * WALL, z: (k - 2.5) * PITCH, y: FL, rot: -s * Math.PI / 2 });
   bays.sort((a, b) => Math.abs(a.z) - Math.abs(b.z) || a.x - b.x); const rooms = T.defs.filter(d => d.kind === 'room'), wallH = COL + ENT, size = { w: M.W, h: M.H, d: M.D };
   const wall = (b, full) => { const s = Math.sign(b.x); if (full) { bx(stone, 0.5, wallH, PITCH, b.x + s * 0.25, FL, b.z, { occBottom: 0.35 }); bx(lapis, 0.03, 2.9, 3.1, b.x - s * 0.02, FL + 1.35, b.z); for (const y of [1.28, 4.28]) bx(gold, 0.05, 0.06, 3.24, b.x - s * 0.025, FL + y, b.z); for (const z of [-1.6, 1.6]) bx(gold, 0.05, 3.06, 0.06, b.x - s * 0.025, FL + 1.28, b.z + z); return; }
-    for (const e of [-1, 1]) bx(stone, 0.5, wallH, (PITCH - M.W) / 2, b.x + s * 0.25, FL, b.z + e * (PITCH + M.W) / 4, { occBottom: 0.35 }); bx(stone, 0.5, wallH - M.H, M.W, b.x + s * 0.25, FL + M.H, b.z); };
+    for (const e of [-1, 1]) {
+      const z1 = b.z + e * M.W / 2, z2 = b.z + e * PITCH / 2;
+      bx(stone, 0.5, wallH, Math.abs(z2 - z1), b.x + s * 0.25, FL, (z1 + z2) / 2, { occBottom: 0.35 });
+      T.colliders.push({ type: 'seg', x1: b.x, z1, x2: b.x, z2, t: 0.12 });
+    }
+    bx(stone, 0.5, wallH - M.H, M.W, b.x + s * 0.25, FL + M.H, b.z); };
   bays.forEach((b, i) => { const d = rooms[i], n = [-Math.sign(b.x), 0, 0]; wall(b, !d); if (d) setChapel(T, d, b, size, { stand: 3.4 }); else { T.wallSlots.push({ kind: 'wall', pos: [b.x + n[0] * 0.06, FL + 2.8, b.z], normal: n, w: 2.6, h: 2.5 }); T.colliders.push({ type: 'seg', x1: b.x, z1: b.z - PITCH / 2, x2: b.x, z2: b.z + PITCH / 2, t: 0.12 }); } });
   for (const s of [-1, 1]) {
+    // Join the last bay to the end walls. Behind these returns there is no walkable floor.
+    for (const [z1, z2] of [[NORTH - 0.1, -IZ], [IZ, IZ + 0.4]]) {
+      bx(stone, 0.5, wallH, z2 - z1, s * (WALL + 0.25), FL, (z1 + z2) / 2);
+      T.colliders.push({ type: 'seg', x1: s * WALL, z1, x2: s * WALL, z2, t: 0.12 });
+    }
     const d = T.defs[s < 0 ? 0 : 1], x = s * 10.5; setChapel(T, d, { x, z: NORTH, y: FL, rot: 0 }, size, { stand: 3.2 }); for (const [a, b] of [[R + 0.3, 10.5 - M.W / 2], [10.5 + M.W / 2, WALL]]) { bx(stone, b - a, wallH, 0.5, s * (a + b) / 2, FL, NORTH - 0.25, { occBottom: 0.35 }); T.colliders.push({ type: 'seg', x1: s * a, z1: NORTH - 0.1, x2: s * b, z2: NORTH - 0.1, t: 0.12 }); } bx(stone, M.W, wallH - M.H, 0.5, x, FL + M.H, NORTH - 0.25);
     bx(stone, 0.6, wallH, 2 * IZ + 9.0, s * (OUT + 0.3), FL, 0, { wea: 0.4 }); bx(stone, OUT - R - 0.6, wallH, 0.6, s * (OUT + R + 1.2) / 2, FL, NORTH - 4.6, { wea: 0.4 }); for (let k = 0; k < 8; k++) bx(stone, 0.22, wallH - 0.4, 0.9, s * (OUT + 0.68), FL, (k - 3.5) * PITCH, { occBottom: 0.3 });
     T.colliders.push({ type: 'seg', x1: s * (OUT + 0.3), z1: -IZ - 9, x2: s * (OUT + 0.3), z2: FRONT + 0.6, t: 0.5 }, { type: 'seg', x1: s * (R + 0.8), z1: NORTH - 4.6, x2: s * OUT, z2: NORTH - 4.6, t: 0.5 }); T.occluders.push(blocker({ type: 'seg', x1: s * (OUT + 0.3), z1: -IZ - 8, x2: s * (OUT + 0.3), z2: FRONT, t: 0.25 }, TOP), blocker({ type: 'seg', x1: s * R, z1: NORTH - 4.6, x2: s * OUT, z2: NORTH - 4.6, t: 0.25 }, TOP));

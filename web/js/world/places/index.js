@@ -1,7 +1,7 @@
 // THE REGISTER OF PLACES.  Every place beyond the hall: its address, its name, what it borders on, and where its code lies
 // (`./<id>/index.js`, which exports `build(ctx, params)`).  Nothing here loads three.js: the router and the lists read it.
 //
-// Five of them ship with the platform and may be left out in settings.toml.  Some of their doors lead on to places that this
+// Eight of them ship with the platform and may be left out in settings.toml.  Some of their doors lead on to places that this
 // edition does not have; those stand here without code, so that the door can say so.  Realms of your own need no line here: docs/REALMS.md.
 import { onLocalHost } from '../../core/local.js';
 import { withRealm } from '../../stone/world.js';
@@ -19,6 +19,9 @@ export const PLACES = [
   P('einstein', 'house/einstein', 'Einstein’s Country', 'a town, a lake and a long road for thinking', 'star', [0.07, 0.055, 0.08], ['cave', 'tesla']),
   P('tesla', 'house/tesla', 'Tesla’s Laboratory', 'a hall of coils under an open eye', 'node', [0.05, 0.035, 0.10], ['einstein', 'dojo']),
   P('dojo', 'valley', 'The Dojo on the Snow Mountain', 'cedar, paper light and the first sun on the snow', 'dojo', [0.09, 0.07, 0.09], ['tesla', 'theatre']),
+  P('musichall', 'musichall', 'The Music Hall', '88 strings, a playable console and a synthesizer', 'play', [0.08, 0.06, 0.12], ['library', 'dojo']),
+  P('thoth', 'house/thoth', 'Thoth’s River', 'sail to the pyramids, turn the sky and join two ideas in Hieros Gamos', 'moon', [0.04, 0.07, 0.10], ['library', 'musichall']),
+  P('celina', 'house/celina', 'Celina’s Palace of the Moon', 'eighteen rooms, from the causeway to the sea gardens', 'moon', [0.09, 0.055, 0.11], ['library', 'musichall'], { load: () => import('./palace/index.js') }),
   SOON('court', 'The Court', 'where one question is heard from every side', 'hall', [0.05, 0.05, 0.09], ['library']),
   SOON('redcoast', 'The Red Coast', 'red stone and warm water', 'gate', [0.11, 0.045, 0.03], ['library']),
   SOON('theatre', 'The Theatre', 'a stage at the edge of the air', 'theatre', [0.09, 0.06, 0.07], ['dojo']),

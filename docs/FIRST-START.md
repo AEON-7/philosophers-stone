@@ -12,10 +12,10 @@ The rest of this page is for that agent, together with the skill [stone-setup](.
 
 Ask these together, in the person's language, and do not guess an answer:
 
-1. What should the world be called? And what should stand there: our realms (a hall, temples, and gates to the Grand Library, the Forge, the Dojo, Einstein's Country, Tesla's Laboratory and Plato's Cave), or open land?
+1. What should the world be called? And what should stand there: our realms (a hall, temples, the Grand Library, the Forge, the Dojo, Einstein's Country, Tesla's Laboratory, Plato's Cave, Thoth’s River and the Music Hall), or open land?
 2. What should the personas think with: a model on this computer, a service, or the harness you live in? Which address, which model, is a key needed?
    If they do not know: may you look? `python3 run.py find --in here` asks this computer only, `python3 run.py find` their home network too ([MIND.md](MIND.md)).
-3. Who should live there: Celina, Plato, Einstein and Tesla (the pack `companions`, in person), the two invented people of the pack `starter`, somebody new, or all of them? For somebody new: who are they, how do they speak, are there texts of theirs?
+3. Who should live there: the `companions` (Celina, Plato, Einstein, Tesla and Thoth), somebody new, or both? For somebody new: who are they, how do they speak, are there texts of theirs?
 4. May they dream at night? It asks the model twice for every persona that was talked with that day. May they also learn from answers that went wrong (at most nine questions more, and only when
    something did), look up earlier talks, and link what belongs together in the memory graph? The last two ask no model ([LEARNING.md](LEARNING.md), [LIBRARY.md](LIBRARY.md)).
 5. Should they have voices? It takes about 5.5 GB of a graphics card ([VOICE.md](VOICE.md)).

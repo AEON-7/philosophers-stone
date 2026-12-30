@@ -125,6 +125,16 @@ class Replies(unittest.TestCase):
         for name, kind in (('WebSearch', 'look'), ('read_file', 'look'), ('mcp__stone__find_books', 'look'), ('Bash', 'does'), ('send_mail', 'does'), ('memory', 'note'), ('whatever', 'does'), ('mcp__a_b__delete_and_search', 'does')):
             self.assertEqual(told.tool_kind(name), kind, name)
 
+    def test_group_blackboard_requires_the_room_persona_and_live_surface(self):
+        note = {'place': 'house:einstein', 'half': 'room', 'can': {'board': True}}
+        def instructions(who='einstein', **changes):
+            return '\n'.join(told.place(who, FOLK, {**note, **changes}))
+        self.assertIn('```board', instructions())
+        self.assertNotIn('```board', instructions('will'))
+        self.assertNotIn('```board', instructions(half='square'))
+        self.assertNotIn('```board', instructions(place='house:tesla'))
+        self.assertNotIn('```board', instructions(can={}))
+
     def test_only_places_that_are_open_are_offered(self):
         note = {'place': 'library', 'me': {'body': True}, 'can': {'places': ['library', 'cave'], 'spots': ['table', 'x]]y'], 'names': {'table': 'The [[table]]'}}, 'near': [{'title': 'The\ntable', 'side': 'left', 'm': 3}, {'title': 'x', 'side': 'nowhere'}]}
         text = '\n'.join(told.place('ivenna', FOLK, note))
@@ -281,11 +291,11 @@ class OverTheWire(unittest.TestCase):
         d = self.w.get('/x/circle')
         self.assertTrue(self.w.get('/x/meta')['switches']['circle'])
         who = {p['id']: p for p in d['people']}
-        self.assertEqual(set(who), {'ivenna', 'tobren', 'celina', 'plato', 'einstein', 'tesla'})
+        self.assertEqual(set(who), {'ivenna', 'tobren', 'celina', 'plato', 'einstein', 'tesla', 'thoth'})
         self.assertEqual((who['tobren']['short'], who['einstein']['short'], who['tesla']['called']), ('Tobren', 'Einstein', ['Nikola', 'Mr Tesla']))
         self.assertTrue(all(p['near'] for p in d['people']))
         self.assertEqual(d['most'], 8)
-        self.assertEqual({a.split('/')[0] for a in d['names'].values()}, {'hall', 'library', 'forge', 'cave', 'valley', 'house:einstein', 'house:tesla', 'temple:*'})
+        self.assertEqual({a.split('/')[0] for a in d['names'].values()}, {'hall', 'library', 'forge', 'cave', 'valley', 'house:einstein', 'house:tesla', 'house:thoth', 'house:celina', 'musichall', 'temple:*'})
 
     def test_both_answer_and_know_of_each_other(self):
         d = self.new('ivenna', 'tobren')

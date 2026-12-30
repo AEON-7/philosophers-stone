@@ -39,7 +39,7 @@ SPEC, EVERY = 'stone/backup@1', ('', 'hour', 'day', 'week')
 NAME = re.compile(r'\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d, .+\.zip')
 SIGN, KEEP_BACK, SHOWN, AGAIN_S = 'About these backups.txt', 3, 200, 600
 ART = ('art',)                                                             # pictures and films, in data/
-KEPT = ('data/chats/', 'data/personas/', 'data/vault/', 'data/memory/', 'data/stones/', 'data/realms/')      # whoever has something in there has something to lose
+KEPT = ('data/chats/', 'data/personas/', 'data/vault/', 'data/memory/', 'data/stones/', 'data/realms/', 'data/stage/', 'data/promises/')      # whoever has something in there has something to lose
 RESTLESS = {'dreams/night', 'version.json', 'library/places.json'}         # these change although nothing new was kept
 ABOUT = """These files are backups of a world of the Philosopher's Stone. Each is a whole world on the day in its name: talks, stones, memories, notes and settings.
 

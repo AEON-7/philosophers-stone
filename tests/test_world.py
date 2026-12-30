@@ -185,10 +185,12 @@ class WholeWay(unittest.TestCase):
         self.assertFalse((self.home / 'data').exists())
         b = self.w.get('/x/begin')
         self.assertFalse(b['started'])
-        self.assertEqual({p['id'] for p in b['personas']}, {'tobren', 'ivenna', 'celina', 'plato', 'einstein', 'tesla'})
+        self.assertEqual(b['world']['packs'], ['companions'])
+        self.assertEqual({p['id'] for p in b['personas']}, {'celina', 'plato', 'einstein', 'tesla', 'thoth'})
+        self.assertIn('thoth', b['world']['realms'])
         self.assertEqual(b['check']['why'], 'not configured')
         self.assertEqual(self.w.get('/x/stones')['stones'], [])
-        self.assertEqual(self.w.get('/api/world/tobren')['places'], [])
+        self.assertEqual(self.w.get('/api/world/thoth')['places'], [])
         self.assertIsNone(self.w.get('/api/temple/commons')['sanctum']['stone'])
         code, page, head = self.w.ask('GET', '/', raw=True)
         self.assertEqual(code, 200)
@@ -220,6 +222,7 @@ class WholeWay(unittest.TestCase):
 
     def test_03_talk_and_stone(self):
         w = self.w
+        w.post('/x/begin/world', {'packs': ['companions', 'starter']})  # the examples remain available to older worlds
         sid = type(self).sid = w.post('/api/chat/tobren/new')['session_id']
         ev = w.say('tobren', sid, 'What does a broken lamp teach about plans?')
         names = [n for n, _ in ev]
@@ -292,7 +295,15 @@ class WholeWay(unittest.TestCase):
         c = http.client.HTTPConnection('127.0.0.1', w.port, timeout=10)              # somebody leaves in the middle: what was said is kept, and the talk is free again
         sid = new()
         c.request('POST', '/api/chat/ivenna/send', json.dumps({'session_id': sid, 'text': '#slow one'}), {'Content-Type': 'application/json'})
-        c.getresponse().read(700)
+        # Place and context events can fill a fixed byte count before the
+        # first word. Disconnect only once an actual reply has arrived.
+        with c.getresponse() as stream:
+            for line in stream:
+                if line.strip() == b'event: delta':
+                    self.assertTrue(stream.readline().startswith(b'data: '))
+                    break
+            else:
+                self.fail('no assistant delta before disconnect')
         c.close()
         c.sock = None
         for _ in range(60):

@@ -35,5 +35,7 @@
     "title": "The Steps of the Moon",
     "says": "Eight phases lie in the floor, and each has its note. Follow the one that glows, once round the altar, and the moon will answer. There is no wrong step."
   },
-  "doors": []
+  "doors": [
+    { "to": "house/celina", "title": "To the Palace of the Moon" }
+  ]
 }

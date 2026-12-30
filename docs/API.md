@@ -16,12 +16,20 @@ server answers only this computer, and refuses calls that come from another web 
 | `GET /x/talks/<id>` | the talks with somebody: `{id, at, last, turns, first}` |
 | `GET /api/world/<id>` | the ground: one place for each talk |
 
+## Blackboard
+
+`GET /x/meta` advertises `switches.study`. `GET /x/study` lists saved page headers and a revision for the list; `GET /x/study/<id>` fetches one page, including its lines and freehand strokes.
+
+`POST /x/study` with `{"do":"page.put","name":"Squares","lines":["math y = x^2"],"hand":[]}` creates a page. Each stroke has `col` (`w`, `y`, `b`, `r` or `x` for the eraser) and `pts` (alternating x and y on a 300 by 100 slate). To replace a page, include its `id` and `rev`. Use `page.name` with `name` to rename it or `page.remove` to remove it; supply `id` and the last `rev` for conflict detection. A stale revision returns 409. Only explicitly kept pages live in `data/study/`; the 3D table and picture frame have no upload endpoint.
+
 ## Stones
 
 | | |
 |---|---|
 | `GET /x/stones` (`?all=1`) | those that stand (and the melted and shattered ones) |
-| `POST /x/stones` `{persona, claim, tier?, confidence?, unresolved?, room?, session?, melt?: [ids]}` | keeps one; with `melt` it is made of older ones |
+| `POST /x/union` `{persona, pair: [first, second]}` | drafts a third thought as `{claim}` without saving it. Two distinct strings, up to 2000 characters each. Uses a fresh model session |
+| `GET /x/promises`, `POST /x/promises` | The twelve columns and past promises in this world. With the river enabled, send `{do: "give", column: 0, text: "…"}` (0–11, 140 characters), `keep` or `release` with a column, or `again` once all are kept |
+| `POST /x/stones` `{persona, claim, tier?, confidence?, unresolved?, room?, session?, melt?: [ids], melt_claims?: [texts]}` | keeps one; with `melt` it is made of older ones. Send their original claims in the same order to reject stale edits |
 | `POST /x/stones/<n>` `{do, words?, tier?, confidence?}` | `held`, `word`, `open`, `settle`, `value`, `shatter` |
 | `GET /api/stone/<n>`, `GET /api/search?q=` | one with its story; a search |
 
@@ -80,6 +88,16 @@ What an update is and what it leaves alone: [UPDATES.md](UPDATES.md).
 | `POST /x/updates/look` | asks github.com for the newest version: `newer: {number, date, changes, bytes, commit}` or `null` |
 | `POST /x/updates/take` `{commit}`, `POST /x/updates/back` | fetches, tries and begins that version; goes back to the one before. `doing` in `GET /x/updates` says how far it is |
 | `POST /x/updates/realms` | asks for each realm that came from a link whether its maker has changed it since |
+
+## Music Hall
+
+Only available when `musichall` is enabled. These local routes are not tools for a connected model.
+`GET /x/stage` lists finished recordings, albums, themes and storage limits. `POST /x/stage` takes JSON with
+`do` set to `lay`, `done`, `name`, `drop`, `album`, `album-drop` or `theme`.
+Begin with `lay` (title and seconds), then POST each file to `/x/stage/{id}/{track}` as `application/octet-stream`
+with `Content-Range: bytes first-last/total`, in order, up to 4 MiB per piece. Finish with `done` and the id.
+`sound.wav` and `cover.jpg` are required; `notes.json` and a `film.mp4` or `film.webm` are optional.
+GET on the same file path supports byte ranges. See [Music Hall](MUSIC-HALL.md) for browser-only takes.
 
 ## Pictures and films
 
@@ -160,6 +178,7 @@ What they are and where they run: [VOICE.md](VOICE.md).
 | `POST /x/voice` `{speak?, listen?, speak_url?, listen_url?, design_url?, key?, language?, speak_model?, listen_model?}` | changes it. The key goes into a file and is never told again |
 | `POST /x/voice/<id>/design` `{words, text}` | the designer says `text` in the voice that `words` describe: `{wav, words, text}`, the sound in base64. Nothing is kept |
 | `POST /x/voice/<id>/keep` `{kind, words?, text?, wav?, said?, name_there?}` | gives somebody a voice: `designed` and `cloned` with a WAV of 1 to 30 seconds, `named` with a name. `cloned` needs `said`: `myself` or `with-permission` |
+| `POST /x/voice/einstein/keep` `{"kind":"archive","source":"…"}` | Optional [1943 recording](VOICE.md). Only the bundled Einstein persona offers `archive.source` in `GET /x/voice`. Pass that exact value to confirm the download. No custom URLs or uploads. |
 | `POST /x/voice/<id>/forget`, `GET /x/voice/<id>/sample` | takes it away; the sample |
 | `GET /api/voice/persona/<id>` | may one speak with them, and do they speak |
 | `POST /api/voice/<id>/speak` `{text}` | the sound as it comes: 16 bit, one channel; `X-Audio-Sample-Rate` names the rate |

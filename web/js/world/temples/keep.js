@@ -98,7 +98,16 @@ export function setChapel(T, d, at, size, o = {}) {
   const put = (s, x, y, z) => setStone(T, s, kg, new THREE.Vector3(x, y, z), near(W(x, y, z)));
   if (d.kind === 'room') {
     const room = d.room;
-    if (room.altar_stone && room.altar_stone.value) { const s = makeStone(T.ctx, room.altar_stone, { hue: T.hue, scale: 1.4 }), y = sy + s.radius * 1.3; put(s, 0, y, za); if (arm) { arm.position.set(0, y, za); arm.scale.setScalar(Math.max(0.9, s.radius * 1.6)); } filled = true; }
+    const stone = room.altar_stone?.value ? makeStone(T.ctx, room.altar_stone, { hue: T.hue, scale: 1.4 }) : null;
+    let y = sy + (stone?.radius ?? 0) * 1.3;
+    if (arm) {
+      // The rotating rings belong above the cup even before the first stone arrives.
+      const scale = Math.max(0.9, (stone?.radius ?? 0) * 1.6);
+      y = Math.max(y, sy + scale); // outer ring radius including its tube is 0.95
+      arm.position.set(0, y, za);
+      arm.scale.setScalar(scale);
+    }
+    if (stone) { put(stone, 0, y, za); filled = true; }
     (Array.isArray(room.niche_stones) ? room.niche_stones : []).filter(s => s && s.value).slice(0, 8).forEach((ns, k) => {
       const a = NICHES[k], r = A.hw - 0.32, y = A.rise + 2.45 + (k % 2) * 0.55, x = Math.cos(a) * r, z = A.centre + Math.sin(a) * r, c = lathe(new Profile(0.0, -0.22, 3).to(0.05, -0.22).cyma(0.18, 0.12).up(0.02).to(0.0, -0.02), 24); c.translate(x, y - 0.02, z); gilt.push(c);
       const s = makeStone(T.ctx, ns, { scale: 0.62, hue: T.hue, sigil: false }); put(s, x, y + s.radius * 1.25, z);

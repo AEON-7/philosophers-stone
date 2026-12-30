@@ -1,4 +1,6 @@
 /* Our own sheets: the first start, stones, tasks, the credits page.  Colours and faces are the world's (style.css, ui.css). */
+/* The focus target for physical keys must remain focusable, but not cover the 3D console. */
+body > .music-keybed { position: fixed; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 dialog.st { position: fixed; inset: 0; margin: auto; padding: 26px 28px 20px; width: min(540px, calc(100vw - 24px)); max-height: min(820px, calc(100dvh - 24px)); overflow: auto; overscroll-behavior: contain; color: var(--parchment, #efe6d2);
   background: rgba(9, 10, 22, .92); border: 1px solid var(--hair, #e7c97a38); border-radius: 6px; font-family: var(--text); font-size: 18px; line-height: 1.4; }
 .st [hidden] { display: none !important; }
@@ -117,3 +119,8 @@ body.st-is-apart :is(.stick, .compass) { display: none !important; }            
 .st .st-asked { margin: 6px 0 0; font-size: 17px; color: var(--mist); overflow-wrap: anywhere; } .st .st-asked small { display: inline; } .st-count { color: var(--parchment) !important; }
 @media (max-width: 560px) { .st-both { grid-template-columns: 1fr; } }
 .st-acts .btn { white-space: normal; text-align: left; } .st-stones, .st-stones li, .st-card { min-width: 0; } .st-card span { overflow-wrap: anywhere; }
+.st .st-offerings, .st-offerings fieldset, .st-offerings .st-l, .st-offerings .field { min-width: 0; }
+.st .st-offerings .st-agent { padding: 12px; border: 1px solid var(--gold-dim); }
+.st-offerings legend { color: var(--gold); padding: 0 6px; }
+.st-offerings textarea[readonly] { color: var(--mist); background: transparent; }
+.st-melt li { overflow-wrap: anywhere; }

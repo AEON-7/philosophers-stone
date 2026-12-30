@@ -22,6 +22,39 @@ Your AI agent can do all of it for you: `python3 run.py prompt` prints what to s
 **A harness** keeps the talks itself. So it has to be told which talk a message belongs to: that is `[ai] session`. The name of the talk then goes along
 with every message, and only who the persona is and your new words are sent, not the whole talk again.
 
+### Files and the context window
+
+In a one-to-one talk use the paperclip, paste, or drop files. Remove any unwanted previews, then press Send.
+You can send files without a caption. The microphone still dictates text; attach a WAV or MP3 to share a recording.
+Returned pictures have previews and returned recordings have playback controls. Download before leaving the chat:
+the world saves message text and filenames, not the original attachments. A model can quote the contents, and a
+harness may keep its own copy. Only share with a provider you trust.
+
+Each way, each turn: four files, 4 MiB combined, including at most 64 KiB UTF-8 text/code or extracted text.
+The browser re-encodes JPEG, PNG and WebP images to at most 1600 pixels on the longer side. PDF input needs
+selectable text and `pdftotext` on the game server. A model must support `image_url` or `input_audio` to
+understand the respective media. A text-only endpoint does not gain vision or hearing.
+
+- **Session harness:** set `[ai] session` only for a server that actually keeps the conversation.
+  The harness handles compaction at its own threshold. Its optional `context` report can supply `used`,
+  `limit` and `compressed`. A guest connected via MCP does not take over the main conversation.
+- **Plain model:** leave `session` empty. Set `[ai] context_window` to the total model window in tokens,
+  or leave it at zero to use `/models` metadata (fallback: two thirds of `memory_chars`).
+  After reserving `max_tokens` for the answer, the game compacts at 85% of the remaining input budget.
+  It keeps recent turns and extracts short passages from older ones, aiming for 70%. This affects only the
+  request, not stored messages. The meter is approximate: UTF-8 bytes divided by three plus framing, with
+  a 2048-token allowance per image or recording. For an oversized new message, send a smaller file or excerpt.
+
+A compatible endpoint may return `attachments` on its message or streamed delta. Each item has `name` (filename only),
+`type` (MIME), `data` (base64). Custom connectors can yield `('attachment', item)` and `('context', report)`.
+Inline Markdown data links are accepted too. Chat never fetches a URL or opens a file named by a reply.
+
+For a **trusted local harness with tools**, e.g. Hermes without native audio input, `[ai] local_files = true` opts
+into a one-turn file exchange. It requires a session, a numeric loopback address and the same Linux user with a
+shared runtime directory. It is off by default. Attach a file or ask to “send a file” to give the tools a temporary
+output directory. New regular files written there come back as attachments. Uploaded audio is available to local
+tools for that turn. The directory is removed when the turn closes. This does not grant tools to a plain model.
+
 ### Hermes
 
 In `~/.hermes/.env`, then `hermes gateway`:
@@ -67,9 +100,9 @@ Claude Code, Codex, Gemini CLI, Goose and OpenCode are made to be spoken to in t
 ### Different minds for different people
 
     [minds]
-    tobren = "http://127.0.0.1:8643/v1"
+    plato = "http://127.0.0.1:8643/v1"
 
-The others go on using `[ai]`. Their key lies in `secrets/tobren.key`; the common key is sent along only if it is the same server.
+The others go on using `[ai]`. Plato's key lies in `secrets/plato.key`; the common key is sent along only if it is the same server.
 
 ## The guest
 
@@ -94,8 +127,8 @@ Then begin a new session there and say: *Look around in my Philosopher's Stone, 
 The door itself tells the agent what this place is for and how to be a good guest. If your harness has skills, give it [stone-guest](../skills/stone-guest/SKILL.md) as well: copy
 that folder to its other skills (for many `~/.agents/skills/`, for Claude Code `~/.claude/skills/`, for Hermes `~/.hermes/skills/`).
 
-`http://127.0.0.1:24780/mcp?as=tobren` lets it come as one persona, `&name=Ada` gives it a name you will recognise. As a program:
-`run.py mcp --as tobren --name Ada`.
+`http://127.0.0.1:24780/mcp?as=plato` lets it come as one persona, `&name=Ada` gives it a name you will recognise. As a program:
+`run.py mcp --as plato --name Ada`.
 
 **What it can do**
 

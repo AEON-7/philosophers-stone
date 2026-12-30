@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import unittest
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +29,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import standin_voice  # noqa: E402
 from test_world import Running  # noqa: E402
 
-from server import settings, voice  # noqa: E402
+from server import pack, settings, voice  # noqa: E402
 
 vs = standin_voice.stack
 
@@ -180,6 +181,53 @@ class Other(BaseHTTPRequestHandler):
         self.out(200, json.dumps({'text': 'language English<asr_text> Hello  there.'}).encode())
 
 
+class ArchiveVoice(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        config = settings.Settings(Path(tmp.name))
+        config.set('world', packs=['companions'])
+        self.v = voice.Voice(config, pack.Personas(config))
+        self.choice = {'kind': 'archive', 'source': voice.ARCHIVE['source']}
+        self.v.check = lambda *args: {}
+
+    def test_only_the_shipped_einstein_can_select_the_fixed_recording(self):
+        with mock.patch.object(voice, 'einstein_sample') as fetch:
+            rows = self.v.state()['personas']
+            self.assertEqual([p['id'] for p in rows if 'archive' in p], ['einstein'])
+            for who, extra in [('tesla', {}), ('einstein', {'source': 'another'}), ('einstein', {'wav': SAMPLE})]:
+                with self.assertRaises(ValueError):
+                    self.v.keep(who, {**self.choice, **extra})
+            with mock.patch.object(self.v.personas, 'get', return_value={'folder': Path('custom/einstein')}):
+                with self.assertRaises(ValueError):
+                    self.v.keep('einstein', self.choice)
+            fetch.assert_not_called()
+
+    def test_source_change_keeps_the_previous_voice(self):
+        self.v.keep('einstein', {'kind': 'named', 'name_there': 'custom'})
+        with mock.patch.object(voice.shutil, 'which', return_value='ffmpeg'), \
+                mock.patch.object(voice.OPEN, 'open', return_value=io.BytesIO(b'wrong version')), \
+                mock.patch.object(voice.subprocess, 'run') as decode:
+            with self.assertRaisesRegex(ValueError, 'changed'):
+                self.v.keep('einstein', self.choice)
+            decode.assert_not_called()
+        self.assertEqual(self.v.of('einstein')['name_there'], 'custom')
+
+    def test_archive_sample_and_credit_stay_in_the_world(self):
+        with mock.patch.object(voice, 'einstein_sample', return_value=wav(14.9)):
+            self.v.keep('einstein', self.choice)
+        v = self.v.of('einstein')
+        self.assertTrue(self.v.has('einstein'))
+        self.assertEqual(v['kind'], 'archive')
+        self.assertEqual(v['sample'].read_bytes(), wav(14.9))
+        label = tomllib.loads((self.v.folder('einstein') / 'voice.toml').read_text('utf-8'))
+        self.assertEqual({k: label[k] for k in voice.ARCHIVE}, voice.ARCHIVE)
+        self.assertNotIn('said', label)
+        self.v.forget('einstein')
+        self.assertFalse(v['sample'].exists())
+        self.assertEqual(self.v.of('einstein')['kind'], 'described')
+
+
 class TheWorld(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix='stone-voice-'))
@@ -188,6 +236,7 @@ class TheWorld(unittest.TestCase):
         self.addCleanup(self.voice.server_close), self.addCleanup(self.voice.shutdown)
         self.w = Running(self.home)
         self.addCleanup(self.w.stop)
+        self.w.post('/x/begin/world', {'packs': ['starter']})
 
     def hear(self, data, kind='audio/wav', who='tobren'):
         code, raw, _ = ask(f'http://127.0.0.1:{self.w.port}', 'POST', f'/api/voice/{who}/listen', data, {'Content-Type': kind})

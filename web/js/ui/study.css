@@ -1,0 +1,25 @@
+/* The cards of the table of forms and of the picture frame (ui/study.js). */
+.sd-formula { margin: 0 0 6px; font-size: 20px; color: var(--parchment); letter-spacing: .02em; }
+.sd-says { margin: 0 0 10px; font-size: 15.5px; color: var(--mist); }
+.sd-by { margin: 6px 0 4px; font-size: 14.5px; font-style: italic; color: var(--mist); }
+.sd-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+#hud .sd-kinds button { appearance: none; background: none; border: 1px solid rgba(231, 201, 122, .28); border-radius: 6px; color: var(--parchment); min-height: 32px; padding: 3px 11px; font: 500 14.5px var(--text, serif); cursor: pointer; }
+#hud .sd-kinds button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(231, 201, 122, .08); }
+#hud .sd-kinds button:hover, #hud .sd-kinds button:focus-visible { border-color: var(--gold); outline: none; }
+.sd-acts { margin: 8px 0 0; }
+.sd-row { display: grid; grid-template-columns: minmax(88px, 34%) 1fr 48px; align-items: center; gap: 10px; min-height: 30px; font-size: 15px; color: var(--mist); }
+.sd-row output { text-align: right; color: var(--parchment); font-variant-numeric: tabular-nums; }
+#hud .sd-row input[type="range"] { width: 100%; min-width: 0; height: 28px; margin: 0; accent-color: #e7c97a; cursor: pointer; background: none; }
+#hud .sd-row input[type="range"]:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.sd-ask { display: flex; gap: 8px; margin: 8px 0 0; }
+#hud .sd-ask input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(231, 201, 122, .3); background: rgba(8, 10, 22, .7); color: var(--parchment); font: 400 16px var(--text, serif); }
+#hud .sd-ask input:focus { outline: none; border-color: var(--gold); }
+.sd-hint { margin: 6px 0 0; font-size: 13.5px; color: var(--mist); }
+.sd-hint:empty { display: none; }
+.sd-nav { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.sd-nav span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; color: var(--parchment); }
+.sd-table { max-height: 190px; overflow: auto; margin: 6px 0 0; border-top: 1px solid rgba(231, 201, 122, .2); }
+.sd-table table { width: 100%; border-collapse: collapse; font-size: 14.5px; } .sd-table th, .sd-table td { padding: 3px 8px 3px 0; text-align: left; border-bottom: 1px solid rgba(231, 201, 122, .1); } .sd-table th { color: var(--mist); font-weight: 500; }
+.card:has(.sd-by) .card-actions { row-gap: 6px; }
+.card:has(.sd-by) .card-body { flex: 1 1 auto; min-height: 120px; }
+@media (max-width: 640px) { .card:has(.sd-by) .card-actions { gap: 6px; margin-top: 8px; } .card:has(.sd-by) .card-actions .btn { padding: 7px 10px; font-size: 13px; letter-spacing: .06em; min-height: 40px; } .sd-says { display: none; } #hud .sd-row input[type="range"] { height: 34px; } }

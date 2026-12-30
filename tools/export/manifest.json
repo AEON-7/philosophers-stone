@@ -108,21 +108,9 @@
    "from": "99739c7fc3ba40fb",
    "here": "99739c7fc3ba40fb"
   },
-  "web/js/core/api.js": {
-   "from": "9cdd4c49ea40e4c1",
-   "here": "3f7bb7bfa5c5b13b"
-  },
-  "web/js/core/audio.js": {
-   "from": "97f16cc7489a6f97",
-   "here": "e966689eff3e859a"
-  },
   "web/js/core/doors.js": {
    "from": "5d1fc40427202a30",
    "here": "5d1fc40427202a30"
-  },
-  "web/js/core/engine.js": {
-   "from": "8b641b45177f825f",
-   "here": "8b641b45177f825f"
   },
   "web/js/core/forge-fixture.js": {
    "from": "7730560f0286144b",
@@ -183,10 +171,6 @@
   "web/js/core/media.js": {
    "from": "94bc0f262f60f4cc",
    "here": "72f2d7dbfd105c90"
-  },
-  "web/js/core/nav.js": {
-   "from": "a54f6ca1b9c2ff18",
-   "here": "a54f6ca1b9c2ff18"
   },
   "web/js/core/reflect.js": {
    "from": "a3c19dfd2ef33c2b",
@@ -384,6 +368,26 @@
    "from": "398b2ae72ceffa8f",
    "here": "398b2ae72ceffa8f"
   },
+  "web/js/film/cameras.js": {
+   "from": "c1714be4ecaf747b",
+   "here": "c1714be4ecaf747b"
+  },
+  "web/js/film/director.js": {
+   "from": "44a9599284b929bf",
+   "here": "44a9599284b929bf"
+  },
+  "web/js/film/encode.js": {
+   "from": "0aaa7de2e1718483",
+   "here": "0aaa7de2e1718483"
+  },
+  "web/js/film/mp4.js": {
+   "from": "2ad79121e99a4c26",
+   "here": "2ad79121e99a4c26"
+  },
+  "web/js/film/stage.js": {
+   "from": "5c04b04f3b17c52a",
+   "here": "5c04b04f3b17c52a"
+  },
   "web/js/lib/board-page.js": {
    "from": "66f2f852e2699b33",
    "here": "66f2f852e2699b33"
@@ -456,6 +460,90 @@
    "from": "ff917289b37fffb2",
    "here": "33c48ed23d7689ff"
   },
+  "web/js/music/bar.css": {
+   "from": "3cd096648382342a",
+   "here": "3cd096648382342a"
+  },
+  "web/js/music/cover.js": {
+   "from": "0d03c8e1db8e9b05",
+   "here": "0d03c8e1db8e9b05"
+  },
+  "web/js/music/desk.js": {
+   "from": "f8689786daa6dc5d",
+   "here": "f8689786daa6dc5d"
+  },
+  "web/js/music/discs.js": {
+   "from": "73eb66c66fa1b853",
+   "here": "73eb66c66fa1b853"
+  },
+  "web/js/music/effects.js": {
+   "from": "7cefe75a5c653377",
+   "here": "7cefe75a5c653377"
+  },
+  "web/js/music/engine.js": {
+   "from": "0e29e89bd5f240ec",
+   "here": "0e29e89bd5f240ec"
+  },
+  "web/js/music/hall-sounds.js": {
+   "from": "b1bde221520d8e6c",
+   "here": "b1bde221520d8e6c"
+  },
+  "web/js/music/instrument.css": {
+   "from": "be77abc93118c882",
+   "here": "be77abc93118c882"
+  },
+  "web/js/music/keyboard.js": {
+   "from": "24fdea8fde167b46",
+   "here": "24fdea8fde167b46"
+  },
+  "web/js/music/letters.js": {
+   "from": "2a0047f9f4f90e00",
+   "here": "2a0047f9f4f90e00"
+  },
+  "web/js/music/measure.js": {
+   "from": "a8b5ae02b81bdf5e",
+   "here": "a8b5ae02b81bdf5e"
+  },
+  "web/js/music/patches.js": {
+   "from": "7e2ff6c5287e1719",
+   "here": "7e2ff6c5287e1719"
+  },
+  "web/js/music/performer.js": {
+   "from": "53d1055cfd413fe9",
+   "here": "53d1055cfd413fe9"
+  },
+  "web/js/music/stone.js": {
+   "from": "59aad66dc7c20584",
+   "here": "59aad66dc7c20584"
+  },
+  "web/js/music/strings.js": {
+   "from": "0799e235251f80ef",
+   "here": "0799e235251f80ef"
+  },
+  "web/js/music/synth.js": {
+   "from": "0088a95fe8649edb",
+   "here": "0088a95fe8649edb"
+  },
+  "web/js/music/tables.js": {
+   "from": "886574634749b5d7",
+   "here": "886574634749b5d7"
+  },
+  "web/js/music/tape-worklet.js": {
+   "from": "d6709b1ab75fb3f2",
+   "here": "d6709b1ab75fb3f2"
+  },
+  "web/js/music/voice.js": {
+   "from": "f3d8967cb5aeac4e",
+   "here": "f3d8967cb5aeac4e"
+  },
+  "web/js/music/worklet.js": {
+   "from": "37366e6b69c58509",
+   "here": "37366e6b69c58509"
+  },
+  "web/js/ui/attachments.js": {
+   "from": "021c341091cbe39f",
+   "here": "021c341091cbe39f"
+  },
   "web/js/ui/bell.css": {
    "from": "53b4f4828ace5817",
    "here": "53b4f4828ace5817"
@@ -464,13 +552,17 @@
    "from": "a84e006308ad54d2",
    "here": "77de9db80a76a34d"
   },
+  "web/js/ui/board.css": {
+   "from": "4fbf3a2a6161a6e3",
+   "here": "4fbf3a2a6161a6e3"
+  },
   "web/js/ui/chat.css": {
-   "from": "d6f87f77bdf195de",
-   "here": "d6f87f77bdf195de"
+   "from": "53d9998182ff4b6b",
+   "here": "53d9998182ff4b6b"
   },
   "web/js/ui/chat.js": {
-   "from": "2fecff238f7a1dc8",
-   "here": "5712eb333ad9e2d7"
+   "from": "dc25d3c6ff1b6847",
+   "here": "a184c38913a44b83"
   },
   "web/js/ui/circle-voices.js": {
    "from": "3a87380d782b508c",
@@ -516,10 +608,6 @@
    "from": "4b290328000da24f",
    "here": "04c693ad6825f45b"
   },
-  "web/js/ui/palette.js": {
-   "from": "c406aab39222aed4",
-   "here": "3fe3e6c2b9cf0d87"
-  },
   "web/js/ui/reader.css": {
    "from": "957d58b6ca94483c",
    "here": "995753d27ece2e91"
@@ -527,6 +615,10 @@
   "web/js/ui/reader.js": {
    "from": "2b882ae5e041ddc6",
    "here": "ef5752d693019e4c"
+  },
+  "web/js/ui/study.css": {
+   "from": "c9226e5549853fc6",
+   "here": "c9226e5549853fc6"
   },
   "web/js/ui/summon-words.js": {
    "from": "58cce8fb12a8bb8c",
@@ -884,6 +976,58 @@
    "from": "ac8758a9327b52d4",
    "here": "ac8758a9327b52d4"
   },
+  "web/js/world/places/musichall/beam.js": {
+   "from": "18953810b51e0c3c",
+   "here": "18953810b51e0c3c"
+  },
+  "web/js/world/places/musichall/fame.js": {
+   "from": "d7b62b7e77708684",
+   "here": "d7b62b7e77708684"
+  },
+  "web/js/world/places/musichall/hours.js": {
+   "from": "37f413620479927b",
+   "here": "37f413620479927b"
+  },
+  "web/js/world/places/musichall/index.js": {
+   "from": "44208c46e5305e16",
+   "here": "44208c46e5305e16"
+  },
+  "web/js/world/places/musichall/instrument.js": {
+   "from": "976e1a9ba62021e2",
+   "here": "976e1a9ba62021e2"
+  },
+  "web/js/world/places/musichall/manuals.js": {
+   "from": "7476aa33111b0ed6",
+   "here": "7476aa33111b0ed6"
+  },
+  "web/js/world/places/musichall/outside.js": {
+   "from": "d5c42292c561de1e",
+   "here": "d5c42292c561de1e"
+  },
+  "web/js/world/places/musichall/people.js": {
+   "from": "b2b53c97eb04bbc0",
+   "here": "b2b53c97eb04bbc0"
+  },
+  "web/js/world/places/musichall/plan.js": {
+   "from": "0aa50eeafce77258",
+   "here": "0aa50eeafce77258"
+  },
+  "web/js/world/places/musichall/seats.js": {
+   "from": "10d7ea54e904f704",
+   "here": "10d7ea54e904f704"
+  },
+  "web/js/world/places/musichall/sound.js": {
+   "from": "51ea68842d32a6c2",
+   "here": "51ea68842d32a6c2"
+  },
+  "web/js/world/places/musichall/tune.js": {
+   "from": "6c3eae84723e8612",
+   "here": "6c3eae84723e8612"
+  },
+  "web/js/world/places/musichall/vault.js": {
+   "from": "2d9f45af2a0f5d08",
+   "here": "2d9f45af2a0f5d08"
+  },
   "web/js/world/places/mystics-tools.js": {
    "from": "3500e6525bbdb7f9",
    "here": "5aaa6430e8fdb0f4"
@@ -899,14 +1043,6 @@
   "web/js/world/places/parts.js": {
    "from": "b20335787f47459a",
    "here": "b20335787f47459a"
-  },
-  "web/js/world/places/place.js": {
-   "from": "f691917104f18b57",
-   "here": "02ed6e5a3d4a6ea8"
-  },
-  "web/js/world/places/rooms.js": {
-   "from": "da832b30d4c018f6",
-   "here": "8f61a4460d228f9c"
   },
   "web/js/world/places/sight.js": {
    "from": "094fa389aaa41fd9",
@@ -1016,13 +1152,89 @@
    "from": "19cc64de59a44084",
    "here": "19cc64de59a44084"
   },
+  "web/js/world/places/thoth-air.js": {
+   "from": "2e4cfad55cd3940e",
+   "here": "2e4cfad55cd3940e"
+  },
+  "web/js/world/places/thoth/barque.js": {
+   "from": "1479992adda94f3b",
+   "here": "1479992adda94f3b"
+  },
+  "web/js/world/places/thoth/ferry.css": {
+   "from": "a46ea0a75f42c3aa",
+   "here": "a46ea0a75f42c3aa"
+  },
+  "web/js/world/places/thoth/ferry.js": {
+   "from": "c529ea7fb633dfe3",
+   "here": "c529ea7fb633dfe3"
+  },
+  "web/js/world/places/thoth/field.js": {
+   "from": "7c69bbfee4406bc8",
+   "here": "7c69bbfee4406bc8"
+  },
+  "web/js/world/places/thoth/hours.js": {
+   "from": "833ac2f755c5cc4d",
+   "here": "833ac2f755c5cc4d"
+  },
+  "web/js/world/places/thoth/lion-lines.js": {
+   "from": "a903b15026151da8",
+   "here": "a903b15026151da8"
+  },
+  "web/js/world/places/thoth/mist.js": {
+   "from": "b160538fe87364a3",
+   "here": "b160538fe87364a3"
+  },
+  "web/js/world/places/thoth/roads.js": {
+   "from": "ba3dcab6041b0bfa",
+   "here": "ba3dcab6041b0bfa"
+  },
+  "web/js/world/places/thoth/shaft.js": {
+   "from": "3581150bfbae63f4",
+   "here": "3581150bfbae63f4"
+  },
+  "web/js/world/places/thoth/shore.js": {
+   "from": "3c7bc2a4287f5e28",
+   "here": "3c7bc2a4287f5e28"
+  },
+  "web/js/world/places/thoth/sights.js": {
+   "from": "82be7e129319fce7",
+   "here": "82be7e129319fce7"
+  },
+  "web/js/world/places/thoth/sky-clock.js": {
+   "from": "0764876331a3d6f1",
+   "here": "0764876331a3d6f1"
+  },
+  "web/js/world/places/thoth/sky.css": {
+   "from": "d68582337356e124",
+   "here": "d68582337356e124"
+  },
+  "web/js/world/places/thoth/sound.js": {
+   "from": "1d3f376ae923033c",
+   "here": "1d3f376ae923033c"
+  },
+  "web/js/world/places/thoth/star-list.js": {
+   "from": "2d957a2d78d6bbfc",
+   "here": "2d957a2d78d6bbfc"
+  },
+  "web/js/world/places/thoth/stars.js": {
+   "from": "5d4c445c40eadc08",
+   "here": "5d4c445c40eadc08"
+  },
+  "web/js/world/places/thoth/twelve-card.js": {
+   "from": "bea001b303348fbd",
+   "here": "bea001b303348fbd"
+  },
+  "web/js/world/places/thoth/union-lion.js": {
+   "from": "7aa4737d77782211",
+   "here": "7aa4737d77782211"
+  },
+  "web/js/world/places/thoth/vista.js": {
+   "from": "b1c9d56e33bfcb86",
+   "here": "b1c9d56e33bfcb86"
+  },
   "web/js/world/places/use.js": {
    "from": "45f01ca750cb450f",
    "here": "2e82c2da4238760b"
-  },
-  "web/js/world/places/walk.js": {
-   "from": "9db2a02c479ae2ec",
-   "here": "9db2a02c479ae2ec"
   },
   "web/js/world/plaza-parts.js": {
    "from": "e36cb020b5fe9cf9",
@@ -1035,10 +1247,6 @@
   "web/js/world/pulse.js": {
    "from": "bd88696c8d2cd1ef",
    "here": "bd88696c8d2cd1ef"
-  },
-  "web/js/world/realms.js": {
-   "from": "6a233516b80f5a85",
-   "here": "87f4f676fc07e1ae"
   },
   "web/js/world/sanctum-parts.js": {
    "from": "7f47c289e0de8f30",
@@ -1079,10 +1287,6 @@
   "web/js/world/temples/index.js": {
    "from": "93df9f09eaae7516",
    "here": "bcc7d13f7383ce73"
-  },
-  "web/js/world/temples/keep.js": {
-   "from": "6058022e46f9d96c",
-   "here": "6058022e46f9d96c"
   },
   "web/js/world/temples/land-moon.js": {
    "from": "86f763369870b462",
@@ -1127,10 +1331,6 @@
   "web/js/world/temples/parts.js": {
    "from": "32d230d734821c66",
    "here": "32d230d734821c66"
-  },
-  "web/js/world/temples/plan-court.js": {
-   "from": "92f73131c3987cb0",
-   "here": "92f73131c3987cb0"
   },
   "web/js/world/temples/plan-crown.js": {
    "from": "4335367ec8310aa2",
@@ -1290,15 +1490,157 @@
   }
  },
  "own": {
+  "web/assets/palace/approach-from-court.webp": "047ea828f7e30e98",
+  "web/assets/palace/banquet-from-moon.webp": "547bda56c93da51f",
+  "web/assets/palace/city-from-guests.webp": "9267ecdd5dd52258",
+  "web/assets/palace/court-from-approach.webp": "0387debe7a59279b",
+  "web/assets/palace/court-from-heart.webp": "3b9e4b137ad73cbb",
+  "web/assets/palace/court-from-roof.webp": "4080a11fdb69a3e7",
+  "web/assets/palace/court-from-room.webp": "c826a6c9422c976a",
+  "web/assets/palace/desert-from-guests.webp": "1d507a4c83755dc8",
+  "web/assets/palace/gallery-from-guests.webp": "cd017fd7d43714d2",
+  "web/assets/palace/gallery-from-heart.webp": "0c96995fd4133969",
+  "web/assets/palace/garden-from-loggia.webp": "e276d44cedd2aed3",
+  "web/assets/palace/gowns-from-atelier.webp": "597e7b8fc392d7a3",
+  "web/assets/palace/gowns-from-room.webp": "5172c2dc08acc1b1",
+  "web/assets/palace/guests-from-city.webp": "6c328e9ed104936b",
+  "web/assets/palace/guests-from-desert.webp": "26dd7f61ae158c98",
+  "web/assets/palace/guests-from-gallery.webp": "5e4a5d5149dd19dc",
+  "web/assets/palace/guests-from-heart.webp": "26efc984eccc02c6",
+  "web/assets/palace/guests-from-rainforest.webp": "b9c201447ef53ad5",
+  "web/assets/palace/guests-from-stars.webp": "5b77caa2b9d6df4a",
+  "web/assets/palace/hall-from-heart.webp": "18e7f02a3425c58e",
+  "web/assets/palace/hall-from-moon.webp": "fa843e7f16d6a15a",
+  "web/assets/palace/heart-from-atelier.webp": "1bd1923466ab148f",
+  "web/assets/palace/heart-from-court.webp": "100cf9050928425b",
+  "web/assets/palace/heart-from-gallery.webp": "dc6908f6671e981f",
+  "web/assets/palace/heart-from-guests.webp": "d7239bc8ffcc6706",
+  "web/assets/palace/heart-from-hall.webp": "967f4c68e3d703db",
+  "web/assets/palace/heart-from-moon.webp": "c73c20d254e08a89",
+  "web/assets/palace/heart-from-roof.webp": "7d2f8833289eefa7",
+  "web/assets/palace/loggia-from-garden.webp": "c235a8ff1b0fadce",
+  "web/assets/palace/loggia-from-room.webp": "a952182b3b620e84",
+  "web/assets/palace/moon-from-banquet.webp": "adb83beb7a7d3888",
+  "web/assets/palace/moon-from-hall.webp": "0488e5d83fb57701",
+  "web/assets/palace/moon-from-heart.webp": "375a41fbdce721b2",
+  "web/assets/palace/rainforest-from-guests.webp": "3375b0fef2cd15ce",
+  "web/assets/palace/roof-from-court.webp": "e8290cb15182c2cd",
+  "web/assets/palace/roof-from-heart.webp": "7cfd6e4249681e7d",
+  "web/assets/palace/room-from-court.webp": "5279f2b972ed5f19",
+  "web/assets/palace/room-from-gowns.webp": "554b0fca5f4b2e13",
+  "web/assets/palace/room-from-loggia.webp": "0586e7936d8057e5",
+  "web/assets/palace/stars-from-guests.webp": "456ce34f48beaa71",
+  "web/assets/thoth/stars.json": "cae81999f7f2d429",
   "web/index.html": "b3c0d3c0a6fe3df6",
   "web/js/alive/wish.js": "a14faa5bd508545e",
+  "web/js/breath/breath.css": "2e370f54987af6db",
+  "web/js/core/api.js": "4af1d99586677e0e",
+  "web/js/core/audio.js": "97f16cc7489a6f97",
+  "web/js/core/engine.js": "8b641b45177f825f",
+  "web/js/core/nav.js": "a54f6ca1b9c2ff18",
   "web/js/figure/stays.js": "818d74628ea91eaa",
+  "web/js/film/webm.js": "95bf4b47f3d8c1c9",
   "web/js/mission/post.js": "2cc52816f726fe34",
+  "web/js/music/bar.js": "f5b542e897f7c0ee",
+  "web/js/music/card.js": "1cce740772ecf7a8",
+  "web/js/music/golden.js": "9368de69439ef1bc",
+  "web/js/music/instrument.js": "d0c58962dd466b43",
+  "web/js/music/midi.js": "2d0cc9af6630f819",
+  "web/js/music/panel.js": "9bae23337ef2d67e",
+  "web/js/music/patch.js": "c5cf07bd7dd6ebd7",
+  "web/js/music/recorder.js": "853d3243e2ba5a4c",
+  "web/js/music/songs.js": "7e299ab23450d16b",
+  "web/js/music/take.js": "49b9edda28cfaa26",
   "web/js/ui/board.js": "7064cd928318f1b9",
   "web/js/ui/forge-panel.js": "df98b9d9e2a2ac16",
+  "web/js/ui/palette.js": "c406aab39222aed4",
+  "web/js/ui/study.js": "79a717a51e5a1fdd",
   "web/js/world/forge-core.js": "0c9a67478517faaa",
   "web/js/world/places/built.js": "ce77a4de49a9df9d",
-  "web/js/world/places/index.js": "cdb98fb29a52b2cb"
+  "web/js/world/places/index.js": "cdb98fb29a52b2cb",
+  "web/js/world/places/musichall/foyer.js": "571ceb69631ee332",
+  "web/js/world/places/musichall/hall.js": "3f7280d6b7832d50",
+  "web/js/world/places/musichall/play.js": "e579fad40df4c0eb",
+  "web/js/world/places/palace-parts.js": null,
+  "web/js/world/places/palace/approach-city.js": null,
+  "web/js/world/places/palace/approach-front.js": null,
+  "web/js/world/places/palace/approach-gardens.js": null,
+  "web/js/world/places/palace/approach-parts.js": null,
+  "web/js/world/places/palace/approach-water.js": null,
+  "web/js/world/places/palace/approach.js": null,
+  "web/js/world/places/palace/arts-jewels.js": null,
+  "web/js/world/places/palace/arts-parts.js": null,
+  "web/js/world/places/palace/arts-studio.js": null,
+  "web/js/world/places/palace/atelier.js": null,
+  "web/js/world/places/palace/banquet.js": null,
+  "web/js/world/places/palace/bed.js": null,
+  "web/js/world/places/palace/court.js": null,
+  "web/js/world/places/palace/deco.js": null,
+  "web/js/world/places/palace/doorviews.js": null,
+  "web/js/world/places/palace/festive.js": null,
+  "web/js/world/places/palace/furnish.js": null,
+  "web/js/world/places/palace/gallery.js": null,
+  "web/js/world/places/palace/garden.js": null,
+  "web/js/world/places/palace/gowns.js": null,
+  "web/js/world/places/palace/grandhall.js": null,
+  "web/js/world/places/palace/guestcourt.js": null,
+  "web/js/world/places/palace/guests-canyon.js": null,
+  "web/js/world/places/palace/guests-city.js": null,
+  "web/js/world/places/palace/guests-desert.js": null,
+  "web/js/world/places/palace/guests-parts.js": null,
+  "web/js/world/places/palace/guests-rainforest.js": null,
+  "web/js/world/places/palace/guests-stars.js": null,
+  "web/js/world/places/palace/halls-parts.js": null,
+  "web/js/world/places/palace/heart.js": null,
+  "web/js/world/places/palace/index.js": null,
+  "web/js/world/places/palace/life.js": null,
+  "web/js/world/places/palace/light.js": null,
+  "web/js/world/places/palace/loggia.js": null,
+  "web/js/world/places/palace/moonhall.js": null,
+  "web/js/world/places/palace/palace.js": null,
+  "web/js/world/places/palace/plan.js": null,
+  "web/js/world/places/palace/private-below.js": null,
+  "web/js/world/places/palace/private-boat.js": null,
+  "web/js/world/places/palace/private-plants.js": null,
+  "web/js/world/places/palace/private-room.js": null,
+  "web/js/world/places/palace/private-sea.js": null,
+  "web/js/world/places/palace/private-stone.js": null,
+  "web/js/world/places/palace/roof.js": null,
+  "web/js/world/places/palace/room.js": null,
+  "web/js/world/places/palace/seagarden.js": null,
+  "web/js/world/places/palace/silhouette.js": null,
+  "web/js/world/places/palace/spots.js": null,
+  "web/js/world/places/palace/suites.js": null,
+  "web/js/world/places/palace/tools.js": null,
+  "web/js/world/places/palace/upper.js": null,
+  "web/js/world/places/palace/vista-city.js": null,
+  "web/js/world/places/palace/vista-desert.js": null,
+  "web/js/world/places/palace/vista-hall.js": null,
+  "web/js/world/places/palace/vista-lib.js": null,
+  "web/js/world/places/palace/vista-portal.js": null,
+  "web/js/world/places/palace/vista-rainforest.js": null,
+  "web/js/world/places/palace/vista-stars.js": null,
+  "web/js/world/places/palace/vistas.js": null,
+  "web/js/world/places/place.js": "f691917104f18b57",
+  "web/js/world/places/rooms.js": "da832b30d4c018f6",
+  "web/js/world/places/thoth/beyond.js": "16385ad870d03050",
+  "web/js/world/places/thoth/ferry-card.js": "770d29049372ae0f",
+  "web/js/world/places/thoth/hall.js": "d6ab81e75eafc3fd",
+  "web/js/world/places/thoth/index.js": "c360c0b8869d7454",
+  "web/js/world/places/thoth/lion.js": "aaf61eba69fe8605",
+  "web/js/world/places/thoth/parts.js": "413428baed267577",
+  "web/js/world/places/thoth/river.js": "3a9c691dffcc7a0c",
+  "web/js/world/places/thoth/sky-card.js": "56f24ba1e98d74c6",
+  "web/js/world/places/thoth/things.js": "96afd8c644e9fd22",
+  "web/js/world/places/thoth/twelve.js": "077671012b5ae36d",
+  "web/js/world/places/thoth/union-parts.js": "f8f218278f691b4e",
+  "web/js/world/places/thoth/union.js": "f6a6f78ae3959084",
+  "web/js/world/places/thoth/vessel.js": "2e6ef13f2976f63a",
+  "web/js/world/places/thoth/words.js": "8760d09a53bff7f6",
+  "web/js/world/places/walk.js": "9db2a02c479ae2ec",
+  "web/js/world/realms.js": "6a233516b80f5a85",
+  "web/js/world/temples/keep.js": "6058022e46f9d96c",
+  "web/js/world/temples/plan-court.js": "92f73131c3987cb0"
  },
  "tag": "v0.30.0"
 }

@@ -1,0 +1,29 @@
+{
+  "spec": "temple-card/1",
+  "persona": "thoth",
+  "name": "The House of Measure",
+  "line": "a court for the scribe between the dunes and the river",
+  "building": {
+    "plan": "court",
+    "order": "doric",
+    "motto": "WHAT DID YOU SEE?",
+    "middle": "a line of thought through an open court"
+  },
+  "land": {
+    "kind": "desert-moon",
+    "hour": "moonrise",
+    "sound": ["wind", "water"]
+  },
+  "colors": { "light": "#ffe1a5", "accent": "#50dbce" },
+  "real": {
+    "kind": "divided-line",
+    "title": "The Scribe’s Record",
+    "says": "Follow a thought from its first glimpse to what has stood up to a test. Pick one to question it with Thoth."
+  },
+  "play": {
+    "kind": "true-circle",
+    "title": "The Scribe’s Compass",
+    "says": "Trace a circle in the sand. How closely does your hand follow the circle you imagined?"
+  },
+  "doors": [{ "to": "house/thoth", "title": "To Thoth’s River" }]
+}

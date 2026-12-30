@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
+from ..chat_files import ReplyFiles
 from ..settings import HARNESS
 from .base import Connector, Refused
 
@@ -87,6 +88,23 @@ class OpenAICompatible(Connector):
     @property
     def remembers(self) -> bool:
         return bool(self.settings.get('ai', 'session'))
+
+    def local_files(self, pid):
+        base = self.settings.reach(self._mind(pid)[0])
+        return (self.remembers and self.settings.get('ai', 'local_files') is True
+                and urlsplit(base).hostname in ('127.0.0.1', '::1'))
+
+    def context_size(self, persona):
+        """Use the selected model's advertised capacity when available, not a different model on the same host."""
+        pid = persona['id']
+        try:
+            rows = self._rows(pid)
+            self._chosen = self._want(persona) or self._auto(pid, rows)
+        except Refused:
+            return 0
+        model = next((m for m in rows if m['id'] == self._chosen), {})
+        return next((model[k] for k in ('max_model_len', 'context_length', 'context_window', 'n_ctx')
+                     if type(model.get(k)) is int and model[k] > 0), 0)
 
     def _mind(self, pid='') -> tuple[str, str]:
         """(address, key file) of a persona's own mind, or of the one for everybody.  The common key goes along only to the server it belongs to."""
@@ -234,7 +252,7 @@ class OpenAICompatible(Connector):
 
     def send(self, persona, session, messages, stopped):
         pid, more, session_as = persona['id'], {}, self.settings.get('ai', 'session')
-        model = self._want(persona) or self._auto(pid)
+        model = getattr(self, '_chosen', '') or self._want(persona) or self._auto(pid)
         if not model:
             raise Refused('not configured', 'No model is named in the settings.')
         body = {'model': model, 'messages': messages, 'stream': True, 'max_tokens': self.settings.get('ai', 'max_tokens'),
@@ -246,14 +264,19 @@ class OpenAICompatible(Connector):
         elif session_as:
             more[HARNESS.get(session_as, session_as)] = session
         thoughts, got, end, told = Thoughts(), 0, '', 0.0
+        media = ReplyFiles()
         with self._speak(body, pid, more, getattr(stopped, 'on', None)) as r:
             try:
                 if 'event-stream' not in (r.headers.get('Content-Type') or ''):         # it does not stream: the whole answer at once
                     c = json.loads(r.read(8_000_000))['choices'][0]
-                    got = len(text := thoughts.feed(c['message']['content'] or '', True))
+                    got = len(text := thoughts.feed(media.feed(media.message(c['message']), final=True), True))
+                    if isinstance(c['message'].get('context'), dict):
+                        yield 'context', c['message']['context']
                     yield 'text', text
                     if c.get('finish_reason') == 'length':
                         raise self._short(got)
+                    for item in media.files:
+                        yield 'attachment', item
                     return
                 for raw in r:
                     if stopped():
@@ -267,6 +290,10 @@ class OpenAICompatible(Connector):
                     d = json.loads(line)
                     if not isinstance(d, dict):
                         continue
+                    if isinstance(d.get('context'), dict):
+                        yield 'context', d['context']
+                    if d.get('attachments'):
+                        media.message({'attachments': d['attachments']})
                     if not d.get('choices') and isinstance(name := d.get('tool') or d.get('name'), str):              # a harness tells what it is doing, in a line of its own
                         yield 'tool', {'name': name, 'state': 'completed' if str(d.get('status') or d.get('state')) in ('completed', 'complete', 'done', 'success', 'ok') else 'started'}
                         continue
@@ -274,7 +301,7 @@ class OpenAICompatible(Connector):
                         raise Refused('bad answer', 'The model stopped with an error.' + self._words(line.encode()))
                     for c in d.get('choices') or []:
                         delta, end = c.get('delta') or {}, c.get('finish_reason') or end
-                        text = thoughts.feed(str(delta.get('content') or ''))
+                        text = thoughts.feed(media.feed(media.message(delta)))
                         if text:
                             if told:
                                 yield 'tool', {'name': 'thinking', 'state': 'completed'}
@@ -286,12 +313,14 @@ class OpenAICompatible(Connector):
                             yield 'tool', {'name': 'thinking', 'state': 'started'}
                     if got > LONGEST:
                         raise Refused('bad answer', 'The answer would not end.')
-                rest = thoughts.feed('', True)
+                rest = thoughts.feed(media.feed(final=True), True)
                 if rest:
                     got += len(rest)
                     yield 'text', rest
                 if end == 'length':
                     raise self._short(got)
+                for item in media.files:
+                    yield 'attachment', item
             except (socket.timeout, TimeoutError):
                 raise Refused('too long', 'The model went quiet in the middle of its answer.') from None
             except (OSError, ValueError, KeyError, IndexError, TypeError):

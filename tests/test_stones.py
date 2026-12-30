@@ -67,6 +67,7 @@ class Home(unittest.TestCase):
         self.addCleanup(self.model.server_close)
         self.addCleanup(self.model.shutdown)
         self.set('ai', base_url=self.model.url)
+        self.set('world', packs=['starter'])
         self.h = House(self.home)
 
     def set(self, part, **values):
@@ -237,12 +238,64 @@ class Home(unittest.TestCase):
         self.assertIn('[minds] ivenna', ' '.join(settings.Settings(self.home).faults()))
 
 
+class Union(unittest.TestCase):
+    """The guide sees just the offerings. A draft and a decision are different calls."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp(prefix='stone-union-'))
+        self.addCleanup(shutil.rmtree, self.home, True)
+        self.model = standin_model.start()
+        self.addCleanup(self.model.server_close)
+        self.addCleanup(self.model.shutdown)
+        settings.Settings(self.home).set('ai', base_url=self.model.url, session='hermes')
+        self.w = test_world.Running(self.home)
+        self.addCleanup(self.w.stop)
+
+    def test_draft_is_isolated_and_melting_requires_a_separate_decision(self):
+        post, get = self.w.post, self.w.get
+        pair = ['How can a bridge flex?', 'A reed yields to the current.']
+        a, b = [post('/x/stones', {'persona': who, 'claim': claim}) for who, claim in zip(('plato', 'thoth'), pair)]
+        post('/x/stones', {'persona': 'thoth', 'claim': 'A third stone must stay unseen.'})
+        before = get('/x/stones')
+        request = {'persona': 'thoth', 'pair': pair}
+        draft = post('/x/union', request)
+        self.assertIn('Thoth', draft['claim'])
+        post('/x/union', request)
+        first, second = self.model.seen[-2:]
+        self.assertTrue(first['session'])
+        self.assertNotEqual(first['session'], second['session'])
+        system, words = first['body']['messages']
+        self.assertNotIn('third stone must stay unseen', system['content'])
+        self.assertEqual(json.loads(words['content']), pair)
+        self.assertEqual(get('/x/stones'), before)
+        self.assertEqual(get('/x/talks/thoth')['talks'], [])
+        self.assertEqual(get('/x/sparks')['sparks'], [])
+        saved = post('/x/stones', {'persona': 'thoth', 'claim': 'A flexible bridge borrows a reed’s strength.',
+                                   'melt': [a['id'], b['id']], 'melt_claims': pair})
+        self.assertEqual(saved['from'], [a['id'], b['id']])
+        self.assertEqual([x['into'] for x in get('/x/stones?all=1')['stones'] if x['state'] == 'melted'], [saved['id']] * 2)
+
+    def test_bad_input_failure_and_stale_stones(self):
+        post = self.w.post
+        for pair in (None, ['a'], ['a', 'b', 'c'], ['a', 1], [' ', 'b'], ['ONE', ' one '], ['x' * 2001, 'b']):
+            post('/x/union', {'persona': 'plato', 'pair': pair}, want=400)
+        post('/x/union', {'persona': 'absent', 'pair': ['a', 'b']}, want=404)
+        self.assertEqual(self.model.seen, [])
+        post('/x/union', {'persona': 'plato', 'pair': ['Light', '#busy']}, want=503)
+        post('/x/union', {'persona': 'plato', 'pair': ['Light', 'Shade']})
+        ids = [post('/x/stones', {'persona': 'plato', 'claim': text})['id'] for text in ('Light', 'Shade')]
+        post('/x/stones/' + str(ids[0]), {'do': 'word', 'words': 'Sunlight'})
+        post('/x/stones', {'persona': 'plato', 'claim': 'A shadow needs light.', 'melt': ids, 'melt_claims': ['Light', 'Shade']}, want=400)
+        self.assertEqual([x['id'] for x in self.w.get('/x/stones')['stones']], ids)
+
+
 class AtTheDoor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = Path(tempfile.mkdtemp(prefix='stone-test-'))
         cls.model = standin_model.start()
         settings.Settings(cls.home).set('ai', base_url=cls.model.url)
+        settings.Settings(cls.home).set('world', packs=['starter'])
         cls.w = test_world.Running(cls.home)
 
     @classmethod

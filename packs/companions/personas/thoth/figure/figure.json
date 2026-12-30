@@ -1,0 +1,72 @@
+{
+ "spec": "temple/figure@1",
+ "persona": "thoth",
+ "version": "1",
+ "maker": "AEON-7",
+ "link": "https://github.com/AEON-7/philosophers-stone",
+ "licence": "Apache-2.0",
+ "may_be_changed": true,
+ "may_be_sold": true,
+ "likeness": "An imagined ibis-headed scribe of Egyptian mythology.",
+ "credits": [
+  {
+   "what": "His walks were shaped by measurements of recorded walks: laid on his body, feet planted again, led into loops, softened.",
+   "work": "The 100STYLE Dataset",
+   "by": "Ian Mason",
+   "link": "https://www.ianxmason.com/100style/",
+   "licence": "CC BY 4.0",
+   "licence_link": "https://creativecommons.org/licenses/by/4.0/",
+   "files": [
+    "motion.glb"
+   ]
+  }
+ ],
+ "reach": "stays at home",
+ "living": true,
+ "wears": "linen",
+ "outfits": {
+  "linen": {
+   "title": "White linen with lapis and gold",
+   "near": "linen.glb",
+   "far": "linen_far.glb"
+  }
+ },
+ "files": {
+  "contact.json": {
+   "bytes": 13516,
+   "sha256": "5491796f9205be1fb1d6b88766920ea7e13b527efb9ae537f8ccbe9c262b15f4"
+  },
+  "figure.glb": {
+   "bytes": 25113348,
+   "sha256": "cd7e9f7d8e2c593339778f3985c576b0811773825ae8a8f22fbe2ee3ef7bcb41"
+  },
+  "hair.bin": {
+   "bytes": 23884,
+   "sha256": "80672af693ad93742e5c1d7235d287d8d70e12a8e5c801fe344eaf6ba06a6332"
+  },
+  "linen.glb": {
+   "bytes": 5191968,
+   "sha256": "ff5396a2332be623c735bd4f18375c8263a79d9c59ff28fb9b8b9021b27e1a85"
+  },
+  "linen_far.glb": {
+   "bytes": 1557712,
+   "sha256": "41e87b0032ce685dbacf07fb17170429c9c5818f0c611a5f352dfd9161f31b6c"
+  },
+  "living.bin": {
+   "bytes": 1509088,
+   "sha256": "7fafed66576c9a4185293952f71d814193dbd128497f26bec3ac4ac7167b4661"
+  },
+  "living.json": {
+   "bytes": 4464,
+   "sha256": "7713576b1668253b9405355658cd965978e9fc6969a4a86d242449ba7dba0af8"
+  },
+  "look.json": {
+   "bytes": 1914,
+   "sha256": "2a65b14e8b4d1645deffc59b75005331df7fc6b0ebf3c33cd2de8d6928f8196a"
+  },
+  "motion.glb": {
+   "bytes": 8277144,
+   "sha256": "6a744ec598a4c0b9b5e709d6a3877131eab7f259000d8c35eb4d988f61708593"
+  }
+ }
+}

@@ -11,7 +11,6 @@ export const WORLD = String(given.name || '').trim() || 'Philosopher’s Stone';
 export const CLEAN = given.framework === 'clean';
 export const STARTED = given.started !== false;
 export const SUPPORT = given.support && typeof given.support === 'object' ? given.support : {};
-const wanted = Array.isArray(given.realms) ? given.realms : ['library', 'forge', 'dojo', 'einstein', 'tesla', 'cave'];
 const own = (Array.isArray(given.own) ? given.own : []).filter(r => r && /^[a-z0-9][a-z0-9-]{0,39}$/.test(r.id));
 
 /** The realms that ship with the platform and may be left out. */
@@ -22,7 +21,11 @@ const SHIPPED = {
   einstein: { title: 'Einstein’s Country', go: '#/house/einstein', hue: 0.6, blurb: 'a town, a lake and a long road for thinking' },
   tesla: { title: 'Tesla’s Laboratory', go: '#/house/tesla', hue: 0.76, blurb: 'a hall of coils under an open eye' },
   cave: { title: 'Plato’s Cave and the Way Up', go: '#/cave', hue: 0.1, blurb: 'from the shadows to the light that casts them' },
+  musichall: { title: 'The Music Hall', go: '#/musichall', hue: 0.12, blurb: 'play the floor, the console or the synthesizer' },
+  celina: { title: 'Celina’s Palace of the Moon', go: '#/house/celina', hue: 0.1, blurb: 'eighteen rooms, from the causeway to the sea gardens' },
+  thoth: { title: 'Thoth’s River', go: '#/house/thoth', hue: 0.52, blurb: 'a boat to the pyramids and the union of ideas' },
 };
+const wanted = Array.isArray(given.realms) ? given.realms : Object.keys(SHIPPED);
 export const withRealm = id => wanted.includes(id);
 
 const ours = wanted.filter(id => SHIPPED[id]).map(id => ({ id, ...SHIPPED[id] })), FIRST = 3;

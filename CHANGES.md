@@ -2,6 +2,21 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.6, 2026-12-29
+
+- New worlds start with the companions only: Celina, Plato, Einstein, Tesla and Thoth. Existing worlds keep their roster choices. You can turn off the legacy starter pack under Your world → Somebody.
+- Visit Celina’s 18-room Palace of the Moon through her temple or the realm list. In an existing world, enable the palace under Your world → Name.
+- Meet Thoth in his blue-and-gold headdress at the House of Measure, the river landing and the Hall of Columns.
+- Albert Einstein has an optional 1943 voice reference from Wikimedia Commons under Your world → Voice. The separately licensed recording is downloaded only on request. Existing voices are unchanged.
+- In Einstein’s Country, enter the Professor’s Room to write or draw on the blackboard, rotate a mathematical model on the Table of Forms, or view charts in the Picture Frame. Ask Einstein to demonstrate, or use the controls yourself. **Keep this page** saves a blackboard page in your world.
+- Play the Music Hall’s floor keys, console and full synth. Record and export your own music, keep golden discs and give places a soundtrack. In existing worlds, enable The Music Hall under Your world → Name.
+- Explore all six areas of Thoth’s River. Sail the barque to the Sphinx and pyramids, turn the wheel of hours under 9,096 stars, and keep your own twelve promises. On an existing world, enable the river in Your world → Name.
+- Under The work → Stones, Hieros Gamos joins two ideas, questions or stones. Write or request a draft, then decide what to keep. The originals stay unless you choose to melt them.
+- Share pictures, documents and recordings in one-to-one chats. Use the paperclip, paste or drop a file. Preview pictures, play recordings and download files from replies. Media support depends on your model or harness.
+- With a plain model the game now shortens older turns at 85% of the estimated input window. Your saved conversation stays intact. A session harness keeps managing its own context.
+- Under Your world → Somebody, choose optional reading from OpenStax or Project Gutenberg. Downloads happen on the publisher's site; nothing is added to a persona automatically.
+- Existing settings work as they are. Optional window sizing and local file tools are described in docs/HARNESS.md.
+
 ## 1.5, 2026-12-29
 
 - Backups by themselves, every hour, day or week, to a place you choose: another disk, a stick, or a folder that is synced. You can go back to any of them, and bring your world to another computer.

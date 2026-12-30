@@ -14,6 +14,19 @@ Everything in this world serves one search: for the few thoughts that everything
 Nobody but you makes, changes, melts or breaks a stone. No model weighs it: how much it matters and how sure you are is
 what you say, and how often it has held is counted. The rule is written out in `server/store.py` (`value`).
 
+## Hieros Gamos: the divine union of ideas
+
+Visit the chamber at `#/house/thoth/union`, or open **The work → Stones → Hieros Gamos** from anywhere, even without the river.
+Choose two stones, write two questions, or put a stone beside a new idea. For example: *What makes a bridge last?* and
+*A reed survives a flood by bending.* What could a bridge learn from a reed?
+
+**Write it myself** needs no model. **Ask for a draft** sends your two offerings and the selected guide's description to
+your configured AI in a fresh session. The game adds no chat history, memories or other stones. The provider or harness may
+keep its own records. Read and edit the result, choose who keeps it, or close without saving.
+
+**Keep it** makes a new stone and leaves the originals alone. Only when both offerings are stones can you choose to melt
+them instead. Their words and numbers are kept in the new stone's history. If either has changed, choose them again.
+
 ## Sparks
 
 | It comes from | when | settings |

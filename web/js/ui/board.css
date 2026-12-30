@@ -1,0 +1,39 @@
+/* The blackboard's card, the layer one draws on, and its small slate in a conversation (ui/board.js). */
+.bd-by { margin: 0 0 8px; font-size: 14.5px; font-style: italic; color: var(--mist); }
+.bd-warn { margin: 6px 0 0; font-size: 14px; color: #e0b48c; }
+.bd-pages { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.bd-pages .bd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; color: var(--parchment); }
+.bd-pages .bd-nr { font-size: 13px; color: var(--mist); }
+#hud .bd-key { appearance: none; background: none; border: 1px solid rgba(231, 201, 122, .28); border-radius: 6px; color: var(--gold); min-width: 32px; height: 32px; padding: 0 8px; font: 500 15px var(--text, serif); cursor: pointer; }
+#hud .bd-key:hover, #hud .bd-key:focus-visible { border-color: var(--gold); outline: none; }
+#hud .bd-key:disabled { opacity: .3; cursor: default; }
+.bd-write { display: flex; gap: 8px; margin: 8px 0 0; }
+#hud .bd-write input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(150, 190, 235, .4); background: rgba(10, 16, 15, .8); color: #96beeb; font: 400 17px var(--text, serif); }
+#hud .bd-write input:focus { outline: none; border-color: #96beeb; }
+.bd-hint { margin: 6px 0 0; font-size: 13.5px; color: var(--mist); }
+.card:has(.bd-pages) .card-actions { row-gap: 6px; }
+.card:has(.bd-pages) .card-body { flex: 1 1 auto; min-height: 96px; }      /* however many buttons join, whose page it is and the line he types on stay readable */
+
+#hud .bd-layer { position: fixed; inset: 0; z-index: 3; cursor: crosshair; touch-action: none; pointer-events: auto; }
+#hud .bd-tray { position: fixed; z-index: 6; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); padding: 9px 14px; border-radius: 14px; background: rgba(8, 11, 20, .84); border: 1px solid rgba(231, 201, 122, .24); pointer-events: auto; }
+#hud .bd-chalk { width: 38px; height: 38px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; }
+#hud .bd-chalk[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(231, 201, 122, .25); }
+#hud .bd-chalk:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#hud .bd-chalk.cloth { border-radius: 9px; background: linear-gradient(135deg, #b9b2a0, #8f8775); }
+
+.bd-ribbon { position: fixed; z-index: 7; top: 74px; left: 50%; transform: translateX(-50%); padding: 5px 16px; border-radius: 4px; background: #7c1620; color: #fbeccb; font: 500 15px 'Cormorant Garamond', serif; letter-spacing: .03em; pointer-events: none; }
+
+.ch-slate { margin: .3em 0 .8em; padding: 8px 10px 8px; border-radius: 8px; background: #111a18; border: 1px solid rgba(150, 112, 62, .7); box-shadow: inset 0 0 0 2px rgba(60, 38, 18, .8); }
+.ch-slate svg { display: block; width: 100%; height: auto; max-height: 260px; }
+.ch-slate svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ch-slate .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#hud .ch .ch-slate button { appearance: none; display: inline-block; margin-top: 6px; padding: 3px 0; background: none; border: 0; border-bottom: 1px solid rgba(231, 201, 122, .4); color: var(--gold); font: 500 14px var(--text, serif); cursor: pointer; }
+#hud .ch .ch-slate button:hover, #hud .ch .ch-slate button:focus-visible { border-bottom-color: var(--gold); outline: none; }
+.ch-note { margin-top: 5px; font-size: 13px; opacity: .72; }
+.ch-note summary { cursor: pointer; font-style: italic; }
+.ch-note div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  #hud .bd-tray { gap: 7px 9px; padding: 7px 9px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); } #hud .bd-chalk { width: 40px; height: 40px; }
+  #hud:has(.bd-tray) .card:has(.bd-pages) { visibility: hidden; }      /* with the chalk in his hand the board is his: the card lay over it and under the tray */
+  .card:has(.bd-pages) .card-actions { gap: 6px; margin-top: 10px; } .card:has(.bd-pages) .card-actions .btn { padding: 7px 10px; font-size: 13px; letter-spacing: .06em; min-height: 40px; } .card:has(.bd-pages) { max-height: 66vh; } .card:has(.bd-pages) .card-body { margin-top: 8px; }
+}

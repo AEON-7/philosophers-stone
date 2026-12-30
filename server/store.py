@@ -142,7 +142,7 @@ class Store:
         put(self.data / 'stones' / f'{s["id"]}.json', {k: v for k, v in s.items() if k != 'value'})
         return self.stone(s['id'])
 
-    def add_stone(self, claim: str, persona: str, room='', tier='ordinary', confidence=0.6, unresolved=False, session='', note='', melt=()) -> dict:
+    def add_stone(self, claim: str, persona: str, room='', tier='ordinary', confidence=0.6, unresolved=False, session='', note='', melt=(), melt_claims=None) -> dict:
         """A new stone.  With `melt`, numbers of older stones, it is made out of them: they leave their places, and it carries what they had held."""
         claim = ' '.join(claim.split())
         if not 3 <= len(claim) <= 2000:
@@ -154,6 +154,8 @@ class Store:
             old = [self.stone(i) for i in dict.fromkeys(int(i) for i in melt)]
             if any(o.get('state', 'stands') != 'stands' for o in old):
                 raise ValueError('one of these stones does not stand any more')
+            if melt_claims is not None and melt_claims != [o['claim'] for o in old]:
+                raise ValueError('a stone changed since you chose it; open the stones again before melting')
             sid = 1 + max((s['id'] for s in self.stones(True)), default=0)
             events = [{'at': now, 'kind': 'kept', 'detail': note or ('from a talk' if session else 'by hand')}] + [{'at': now, 'kind': 'melted in', 'detail': f'stone {o["id"]}: {o["claim"]}'} for o in old]
             s = {'id': sid, 'claim': claim, 'persona': persona, 'room': room, 'tier': tier, 'confidence': max(0.0, min(1.0, float(confidence))), 'unresolved': bool(unresolved),

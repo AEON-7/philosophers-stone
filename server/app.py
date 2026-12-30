@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import begin, search, update
+from . import begin, chat_files, search, update
 from .connect import Refused, load
 from .art import Art
 from .backup import Backups
@@ -23,6 +23,7 @@ from .breath import Breath
 from .circle import Circles, No
 from .door import Door, from_url, session_name
 from .dream import Dreams
+from . import promises, stage, study
 from .figures import Figures
 from .helpers import helpers
 from .lessons import Lessons
@@ -60,6 +61,9 @@ class House:
 
     def __init__(self, home: Path):
         self.settings = Settings(home)
+        self.stage = stage.Stage(self.settings)
+        self.promises = promises.Store(self.settings.data / 'promises')
+        self.study = study.Store(self.settings.data / 'study')
         self.personas = Personas(self.settings)
         self.store = Store(self.settings)
         self.sparks = Sparks(self.settings, self.personas, self.store)
@@ -225,7 +229,10 @@ class Handler(BaseHTTPRequestHandler):
             origin = self.headers.get('Origin')
             if origin and origin != f'http://{self.headers.get("Host")}':
                 raise Fault(403, 'this call came from another page')
-            if not (self.headers.get('Content-Type') or '').startswith('audio/wav' if LISTEN.fullmatch(self.path) else 'application/json'):
+            if stage.TRACK.fullmatch(self.path):
+                if self.headers.get_content_type() != 'application/octet-stream':
+                    raise Fault(415, 'send a recording as bytes')
+            elif not (self.headers.get('Content-Type') or '').startswith('audio/wav' if LISTEN.fullmatch(self.path) else 'application/json'):
                 raise Fault(415, 'send JSON')
         elif self.path.startswith(('/api', '/x')) and (self.headers.get('Sec-Fetch-Site') in ('cross-site', 'same-site') or self.headers.get('Origin') not in (None, f'http://{self.headers.get("Host")}')):
             raise Fault(403, 'this call came from another page')
@@ -237,10 +244,10 @@ class Handler(BaseHTTPRequestHandler):
             raise Fault(413, 'that is too much at once')
         return self.rfile.read(int(n))
 
-    def body(self) -> dict:
+    def body(self, most=MAX_BODY) -> dict:
         try:
-            d = json.loads(self.raw(MAX_BODY) or b'{}')
-        except ValueError:
+            d = json.loads(self.raw(most) or b'{}')
+        except (ValueError, RecursionError):
             raise Fault(400, 'this could not be read') from None
         if not isinstance(d, dict):
             raise Fault(400, 'this could not be read')
@@ -252,6 +259,10 @@ class Handler(BaseHTTPRequestHandler):
             what()
         except Fault as e:
             self.json({'error': e.words, **({'retry_after': e.retry_after} if e.retry_after else {})}, e.code, **({'Retry_After': str(e.retry_after)} if e.retry_after else {}))
+        except stage.Refused as e:
+            self.json({'error': e.says}, e.code)
+        except (promises.Refused, study.Refused) as e:
+            self.json(e.body, e.code)
         except NotFound as e:
             self.json({'error': str(e)}, 404)
         except (ValueError, TypeError) as e:
@@ -284,11 +295,33 @@ class Handler(BaseHTTPRequestHandler):
         self.json({'error': 'nothing is ended this way'}, 405, Allow='POST')
 
     # ---- the calls
+    def music(self):
+        if 'musichall' not in self.house.settings.get('world', 'realms'):
+            raise Fault(404, 'this realm is closed')
+        return self.house.stage
+
+    def river(self):
+        if 'thoth' not in self.house.settings.get('world', 'realms'):
+            raise Fault(404, 'this realm is closed')
+        return self.house.promises
+
     def get(self):
         u, w, h = urlsplit(self.path), self.house.world, self.house
         path, q = unquote(u.path), {k: v[0] for k, v in parse_qs(u.query).items()}
         if path in ('/', '/index.html'):
             return self.page()
+        if path == '/x/stage':
+            return self.json(self.music().all())
+        if path == '/x/promises':
+            return self.json(self.river().said())
+        if path == '/x/study':
+            return self.json(h.study.heads())
+        if path.startswith('/x/study/'):
+            return self.json(h.study.get(path.removeprefix('/x/study/')))
+        if re.fullmatch(r'/assets/thoth/(?:stars-all|lion-(?:body|head|face|low|far))\.bin', path):
+            return self.file(WEB, path[1:], {'.bin': 'application/octet-stream'})
+        if m := stage.TRACK.fullmatch(path):
+            return self.piece(*self.music().track(*m.groups()), tagged=True)
         if path == '/credits':
             return self.send(200, begin.credits(h.settings, h.figures.credits()).encode('utf-8'), KINDS['.html'])
         if path == '/mcp':
@@ -314,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
             '/api/realm/areas': lambda: {'areas': []}, '/api/sparks': lambda: {'sparks': w.quarry(q.get('persona', ''))}, '/api/events': lambda: {'events': []},
             '/api/search': lambda: w.search(q.get('q', '')[:200], q.get('persona', ''), q.get('status', '')),
             '/api/chat/status': lambda: {'enabled': True, 'available': {p: True for p in h.personas.all()}, 'max_len': MAX_WORDS},
-            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'breath': True, 'library': True, 'circle': True},
+            '/x/meta': lambda: {'version': 1, 'temple': True, 'identity': None, 'can_chat': True, 'can_write': True, 'tokens_injected': [], 'figures': h.figures.all(), 'homes': {}, 'switches': {'temples': True, 'study': True, 'breath': True, 'library': True, 'circle': True, 'keys': 'musichall' in h.settings.get('world', 'realms')},
                                 'alive': {'line': list(h.personas.all())}, 'caller': 'here'},
             '/x/realms': h.realms.state, '/api/realm/network': lambda: helpers(h), '/x/breath': h.breath.said,
             '/x/overlay': h.art.overlay, '/x/find': lambda: dict(search.NOW), '/x/art': lambda: {**h.art.state(q.get('fresh') == '1'), 'pieces': h.art.all(q.get('persona', ''), q.get('session', ''))[:200]}, '/x/presence': h.dreams.presence, '/x/pulse': w.pulse, '/x/characters': lambda: {'characters': []}, '/x/productions': lambda: {'productions': []},
@@ -337,7 +370,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.piece(*f, tagged=True)
         m = re.fullmatch(r'/x/temples/([a-z0-9][a-z0-9_-]{0,39})', path)
         if m:                                                             # most have none: that is an answer, not a fault
-            return self.json({'card': h.figures.temple(m.group(1))})
+            card = h.figures.temple(m.group(1))
+            if card and isinstance(card.get('doors'), list):
+                realms = h.settings.get('world', 'realms')
+                closed = ['house/' + pid for pid in ('thoth', 'celina') if pid not in realms]
+                card['doors'] = [d for d in card['doors'] if not isinstance(d, dict) or d.get('to') not in closed]
+            return self.json({'card': card})
         m = re.fullmatch(r'/api/stone/(\d{1,9})', path)
         if m:
             return self.json(w.stone(int(m.group(1))))
@@ -397,7 +435,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.agent()
         if LISTEN.fullmatch(self.path):
             return self.json(h.voice.listen(self.raw(MAX_HEAR)))
+        if m := stage.TRACK.fullmatch(self.path):
+            return self.json(self.music().upload(*m.groups(), self.headers.get('Content-Range'), self.raw(stage.PIECE)))
+        if path == '/x/study':
+            return self.json(h.study.act(self.body(study.BODY)))
         b = self.body()
+        if path == '/x/stage':
+            return self.json(self.music().do(b))
+        if path == '/x/promises':
+            return self.json(self.river().act(b))
         m = re.fullmatch(r'/api/chat/([a-z0-9][a-z0-9_-]{0,39})/(new|history|send)', path)
         if m:
             pid, act = m.groups()
@@ -408,7 +454,13 @@ class Handler(BaseHTTPRequestHandler):
             sid = str(b.get('session_id') or '')
             if act == 'history':
                 return self.json({'session_id': sid, 'messages': h.talks.history(pid, sid)})
-            return self.stream(pid, sid, b.get('text'))
+            try:
+                files = chat_files.decode(b.get('attachments', []))
+            except chat_files.Invalid as e:
+                raise Fault(e.status, str(e)) from None
+            return self.stream(pid, sid, b.get('text'), files)
+        if path == '/x/union':
+            return self.json(h.talks.union(str(b.get('persona') or ''), b.get('pair')))
         if path == '/x/stones':
             pid = str(b.get('persona') or '')
             if not h.personas.get(pid):
@@ -417,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
                 h.store.chat_file(pid, str(b['session']))
             rooms = {r['id'] for r in h.world.rooms(h.personas.get(pid))}
             s = h.store.add_stone(str(b.get('claim') or ''), pid, room=b['room'] if b.get('room') in rooms else '', tier=str(b.get('tier') or 'ordinary'), confidence=float(b.get('confidence', 0.6)), unresolved=bool(b.get('unresolved')),
-                                  session=str(b.get('session') or ''), melt=[int(i) for i in b.get('melt') or []][:12])
+                                  session=str(b.get('session') or ''), melt=[int(i) for i in b.get('melt') or []][:12], melt_claims=b.get('melt_claims'))
             best = h.world.strongest()
             return self.json({**h.tell(s), 'strongest': bool(best and best['id'] == s['id'])})
         m = re.fullmatch(r'/x/stones/(\d{1,9})', path)
@@ -591,7 +643,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(b': still here\n\n')
         self.wfile.flush()
 
-    def stream(self, pid: str, sid: str, text):
+    def stream(self, pid: str, sid: str, text, files=()):
+        if files and isinstance(text, str) and not text.strip():
+            text = 'Please review the attached files.'
         text = self.words(text)
         h, new = self.house, not self.house.store.history(pid, sid)
         p, h.spoke = h.talks.begin(pid, sid), time.time()
@@ -604,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
                     emit('place', {'action': 'new' if new else 'stay', 'place': spot['id'], 'place_view': spot})
             emit(name, data)
         self.events()
-        h.talks.turn(p, sid, text, first)
+        h.talks.turn(p, sid, text, first, files)
 
 
 class Server(ThreadingHTTPServer):

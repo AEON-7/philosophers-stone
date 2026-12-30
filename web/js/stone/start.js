@@ -1,6 +1,6 @@
 // Our own part of the page, beside the world's client (js/main.js): the first start, the button that keeps a stone, what is held out, the panel of the work,
 // and the quiet place for support.  It waits until the world stands and uses only what the client offers: ctx, ctx.chat, ctx.hud.
-import { SUPPORT, STARTED } from './world.js';
+import { SUPPORT, STARTED, withRealm } from './world.js';
 import { h, ask } from './ui.js';
 
 const quiet = new URLSearchParams(location.search).has('shot');
@@ -9,6 +9,10 @@ const world = (again, at) => import('./begin.js').then(m => m.begin({ again, at 
 
 (async () => {
   const { ctx } = await until(() => window.__empyrean);
+  if (ctx.audio && withRealm('musichall') && !quiet) {
+    import('../music/songs.js').then(({ createSongs }) => { ctx.songs ??= createSongs(ctx); })
+      .catch(e => console.warn('Music shelf unavailable:', e.message));
+  }
   if (!STARTED && !quiet) world(false);
   const chat = await until(() => ctx.chat), work = o => import('./keep.js').then(m => m.stones(ctx, { ...o, world: at => world(true, typeof at === 'string' ? at : '') }));
 

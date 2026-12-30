@@ -114,7 +114,7 @@ export function createEngine(canvas, opts = {}) {
   // targets change, and only at the start of a frame. Resizing a canvas clears it, and doing that after a
   // frame was drawn (or at all, on WebKit) shows a blank frame: a flicker.
   let sizeDirty = false, scaleWanted = null, overMs = 0, underMs = 0, holdUntil = 0, ceiling = Infinity, ceilingUntil = 0;
-  let needsRender = true, readyFrames = -1, glimpsing = false;
+  let needsRender = true, readyFrames = -1, glimpsing = false, filming = null;
   // GPU frame time (EXT_disjoint_timer_query_webgl2 when exposed): measures everything the frame
   // submits, including passes realms render from onFrame (mirrors, probes).  Reported by info().gpuMs.
   const gl = renderer.getContext();
@@ -123,6 +123,7 @@ export function createEngine(canvas, opts = {}) {
   const fade = { value: 0, target: 0, speed: 3, color: [0, 0, 0], resolve: null };
 
   function size() {
+    if (filming) return { w: filming.w, h: filming.h, pr: 1, ipr: 1 };
     const w = Math.max(2, canvas.clientWidth || window.innerWidth), h = Math.max(2, canvas.clientHeight || window.innerHeight);
     const pr = Math.min(window.devicePixelRatio || 1, tier.maxPixelRatio);
     return { w, h, pr, ipr: pr * scale };          // pr: the canvas; ipr: what the world is rendered at
@@ -229,8 +230,9 @@ export function createEngine(canvas, opts = {}) {
     gradePass.uniforms.uFade.value = fade.value;
     gradePass.uniforms.uFadeColor.value.fromArray(fade.color);
     renderer.info.reset();
-    const t0 = performance.now();
-    composer.render(dt);
+    const t0 = performance.now(), ride = engine.around;
+    ride?.begin();
+    try { composer.render(dt); } finally { ride?.end(); }
     needsRender = false;
     if (gpuQuery) { gl.endQuery(timer.TIME_ELAPSED_EXT); gpuPending = gpuQuery; gpuQuery = null; }
     else if (gpuPending && gl.getQueryParameter(gpuPending, gl.QUERY_RESULT_AVAILABLE)) {
@@ -311,7 +313,18 @@ export function createEngine(canvas, opts = {}) {
       needsRender = true;
     },
     setLook(partial) { look = merge(look, partial); applyLook(); },
+    around: null, // Apply a moving deck to the rendered view only.
     onFrame(fn) { frameFns.add(fn); return () => frameFns.delete(fn); },
+    /** A film is made (web/js/film/stage.js): the usual loop stands still, every picture is w x h whatever the window is, and is drawn when it is asked for.  draw(t, dt, fade): t seconds of the film's own
+     *  clock, fade 0..1 to black.  Whoever films moves the world and the camera before each draw.  end() gives the window back as it was. */
+    film({ w, h }) {
+      if (filming) throw new Error('a film is being made already'); const on = running, was = scale; engine.stop(); filming = { w, h }; scaleWanted = null; sizeDirty = true; applySizes(); canvas.style.objectFit = 'contain'; canvas.style.background = '#000';
+      return {
+        draw(t, dt, dark = 0) { if (!filming) return; const u = gradePass.uniforms; u.uTime.value = t; u.uFade.value = dark; u.uFadeColor.value.set(0, 0, 0); renderer.info.reset(); composer.render(dt); },
+        end() { if (!filming) return; filming = null; scale = was; sizeDirty = true; needsRender = true; canvas.style.objectFit = ''; canvas.style.background = ''; applySizes(); holdUntil = performance.now() + 3500; if (on) engine.start(); },
+      };
+    },
+    get filming() { return !!filming; },
     poke() { needsRender = true; },
     start() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); },
@@ -350,12 +363,12 @@ export function createEngine(canvas, opts = {}) {
       const opt = { depthBuffer: false }, far = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }), near = new THREE.WebGLRenderTarget(w, h, opt), world = new RenderPass(scene, cam), out = new OutputPass();
       const px = new Uint8Array(w * h * 4);
       try {
-        cam.position.fromArray(eye); cam.lookAt(look[0], look[1], look[2]); cam.updateMatrixWorld(true);
+        cam.position.fromArray(eye); cam.lookAt(look[0], look[1], look[2]); const ride = engine.around; ride?.carry?.(cam); cam.updateMatrixWorld(true);
         for (const o of hide) if (o && o.visible) { o.visible = false; was.push(o); }
         renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
         out.renderToScreen = false; world.renderToScreen = false;
-        try { world.render(renderer, near, far, 0); out.render(renderer, near, far, 0); }
-        finally { for (const o of was) o.visible = true; renderer.shadowMap.autoUpdate = sm; renderer.shadowMap.needsUpdate = need; }
+        try { ride?.begin(); world.render(renderer, near, far, 0); out.render(renderer, near, far, 0); }
+        finally { ride?.end(); for (const o of was) o.visible = true; renderer.shadowMap.autoUpdate = sm; renderer.shadowMap.needsUpdate = need; }
         const reading = renderer.readRenderTargetPixelsAsync(near, 0, 0, w, h, px); renderer.setRenderTarget(at); needsRender = true; await reading;
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const g = c.getContext('2d'), img = g.createImageData(w, h), row = w * 4;

@@ -24,7 +24,7 @@ surviving honest doubt. The alchemists searched for one stone that turns lead in
 
 ## Who is waiting for you
 
-Four people live here in person. They stand in temples of their own, turn to you, greet you, and speak with moving lips. Their words are a first page, written for this
+Five companions live here in person. They stand in temples of their own, turn to you, greet you and speak. Their words are a first page, written for this
 edition; what they become is up to you and your talks.
 
 <table>
@@ -42,7 +42,18 @@ edition; what they become is up to you and your talks.
 
 Plato, Einstein and Tesla say so themselves when asked. You can bring in anybody else, invent somebody, or live without all of them: [docs/PERSONAS.md](docs/PERSONAS.md).
 
+Cross the causeway to **Celina’s Palace of the Moon** and explore its eighteen rooms, from the ballroom to the sea gardens.
+
+Meet **Thoth**, the ibis-headed scribe, in the House of Measure or by the river landing.
+Visit the Hall of Columns at sunrise or board the barque on [Thoth’s River](docs/REALMS.md) with **B**.
+Sail to the Sphinx and the pyramids, turn the sky through centuries, or visit the Hall of Twelve Promises.
+Enter the Chamber of the Sacred Union or open **The work → Stones → Hieros Gamos**.
+Bring two ideas or questions and [make a third thought](docs/STONES.md), on your own or with a guide.
+
 ## Where you can walk
+
+In [the Music Hall](docs/MUSIC-HALL.md), walk across the keys or sit at the console. Open **Synth** to design sounds,
+sequence drums and loop a melody. Keep a recording as a golden disc or make it the music of a place.
 
 <table>
 <tr><td width="50%"><img src="docs/pictures/einstein-country.webp" alt="A small town at night, a clock tower, mountains in the last light"><br><b>Einstein's Country.</b> A town, a lake, and a long road for thinking. His room and his blackboard are there.</td><td width="50%"><img src="docs/pictures/tesla-laboratory.webp" alt="A hall of coils, lightning under an open iron dome, a ring of fire"><br><b>Tesla's Laboratory.</b> A hall of coils under an open sky, and a ring of fire in the middle.</td></tr>
@@ -72,7 +83,7 @@ grows out of your own talks, and you can change over at any time.
 
 ## Quick start
 
-Copy one block, whole, into a terminal. It gets the files (about 200 MB, most of it the four figures), goes into their folder and starts your world. Then open
+Copy one block, whole, into a terminal. It gets the files (about 250 MB, most of it the five figures), goes into their folder and starts your world. Then open
 **http://127.0.0.1:24780** in your browser.
 
 **With Docker:**
@@ -226,8 +237,7 @@ These places stand in the world this edition was made from. **They are not part 
 repository, and because the next one could be yours.
 
 <table>
-<tr><td width="33%"><img src="web/assets/previews/palace.webp" alt="A palace with golden domes at the end of a causeway in still water"><br><b>The Palace of the Moon</b></td><td width="33%"><img src="web/assets/previews/banquet.webp" alt="A long table in a golden hall under a dome of stars"><br><b>Its Banquet Hall</b></td><td width="33%"><img src="web/assets/previews/terraces.webp" alt="A waterfall, still pools and a tree house in a rainforest valley"><br><b>The Rainforest Terraces</b></td></tr>
-<tr><td width="33%"><img src="web/assets/previews/music.webp" alt="A round hall whose floor is a ring of piano keys, golden strings rising to the dome"><br><b>The Music Hall</b></td><td width="33%"><img src="web/assets/previews/halls.webp" alt="Painted papyrus columns, sunrise shining down the axis of the hall"><br><b>The Egyptian Halls</b></td><td width="33%"><img src="web/assets/previews/river.webp" alt="The gate of a temple on a river at night"><br><b>The Temple on the River</b></td></tr>
+<tr><td colspan="3"><img src="web/assets/previews/terraces.webp" alt="A waterfall, still pools and a tree house in a rainforest valley"><br><b>The Rainforest Terraces</b></td></tr>
 <tr><td width="33%"><img src="web/assets/previews/redcoast.webp" alt="Red cliffs, palms around a spring, and a ringed planet"><br><b>The Red Coast</b></td><td width="33%"><img src="web/assets/previews/court.webp" alt="A round hall of justice, one shaft of light falling into its middle"><br><b>The High Court</b></td><td width="33%"><img src="web/assets/previews/teachers.webp" alt="Marble figures between columns, a blue and gold dome, evening light"><br><b>The Hall of the Teachers</b></td></tr>
 </table>
 
@@ -243,7 +253,7 @@ will travels on: say where it came from, show the realms you build, and send bac
 | `world/settings.toml` | the one settings file, made at the first start; every line is explained in `settings.example.toml` |
 | `world/data/` | everything your world keeps: talks, gatherings, your vault, stones, sparks, dreams, memory, tasks, your personas, your realms. Plain files. Never publish it |
 | `world/backups/` | backups, if you chose no other place: [docs/BACKUP.md](docs/BACKUP.md) |
-| `packs/` | world packs. `starter` holds two invented people |
+| `packs/` | new worlds use `companions` only. `starter` remains for older worlds |
 | `server/` | the small server, standard library only; `server/connect/` holds the connectors |
 | `web/` | the world itself: three.js and plain JavaScript modules, no build step |
 | `voice/` | the voice stack, a program of its own: speaking, listening, designing voices |
@@ -274,10 +284,10 @@ gets to them unless you allow it.
 
 Copyright 2026 AEON-7. [Apache License 2.0](LICENSE): use it, change it, build on it, sell what you build, at home or in a company. **One exception: Celina.**
 
-- **Whoever passes on a copy, or something built from it, keeps the text of [NOTICE](NOTICE) with it.** It names this
-  project and links to where it comes from. Files you changed say so. That is the licence, section 4.
-- **A wish, not a condition:** leave the line "Built with Philosopher's Stone" where people can see it. It stands at the
-  end of the codex' settings and on the page `/credits`.
+**Created by Aeon Forge** · [GitHub: AEON-7](https://github.com/AEON-7) · [X: @SpaceTimeViking](https://x.com/SpaceTimeViking) · [Philosopher’s Stone](https://github.com/AEON-7/philosophers-stone)
+
+- **Required on redistribution:** include the [licence](LICENSE) and mark changed files. If you distribute a derivative work, retain the applicable attribution from [NOTICE](NOTICE) in a readable form in your NOTICE file, distributed source or documentation, or usual credits display (section 4).
+- **Visible credit is appreciated, not required.** Our codex links to `/credits`. Private use does not require public credit.
 - **The name** Philosopher's Stone says where your work comes from; it is not a name for your own product (section 6).
 - **What grows in your world is yours:** your personas, talks, stones, pictures and realms in `world/` are not touched by this licence.
 - **What you send in** for this repository comes under the same licence (section 5).

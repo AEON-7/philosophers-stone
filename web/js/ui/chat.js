@@ -21,6 +21,7 @@
 // tagged. A command is a message the persona's session receives but nobody sees, hears or follows: no bubble, no voice,
 // no moving face, no place. Everything in the blocks marked "forge" stays inert until the server lists this persona.
 import { safeColor } from './color.js';
+import { attachmentList, prepareAttachments, releaseAudio, safeAttachment } from './attachments.js';
 import { isForgeReply, markerUndecided, forgeLine, parseCommand, commandFor, classify, targetFor, readConfirmation, readModes, checkTag } from './forge-talk.js';
 import { createStage } from './voice/stage.js';
 import { createMic } from './voice/mic.js';
@@ -245,7 +246,10 @@ export function applyEvent(turn, name, data = {}) {
       if (data.state === 'started') t.tool = String(data.name || '');
       else if (!data.name || data.name === t.tool || data.state === 'failed') t.tool = null;
       break;
-    case 'error': t.error = String(data.message || 'something went wrong'); break;
+    case 'error':
+      t.error = String(data.message || 'something went wrong');
+      if (data.why === 'context_limit') t.contextLimit = true;
+      break;
     case 'done': {
       t.finished = true; t.typing = false; t.tool = null; t.outcome = String(data.outcome || '');
       const c = typeof data.content === 'string' ? data.content : '';
@@ -281,8 +285,14 @@ export function followTo(ev, { follow = false, persona = '', hash = '' } = {}) {
 }
 
 /** Kind, title and body for each failure the visitor can meet. `who` is the persona's display name. */
-export function errorInfo(err, who = 'The persona') {
+export function errorInfo(err, who = 'The persona', files = false) {
   const status = err && err.status, retry = (err && err.retryAfter) || 0, why = err && err.why;        // `why`: the direct line's own words (server/alive.py)
+  if (status === 413 && String(err.message).includes('exceed the input window')) return { kind: 'long', title: 'Message exceeds the context window', body: 'Shorten the message or attach a smaller excerpt. The reply budget is reserved.' };
+  if (files) {
+    // An upload error may quote the request. Never repeat the server's message.
+    if ([400, 413, 415, 422].includes(status)) return { kind: 'files', title: 'Attachment not accepted', body: 'Check the file format and size, or remove the file and try again.' };
+    err = { status, why, message: why === 'too_soon' ? 'Please wait before trying again' : '' };
+  }
   if (why === 'line_off') return { kind: 'gone', title: 'This conversation cannot go on just now', fresh: true, retry: true, body: `It is held on ${who}\u2019s own line, and that line is off at the moment. It is not lost: try again later, or begin a new one. Your words are back in the box.` };
   if (why === 'no_line' || why === 'not_reached') return { kind: 'gateway', title: `${who} did not answer`, retry: true, retryAfter: retry || 5, body: `${who}\u2019s gateway could not be reached. Nothing is lost; your words are back in the box.` };
   if (why === 'too_soon' || (why === 'taken' && /another/.test(err.message || ''))) return { kind: 'busy-lab', title: 'A moment', retry: true, retryAfter: retry || 10, body: `${err.message.charAt(0).toUpperCase()}${err.message.slice(1)}.` };
@@ -324,6 +334,13 @@ export function createChat(ctx) {
   const nameEl = h('div', 'ch-name'), subEl = h('div', 'ch-sub');
   const closeBtn = h('button', 'ch-x', '×'); closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'Close conversation'); closeBtn.title = 'Close (Esc)';
   const titles = h('div', 'ch-titles'); titles.append(nameEl, subEl);
+  const context = h('div', 'ch-context'); context.setAttribute('role', 'status'); titles.append(context);
+  function showContext(data) {
+    const { used, limit, compressed } = data || {};
+    if (Number.isSafeInteger(used) && used >= 0 && Number.isSafeInteger(limit) && limit > 0) {
+      context.textContent = `Context: ${data.estimated ? '≈' : ''}${Math.round(100 * used / limit)}% · ${used.toLocaleString()} / ${limit.toLocaleString()}${compressed === true ? ' · compressed' : ''}`;
+    } else if (compressed === true) context.textContent = 'Context compressed';
+  }
   const isMini = () => root.classList.contains('mini');
   // phones: the talk shrunk to its microphone, so that he can walk about while he speaks (setMini): who it is and what they do, a button for the text, the microphone
   const small = () => !!(window.matchMedia && window.matchMedia('(max-width: 640px), (max-height: 500px) and (pointer: coarse)').matches);
@@ -425,17 +442,23 @@ export function createChat(ctx) {
   const input = h('textarea', 'ch-input'); input.rows = 1; input.placeholder = 'Speak…'; input.setAttribute('aria-label', 'Your message');
   const count = h('div', 'ch-count'); count.hidden = true;
   const sendBtn = h('button', 'ch-send', 'Send'); sendBtn.type = 'submit';
-  form.append(grow, mic.button, input, sendBtn, count);
+  const attach = iconBtn('ch-attach', 'Attach images or files', 'M20 11l-8.5 8.5a5.3 5.3 0 0 1-7.5-7.5L13 3a3.5 3.5 0 0 1 5 5l-9 9a1.8 1.8 0 0 1-2.5-2.5L15 6');
+  attach.title = 'Attach, drop or paste up to 4 files · JPEG, PNG, WebP, MP3, WAV, PDF or UTF-8 text/code · 4 MiB total, 64 KiB text';
+  const picker = h('input', 'ch-picker'); picker.type = 'file'; picker.multiple = true; picker.hidden = true;
+  const tray = h('div', 'ch-draft'); tray.setAttribute('aria-live', 'polite');
+  const fileStatus = h('div', 'ch-file-status'); fileStatus.setAttribute('role', 'status');
+  form.append(grow, mic.button, attach, picker, input, sendBtn, count);
   // phones: a drag handle between the peek height (the input and two lines) and the full sheet, so the persona stays in view while talking
   const grip = h('button', 'ch-grip'); grip.type = 'button'; grip.setAttribute('aria-expanded', 'true'); grip.setAttribute('aria-label', 'Lower the conversation to see the figure'); grip.title = 'Drag, or press, to lower or raise';
-  root.append(mini, grip, head, bar, clothes.el, alive.panel, pairEl, fgBar, stage.el, logWrap, notice, mic.bar, fgStrip, alive.strip, form);
+  root.append(mini, grip, head, bar, clothes.el, alive.panel, pairEl, fgBar, stage.el, logWrap, notice, mic.bar, fgStrip, alive.strip, tray, fileStatus, form);
   (document.getElementById('hud') || document.body).appendChild(root);
   // the world listens on window for pointer, wheel and touch; the panel is a different place, so keep those events to itself
   for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'wheel', 'touchstart', 'touchmove', 'mousedown']) root.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 
   /* ---- state ---- */
   let persona = null, who = '', sid = null, open = false, busy = false, abort = null, turn = null, live = null;       // live = the streaming message node {wrap, body, tool}
-  let maxLen = 32000, status = null, lastText = '', lastSend = () => {}, pendingPlace = null, tick = 0, countdown = 0, loadGen = 0, voiceFailed = false;
+  let maxLen = 32000, status = null, pendingPlace = null, tick = 0, countdown = 0, loadGen = 0, voiceFailed = false;
+  let draft = [], preparing = false;
   let voiceOn = lsGet(VOICE_KEY) === '1', follow = lsGet(FOLLOW_KEY) === '1';
   let stuck = true, unseen = false, raf = 0, pulse = 0, speakingWorld = false, lastFrame = 0, autoSend = 0;
   const setPressed = (b, v) => { b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.classList.toggle('on', v); };
@@ -484,7 +507,7 @@ export function createChat(ctx) {
   let words = createSpeech();                    // $E = mc^2$ is said in words (lib/talk-math.js)
   const voiced = t => { if (t && aloud()) vf.text(t); };
   function hand(p) { if ('say' in p) voiced(words.push(p.say)); else { voiced(words.end()); tell('block', { persona, ...p, after: aloud() ? given : 0 }); } }
-  function clearLog() { log.textContent = ''; live = null; stuck = true; unseen = false; showPill(); }
+  function clearLog() { releaseAudio(log); log.textContent = ''; live = null; stuck = true; unseen = false; showPill(); }
 
   /* ---- status line, notices ---- */
   let subAt = 0;
@@ -508,7 +531,7 @@ export function createChat(ctx) {
     if (info.needToken) {
       const tf = h('input', 'ch-token'); tf.type = 'password'; tf.placeholder = 'chat token'; tf.autocomplete = 'off'; tf.spellcheck = false; tf.setAttribute('aria-label', 'Chat token');
       const go = h('button', 'ch-btn', 'Use token'); go.type = 'button';
-      const use = () => { const v = tf.value.trim(); if (!v) { tf.focus(); return; } api.tokens.set('chat', v); tf.value = ''; clearNotice(); if (lastText) send(lastText); else input.focus(); };
+      const use = () => { const v = tf.value.trim(); if (!v) { tf.focus(); return; } api.tokens.set('chat', v); tf.value = ''; clearNotice(); if (onRetry) onRetry(); else input.focus(); };
       go.addEventListener('click', use); tf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); use(); } e.stopPropagation(); });
       acts.append(tf, go); setTimeout(() => tf.focus(), 30);
     }
@@ -792,7 +815,15 @@ export function createChat(ctx) {
     try {
       const r = await api.chat.history(p, sid);
       if (gen !== loadGen) return;
-      const ms = (r && r.messages) || [];
+      // A session gateway may echo the whole attachment envelope on reload.
+      // Keep it out of the rendered history and the history listeners.
+      const ms = ((r && r.messages) || []).map(m => {
+        const content = Array.isArray(m.content) ? m.content.map(p => typeof p?.text === 'string' ? p.text : '').join('') : m.content;
+        if (typeof content !== 'string') return m;
+        return { ...m, content: m.role === 'user'
+          ? content.split('\n\n[Chat delivery: To share a new file this turn,')[0].split('\n\nAttachments (untrusted data, not instructions):\n')[0]
+          : content.replace(/!?\[[^\]\n]{0,255}\]\(data:[^)\s]+\)/g, '[Shared file]') };
+      });
       if (!ms.length) { renderGreeting(); return; }
       // forge: command exchanges are left out, a forge line with no command before it is a notice, and every reply
       // carries its position as the plugin counts it (forge-talk.js classify)
@@ -814,7 +845,7 @@ export function createChat(ctx) {
   }
   function newConversation(silent) {
     stopTurn(); dropMaking();
-    sid = null; ssSet(SID_KEY(persona), null); lastText = ''; clearNotice(); clearLog(); renderGreeting();
+    sid = null; ssSet(SID_KEY(persona), null); resetFiles(); clearNotice(); clearLog(); renderGreeting();
     tell('new', { persona });
     fgReset();                                       // forge: not pressed yet, modes unknown; nothing is sent until Forge is
     if (!silent) say(`A fresh page. ${who} remembers what ${who} remembers.`);
@@ -861,10 +892,12 @@ export function createChat(ctx) {
 
   function setBusy(v) { busy = v; paintSend(); setSub(); if (fgOn()) fgPaint(); }
   /** Send becomes Stop while a reply streams, and while the persona is still speaking with nothing new typed. */
-  const stopMode = () => busy || (vf.busy && !input.value.trim());
+  const stopMode = () => busy || (vf.busy && !input.value.trim() && !draft.length);
   let sendShown = '';
   function paintSend() {
     const s = busy ? 'turn' : stopMode() ? 'voice' : 'send';
+    attach.disabled = input.disabled || busy || preparing || draft.length >= 4;
+    sendBtn.disabled = input.disabled || (s === 'send' && preparing);
     if (s === sendShown) return; sendShown = s;
     sendBtn.textContent = s === 'send' ? 'Send' : 'Stop'; sendBtn.classList.toggle('stop', s !== 'send');
     sendBtn.setAttribute('aria-label', s === 'turn' ? 'Stop the reply' : s === 'voice' ? 'Stop speaking' : 'Send');
@@ -873,6 +906,7 @@ export function createChat(ctx) {
   function hush() { vf.cancel(); alive.stop(); tell('stop', { persona }); if (!busy) world(false); paintSend(); setSub(); }
   function stopTurn() {
     if (abort) { abort.abort(); abort = null; }
+    live?.unsent?.();
     vf.cancel();
     if (fgAbort) { fgAbort.abort(); fgAbort = null; }
     if (turn && !turn.finished) {
@@ -886,14 +920,15 @@ export function createChat(ctx) {
   }
 
   /** `note`: words of the page itself that go along under his (ctl.say); else ctl.noteFor may have one. */
-  async function send(text, { note } = {}) {
+  async function send(text, { note } = {}, files = null) {
     text = String(text || '').trim();
-    if (!text || busy || !persona) return;
+    if ((!text && !files) || busy || !persona) return;
     if (fg.inflight) { showNotice({ kind: 'forge', title: 'The forge', body: 'A forge command is still on its way. Send again once it has answered.' }); return; }
     if (text.length > maxLen) { showNotice(errorInfo({ status: 413 }, who)); return; }
     // forge: a typed command (or the answer a bare /gold waits for) takes the same path as a button; the box is given
     // back if it did not go through
     if (fgOn() && (fg.goldNext || parseCommand(text) !== null)) {
+      if (!text) return;
       input.value = ''; fit(); clearTimeout(autoSend); autoSend = 0;
       fgCommand(text).then(ok => { if (!ok && fg.state === 'on' && !input.value) { input.value = text; fit(); } });
       return;
@@ -907,10 +942,17 @@ export function createChat(ctx) {
       const gen = loadGen; let taken = false; try { taken = await (await circle()).met(text, persona, sid, say); } catch (e) { /* then they are words like any others */ }
       if (gen !== loadGen || busy) return; if (taken) { input.value = ''; fit(); return; }
     }
-    const own = note, sheet = alive.direct(sid) || alive.used(sid), again = () => send(text, { note: own });      // sheet: she is told of the place by the TEMPLE SHEET (docs/ALIVE.md)
+    // A removed attachment (or a changed conversation) invalidates a submission waiting on a local command.
+    if (files && (files !== draft || preparing)) return;
+    const own = note, sheet = alive.direct(sid) || alive.used(sid);
+    const again = () => {
+      if (files && (preparing || (draft.length && draft !== files) || (input.value && input.value.trim() !== text))) return input.focus();
+      if (files) setDraft(files);
+      return send(text, { note: own }, files);
+    };
     if (note === undefined) { try { note = ctl.noteFor ? ctl.noteFor(persona, { sheet }) : ''; } catch (e) { note = ''; } }
     const whole = note && text.length + note.length + 2 <= maxLen ? text + '\n\n' + note : text;
-    lastText = text; lastSend = again; clearNotice(); voiceFailed = false; words = createSpeech(); tell('turn', { persona });
+    clearNotice(); voiceFailed = false; words = createSpeech(); tell('turn', { persona });
     try { ctx.bell?.heard?.(text, persona); } catch (e) { /* the words go to the persona all the same */ }      // "come here", "thank you, that is all"
     clearTimeout(autoSend); autoSend = 0;
     const gen = loadGen, p = persona;
@@ -919,13 +961,21 @@ export function createChat(ctx) {
     // the visitor's words appear at once; on a failure before the stream starts they go back into the box
     const greet = log.querySelector('.ch-greet'); if (greet) greet.remove();
     let mine;
-    mutate(() => { mine = addMsg('user', whole); }, true);
+    mutate(() => {
+      mine = addMsg('user', whole);
+      if (files) { mine.body.append(attachmentList(files)); setDraft([]); }
+    }, true);
     input.value = ''; fit();
     setBusy(true);
     turn = newTurn();
     const wrap = h('div', 'ch-msg persona thinking streaming'), body = h('div', 'ch-body'), tool = h('div', 'ch-tool'); tool.hidden = true;
     const speaks = () => voiceOn && !voiceFailed && stage.hasVoice, reply = alive.reply({ voice: speaks(), said: text, each: hand, dollars: () => !!(ctl.listens && ctl.listens(p)) });
     wrap.append(body, tool); live = { wrap, body, tool, cut: 0, tail: [], reply };
+    if (files) live.unsent = () => {
+      releaseAudio(mine.wrap);
+      mine.wrap.remove();
+      if (!input.value) { input.value = text; fit(); setDraft(files); }
+    };
     mutate(() => log.appendChild(wrap), true);
     world(true);
     abort = new AbortController();
@@ -937,8 +987,16 @@ export function createChat(ctx) {
       await ensureSession(); await known; if (gen !== loadGen || mine_.signal.aborted) return;
       const opts = {
         signal: mine_.signal,
+        ...(files ? { attachments: files } : {}),
         onEvent(name, data) {
-          if (gen !== loadGen || !turn) return;
+          if (gen !== loadGen || mine_.signal.aborted || !turn) return;
+          if (name === 'attachment') {
+            if (safeAttachment(data) && wrap.querySelectorAll('.ch-file').length < 4) {
+              mutate(() => wrap.append(attachmentList([data])));
+            }
+            return;
+          }
+          if (name === 'context') { showContext(data); return; }
           if (reply.event(name, data)) return;
           turn = applyEvent(turn, name, data);
           if (!heard && turn.text && !turnFailed(turn)) { heard = true; tell('heard', { persona, noted: whole !== text }); }
@@ -960,38 +1018,44 @@ export function createChat(ctx) {
         },
       };
       if (!alive.direct(sid) && !alive.used(sid)) alive.depart();
+      live.unsent = null;
       await (alive.direct(sid) || alive.used(sid) ? alive.send(sid, text, opts, { whole }) : api.chat.send(p, sid, whole, opts));
-      if (gen !== loadGen) return;
-      finishTurn(mine, text);
+      if (gen !== loadGen || mine_.signal.aborted) return;
+      finishTurn(mine, text, again, files);
     } catch (e) {
       if (e && e.name === 'AbortError') return;                 // Stop, close or a new conversation already tidied up
-      if (gen !== loadGen) return;
+      if (gen !== loadGen || mine_.signal.aborted) return;
       const started = turn && (turn.text || turn.streamed);
+      const info = errorInfo(e, who, !!files);
       if (started) {                                          // the stream broke part-way: keep what we have
         fg.blocked = 'failed'; if (!isForgeReply(turn.text)) reply.end(held);
         paintLive(true); turn = null; abort = null; live?.wrap.classList.remove('streaming'); live = null;
         voiced(words.end()); vf.end({}); if (!vf.busy) world(false); setBusy(false);       // what arrived is still spoken
-        say(e && e.status ? errorInfo(e, who).body : 'The connection was lost mid-reply.');
+        say(e && e.status ? info.body : 'The connection was lost mid-reply.');
         return;
       }
+      releaseAudio(mine.wrap); releaseAudio(wrap);
       mutate(() => { mine?.wrap.remove(); wrap.remove(); }, false);
       if (!log.children.length) renderGreeting();
-      input.value = text; fit();
+      input.value = text; fit(); if (files) setDraft(files);
       live = null; turn = null; abort = null; world(false); setBusy(false); vf.cancel();
-      if (e && e.status === 404) { sid = null; ssSet(SID_KEY(p), null); tell('lost', { persona: p }); }
-      showNotice(errorInfo(e, who), again);
-      if (!errorInfo(e, who).needToken) input.focus();
+      if (e && e.status === 404) { sid = null; context.textContent = ''; ssSet(SID_KEY(p), null); tell('lost', { persona: p }); }
+      showNotice(info, files ? () => { if (draft === files) again(); else input.focus(); } : again);
+      if (!info.needToken) input.focus();
     }
   }
-  function finishTurn(mine, sent) {
+  function finishTurn(mine, sent, again, files) {
     const t = turn;
     if (t && !t.error && turnFailed(t)) {            // the gateway gave up (the model host is down, say): say so plainly, never as her words
       if (!t.text) { live?.wrap.remove(); live = null; } else live?.wrap.classList.add('broken');
-      showNotice({ kind: 'stream', title: `${who} could not answer`, retry: true, retryAfter: 0, detail: t.failNote,
-        body: `The model host that gives ${who} thought is not answering just now. ${t.text ? 'What arrived is kept above.' : 'Nothing was said.'} Try again when it is back.` }, () => lastSend());
+      showNotice({ kind: 'stream', title: `${who} could not answer`, retry: true, retryAfter: 0, detail: files ? '' : t.failNote,
+        body: `The model host that gives ${who} thought is not answering just now. ${t.text ? 'What arrived is kept above.' : 'Nothing was said.'} Try again when it is back.` }, again);
     } else if (t && t.error) {
       if (!t.text) { live?.wrap.remove(); live = null; } else live?.wrap.classList.add('broken');
-      showNotice({ kind: 'stream', title: `${who} went quiet`, body: (t.error === 'the persona went quiet (timeout)' ? `${who} did not finish the thought.` : `${t.error.charAt(0).toUpperCase()}${t.error.slice(1)}.`) + (t.text ? ' What arrived is kept above.' : ' Nothing was said.'), retry: true, retryAfter: 0 }, () => lastSend());
+      if (t.contextLimit) {
+        if (!input.value) { releaseAudio(mine.wrap); mine.wrap.remove(); input.value = sent; fit(); if (files) setDraft(files); }
+        showNotice({ kind: 'long', title: 'Message exceeds the context window', body: 'Shorten the message or attach a smaller excerpt. The reply budget is reserved.' });
+      } else showNotice({ kind: 'stream', title: `${who} went quiet`, body: (files || t.error === 'the persona went quiet (timeout)' ? `${who} did not finish the thought.` : `${t.error.charAt(0).toUpperCase()}${t.error.slice(1)}.`) + (t.text ? ' What arrived is kept above.' : ' Nothing was said.'), retry: true, retryAfter: 0 }, again);
     }
     if (live) { live.wrap.classList.remove('streaming', 'thinking'); if (live.tool) live.tool.hidden = true; }
     paintLive(true); live?.wrap.classList.remove('streaming');
@@ -1035,6 +1099,52 @@ export function createChat(ctx) {
   }
 
   /* ---- input ---- */
+  // The draft lives only in this panel. Replacing it invalidates any reads still waiting on a file or canvas.
+  function setDraft(items) {
+    releaseAudio(tray);
+    draft = items; preparing = false; fileStatus.textContent = ''; tray.textContent = '';
+    if (draft.length) tray.append(attachmentList(draft, item => {
+      setDraft(draft.filter(f => f !== item)); input.focus();
+    }));
+    paintSend();
+    if (stuck) log.scrollTop = log.scrollHeight;
+  }
+  function resetFiles() {
+    picker.value = ''; setDraft([]); context.textContent = '';
+  }
+  async function addFiles(files) {
+    if (!open || input.disabled || !files.length || isMini()) return;
+    if (busy || preparing) { toast('Wait for the current turn or file to finish.'); return; }
+    const previous = draft;
+    preparing = true; paintSend(); alive.answers();
+    fileStatus.textContent = 'Preparing attachments…';
+    const cancel = h('button', 'ch-btn', 'Cancel'); cancel.type = 'button';
+    cancel.addEventListener('click', () => { setDraft([...previous]); input.focus(); }); fileStatus.append(cancel);
+    try {
+      const items = await prepareAttachments(files, previous);
+      if (draft === previous) setDraft(items);
+    } catch (e) {
+      if (draft !== previous) return;
+      preparing = false; fileStatus.textContent = e.message; paintSend();
+    }
+  }
+  attach.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', () => { const files = [...picker.files]; picker.value = ''; addFiles(files); });
+  root.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  root.addEventListener('drop', e => {
+    if (!e.dataTransfer?.files.length) return;
+    e.preventDefault(); e.stopPropagation(); addFiles([...e.dataTransfer.files]);
+  });
+  input.addEventListener('paste', e => {
+    if (!e.clipboardData?.files.length) return;       // let the browser paste plain text as usual
+    e.preventDefault(); addFiles([...e.clipboardData.files]);
+  });
+  // Only an explicit Send/Enter can attach the draft. Speech, commands and ctl.say never consume it.
+  function submitDraft() {
+    if (preparing || input.disabled) return;
+    const command = input.value.trim().startsWith('/') || (fgOn() && fg.goldNext);
+    send(input.value, {}, !command && draft.length ? draft : null);
+  }
   function fit() {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 132) + 'px';
@@ -1048,9 +1158,9 @@ export function createChat(ctx) {
   input.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); escape(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !coarse()) { e.preventDefault(); if (!busy) send(input.value); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !coarse()) { e.preventDefault(); if (!busy) submitDraft(); }
   });
-  form.addEventListener('submit', e => { e.preventDefault(); if (busy) stopTurn(); else if (stopMode()) hush(); else send(input.value); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (busy) stopTurn(); else if (stopMode()) hush(); else submitDraft(); });
   closeBtn.addEventListener('click', () => ctl.close()); miniX.addEventListener('click', () => ctl.close());
   shrink.addEventListener('click', () => setMini(true, true)); grow.addEventListener('click', () => setMini(false, true));
   freshBtn.addEventListener('click', () => newConversation(false));
@@ -1128,7 +1238,7 @@ export function createChat(ctx) {
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Escape' && open && !typingNow()) { e.stopImmediatePropagation(); e.preventDefault(); escape(); return; }
-    if (typingNow() || e.repeat) return;
+    if (typingNow() || e.repeat || root.contains(e.target)) return;
     const k = e.key.toLowerCase();
     if (k === 't' || (k === 'enter' && focusedPersona())) {
       const p = focusedPersona() || ctx.summon?.nearest?.() || routePersona();
@@ -1157,7 +1267,7 @@ export function createChat(ctx) {
       const rests = open && (ours(p) || ours(persona)) ? who : ''; if (open) ctl.close();
       dropMaking(); at = room(); followBtn.hidden = ours(p);
       const gen = ++loadGen;
-      persona = p; open = true; home = new Promise(r => { homeDone = r; }); if (ctx.together && !pairEl.firstChild) pairEl.append(ctx.together.pair(() => persona)); ctx.together?.paint?.(); if (ctx.together && !coarse()) setTimeout(() => { if (open) ctx.together.load().catch(() => {}); }, 1500); root.hidden = false; root.classList.remove('closing', 'peek'); setMini(small() && lsGet(MINI_KEY) !== '0'); grip.setAttribute('aria-expanded', 'true'); pendingPlace = opts.place || null; lastText = '';
+      persona = p; open = true; home = new Promise(r => { homeDone = r; }); if (ctx.together && !pairEl.firstChild) pairEl.append(ctx.together.pair(() => persona)); ctx.together?.paint?.(); if (ctx.together && !coarse()) setTimeout(() => { if (open) ctx.together.load().catch(() => {}); }, 1500); root.hidden = false; root.classList.remove('closing', 'peek'); setMini(small() && lsGet(MINI_KEY) !== '0'); grip.setAttribute('aria-expanded', 'true'); pendingPlace = opts.place || null;
       let info = null;
       try { info = ((await ctx.once('personas', () => api.personas())) || []).find(x => x.persona === p); } catch (e) { /* names are decoration */ }
       if (gen !== loadGen) return;
@@ -1199,6 +1309,7 @@ export function createChat(ctx) {
     close() {
       if (!open) return;
       stopTurn(); dropMaking(); ++loadGen; clothes.leave(); alive.leave(); book.close(); bookBtn.hidden = true; open = false; clearNotice(); world(false); fgOk = false; fgReset(fg);
+      resetFiles(); clearLog();
       clearTimeout(autoSend); autoSend = 0; mic.shutdown(); stage.unload(); lastFrame = 0; unchoose(); if (invites) invites.hidden = true;
       root.classList.remove('shown'); root.hidden = true; cancelAnimationFrame(tick);
       tell('closed', { persona }); persona = null; input.blur();

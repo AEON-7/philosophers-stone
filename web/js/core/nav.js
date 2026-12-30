@@ -311,6 +311,13 @@ export function createNav(engine, dom) {
       look.yaw = s.yaw; look.pitch = s.pitch; mode = 'pilgrim'; focusHold = null; applyCamera();
       startGlide({ x: to.pos[0], z: to.pos[1], y: (world.walk ? world.walk.ground(to.pos[0], to.pos[1], to.y) ?? to.y ?? 0 : groundAt(to.pos[0], to.pos[1])) + EYE, yaw: to.yaw || 0, pitch: to.pitch || 0 }, secs);
     },
+    /** The ground he stands on is somewhere else from this frame on, and he with it (a boat that has come in): turned by `turn` round `from` and set down with it at `to` ([x, z]).
+     *  Nothing he sees changes, for whatever he stands on moves by the same. */
+    shift(from, to, turn = 0, dy = 0) {
+      const c = Math.cos(turn), n = Math.sin(turn), go = (x, z) => { const dx = x - from[0], dz = z - from[1]; return [to[0] + dx * c + dz * n, to[1] - dx * n + dz * c]; };
+      if (mode === 'glide') { glide.t = 1; endGlide(); } auto = null; marker.visible = false; [s.x, s.z] = go(s.x, s.z); s.y += dy; foot += dy; s.yaw += turn; look.yaw += turn; [vel.x, vel.z] = [vel.x * c + vel.z * n, -vel.x * n + vel.z * c];
+      safe = [s.x, s.z, foot]; if (focusHold !== null) focusHold += dy; if (settle && settle.y0 !== null) settle.y0 += dy; applyCamera();
+    },
     /** Walk to a point (click-to-walk, the compass).  Walking away ends a focus the way a step does: the card is told
      *  ('focus', null) and a held eye eases down. */
     walkTo(xz, { run = false } = {}) {

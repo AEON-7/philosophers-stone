@@ -33,6 +33,7 @@ class Home(unittest.TestCase):
         self.addCleanup(self.model.server_close)
         self.addCleanup(self.model.shutdown)
         self.set('ai', base_url=self.model.url)
+        self.set('world', packs=['starter'])
         self.h = House(self.home)
 
     def set(self, part, **values):

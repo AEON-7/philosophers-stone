@@ -85,6 +85,8 @@ class H(BaseHTTPRequestHandler):
             kept.append(ms[-1])
             ms = [*ms[:1], *kept] if ms[0]['role'] == 'system' else list(kept)
         said = ms[-1]['content']
+        if isinstance(said, list):
+            said = ' '.join(part['text'] for part in said if part['type'] == 'text')
         if '#busy' in said:
             return self._json(429, {'error': {'message': 'too many'}}, **{'Retry-After': '7'})
         if '#wrong' in said:

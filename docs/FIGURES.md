@@ -3,11 +3,11 @@
 A persona can be more than a statue: a 3D figure that stands, walks, looks at you and moves its lips when it speaks. This is optional in every way. A world without any figure
 is complete, nobody has to make one, and nobody has to share one.
 
-Four come with this world, in the pack `companions`: Celina, Plato, Albert Einstein and Nikola Tesla ([packs/companions](../packs/companions/README.md)).
+Five come with this world, in the pack `companions`: Celina, Plato, Albert Einstein, Nikola Tesla and Thoth ([packs/companions](../packs/companions/README.md)).
 
 ## Use one of them for somebody of your own
 
-Plato, Einstein and Tesla may be used that way. **Celina may not:** she belongs to AEON-7 and has [a licence of her own](../packs/companions/personas/celina/LICENSE).
+Plato, Einstein, Tesla and Thoth may be used that way. **Celina may not:** she belongs to AEON-7 and has [a licence of her own](../packs/companions/personas/celina/LICENSE).
 
 Copy the folder `figure` beside your persona, and write the new name into it:
 
@@ -32,7 +32,7 @@ If one of the files is missing, or the computer is too slow, the statue stands t
 
 ## Make one
 
-Honestly: the four were made by hand and by programs that are not part of this edition, and the file format is the one of our own figures, not a standard one. A figure in
+Honestly: the five were made by hand and by programs that are not part of this edition, and the file format is the one of our own figures, not a standard one. A figure in
 the VRM format, or from a character maker, does not fit in here yet. A way in for those is on the list. If you want to try, the reader is `web/js/figure/`.
 
 ## Share one

@@ -100,7 +100,7 @@ export function createRealms(ctx) {
       realm.scene.add(nav.marker);
       engine.setScene(realm.scene, realm.look || {});
       nav.setWorld({ colliders: realm.colliders || [], ground: realm.ground, bounds: realm.bounds, oracle: realm.oracle, walk: realm.walk,
-        interactables: () => realm.interactables || [] });
+        interactables: () => (realm.touchable ? realm.touchable() : realm.interactables) || [] });
       const sp = realm.spawn || { pos: [0, 10], yaw: 0 };
       nav.place(sp.pos, sp.yaw || 0, sp.pitch || 0, sp.y);
       if (realm.afterPlace) await realm.afterPlace(ctx);

@@ -19,22 +19,32 @@ function offered() {
   return (all.map(x => x.trim()).filter(x => x.length > 12 && !x.endsWith('?')).pop() || '').slice(0, 400);
 }
 
-export async function keep(ctx, { persona, session = '', claim, melt = [] } = {}) {
+export async function keep(ctx, { persona, session = '', claim, melt = [], pair, chamber, source } = {}) {
   const words = claim ?? offered(), people = await folk(ctx), temple = persona ? await ctx.api.temple(persona).catch(() => null) : null;
-  const s = sheet(melt.length ? 'Melt them into one' : 'Keep a stone');
+  if (source && !source.open) return;
+  let saved = false;
+  const s = sheet(pair ? 'Hieros Gamos · The third thought' : melt.length ? 'Melt them into one' : 'Keep a stone', {
+    onclose: () => chamber?.light(saved ? { step: 'third', born: true, one: 1, dawn: 1 } : undefined),
+  });
+  chamber?.light({ step: 'take', sun: 1, moon: 1, one: 0 });
   const text = h('textarea', { class: 'field plain', rows: 4, maxlength: 2000, required: true }); text.value = words;
   const whom = h('select', { class: 'field plain' }, people.map(p => h('option', { value: p.persona, text: p.display_name, selected: p.persona === persona })));
   const room = h('select', { class: 'field plain' }, h('option', { value: '', text: 'let it find its place' }), ((temple && temple.rooms) || []).map(r => h('option', { value: r.id, text: r.name })));
   const tier = h('select', { class: 'field plain' }, TIERS.map(([v, t], i) => h('option', { value: v, text: t, selected: i === (melt.length ? 2 : 1) }))), sure = h('select', { class: 'field plain' }, SURE.map(([v, t], i) => h('option', { value: v, text: t, selected: i === (melt.length ? 2 : 1) })));
   const open = h('input', { type: 'checkbox' }), go = h('button', { type: 'submit', class: 'btn primary', text: melt.length ? 'Melt them' : 'Keep it' });
+  const combine = pair?.every(x => x.id) && h('input', { type: 'checkbox', onchange: e => { go.textContent = e.target.checked ? 'Melt both into one' : 'Keep it'; } });
   s.body.append(h('form', { class: 'st-form', onsubmit: e => { e.preventDefault(); during(s, go, async () => {
-    const made = await ask('/x/stones', { persona: whom.value || persona, session: whom.value === persona ? session : '', claim: text.value, room: room.value, tier: tier.value, confidence: Number(sure.value), unresolved: open.checked, melt: melt.map(m => m.id) });
+    const sources = combine?.checked ? pair : melt;
+    const made = await ask('/x/stones', { persona: whom.value || persona, session: whom.value === persona ? session : '', claim: text.value, room: room.value, tier: tier.value, confidence: Number(sure.value), unresolved: open.checked, melt: sources.map(m => m.id), melt_claims: sources.map(m => m.claim) });
+    saved = true;
     s.body.replaceChildren(h('p', { class: 'st-lede', text: made.strongest ? 'It is the strongest stone of your world. It stands in the middle now.' : `It is kept, with ${who(people, made.persona)}.` }), worth(made), h('div', { class: 'st-nav' }, button('Go on talking', s.close, 'quiet'), h('span', { class: 'grow' }), button('Show me', () => { s.close(); showStone(ctx, made); }, 'primary')));
   }); } },
-  melt.length ? h('ul', { class: 'st-melt' }, melt.map(m => h('li', { text: m.claim }))) : h('p', { class: 'st-lede', text: 'One thought, in one sentence, that you would like to find again. Change the words until they are yours.' }),
-  label(melt.length ? 'What do they say together?' : 'The thought', text), !session && label('Who keeps it?', whom), h('div', { class: 'st-two' }, label('How much does it matter?', tier), label('How sure are you?', sure)), session && temple && temple.rooms.length > 1 && label('Where does it belong?', room),
+  pair || melt.length ? h('ul', { class: 'st-melt' }, (pair || melt).map(m => h('li', { text: m.claim }))) : h('p', { class: 'st-lede', text: 'One thought, in one sentence, that you would like to find again. Change the words until they are yours.' }),
+  label(pair || melt.length ? 'What do they say together?' : 'The thought', text), !session && label('Who keeps it?', whom), h('div', { class: 'st-two' }, label('How much does it matter?', tier), label('How sure are you?', sure)), session && temple && temple.rooms.length > 1 && label('Where does it belong?', room),
+  combine && h('label', { class: 'st-check' }, combine, 'Melt both originals into this stone. They will leave their places but stay in its history.'),
   h('label', { class: 'st-check' }, open, 'It is still an open question'), h('div', { class: 'st-nav' }, h('span', { class: 'grow' }), go)));
-  text.focus(); if (!words) s.say('Mark some words in the talk first, or write it yourself.');
+  text.focus(); if (pair) s.say('Edit the new thought here. Closing without saving leaves your stones unchanged.');
+  else if (!words) s.say('Mark some words in the talk first, or write it yourself.');
 }
 
 export const worth = s => { const bar = h('i'); bar.style.setProperty('width', Math.round(s.value.value * 100) + '%'); return h('div', { class: 'st-worth ' + s.value.stage }, h('b', { text: STAGE[s.value.stage] }), h('span', { class: 'bar' }, bar), h('span', { text: s.held ? `held ${s.held} ${s.held === 1 ? 'time' : 'times'}` : 'not tested yet' })); };
@@ -50,11 +60,16 @@ export async function stones(ctx, { tab = 'stones', world } = {}) {
   async function list() {
     const all = (await ask('/x/stones?all=1')).stones, stand = all.filter(x => x.state === 'stands').sort((a, b) => b.value.value - a.value.value), gone = all.filter(x => x.state !== 'stands'), melt = button('Melt them into one', () => { s.close(); keep(ctx, { persona: [...chosen.values()][0].persona, claim: '', melt: [...chosen.values()] }); }, 'primary');
     chosen.clear(); melt.hidden = true;
+    const join = button('Hieros Gamos · Unite ideas', async () => {
+      const { union } = await import('./union.js');
+      s.close(); union(ctx, [...chosen.values()]);
+    });
     const act = (x, act, words) => async e => { await during(s, e.currentTarget, async () => { await ask('/x/stones/' + x.id, { do: act, words }); await list(); }); };
     const asks = (x, act, question, value = '') => e => { const box = e.currentTarget.closest('li'), f = h('textarea', { class: 'field plain', rows: 2, maxlength: 2000 }); f.value = value; box.querySelector('.st-ask')?.remove(); const go = button('Do it', ev => during(s, ev.currentTarget, async () => { await ask('/x/stones/' + x.id, { do: act, words: f.value }); await list(); })); box.append(h('div', { class: 'st-ask' }, label(question, f), go)); f.focus(); };
     page.replaceChildren(...[
       h('p', { class: 'st-lede', text: stand.length ? 'A stone grows when it matters, when you are sure of it, and when it holds against a challenge. The strongest stands in the middle of your world. When one matters most, is sure and has held three times, it is a philosopher’s stone.' : 'No stone yet. Talk with somebody. When a thought deserves it, they hold it out to you, or you press “Keep a stone” in the conversation yourself.' }),
-      h('ul', { class: 'st-stones' }, stand.map((x, i) => h('li', { class: i ? '' : 'first' }, h('div', { class: 'st-top' }, stand.length > 1 && h('input', { type: 'checkbox', 'aria-label': 'Choose for melting', onchange: e => { e.target.checked ? chosen.set(x.id, x) : chosen.delete(x.id); melt.hidden = chosen.size < 2; } }), h('p', { text: x.claim })),
+      h('div', { class: 'st-nav' }, join, h('small', { text: 'Two thoughts, questions or stones' })),
+      h('ul', { class: 'st-stones' }, stand.map((x, i) => h('li', { class: i ? '' : 'first' }, h('div', { class: 'st-top' }, h('input', { type: 'checkbox', 'aria-label': 'Choose for union or melting', onchange: e => { e.target.checked ? chosen.set(x.id, x) : chosen.delete(x.id); melt.hidden = chosen.size < 2; join.disabled = chosen.size > 2; } }), h('p', { text: x.claim })),
         h('small', { text: who(people, x.persona) + (x.unresolved ? ' · still an open question' : '') }), worth(x),
         h('div', { class: 'st-acts' }, button('It held', asks(x, 'held', 'Against what did it hold?'), 'quiet'), button('Say it better', asks(x, 'word', 'In better words', x.claim), 'quiet'), button(x.unresolved ? 'It is settled' : 'It is a question again', act(x, x.unresolved ? 'settle' : 'open'), 'quiet'), button('It broke', asks(x, 'shatter', 'What broke it? The shards are kept.'), 'quiet'), button('Show me', () => { s.close(); showStone(ctx, x); }, 'quiet'))))),
       h('div', { class: 'st-nav' }, h('span', { class: 'grow' }), melt), !!gone.length && h('details', {}, h('summary', { text: `${gone.length} that do not stand any more` }), h('ul', { class: 'st-gone' }, gone.map(x => h('li', { text: `${x.claim} (${x.state === 'melted' ? 'melted into stone ' + x.into : 'shattered: ' + (x.events[x.events.length - 1].detail || 'no reason given')})` }))))].filter(Boolean));

@@ -114,8 +114,9 @@ export const api = {
     /** opts.signal (optional): drop the request when it aborts (the visitor moved on). */
     create: (p, opts) => post(`/api/chat/${enc(p)}/new`, {}, 'chat', opts && opts.signal),
     history: (p, sid) => post(`/api/chat/${enc(p)}/history`, { session_id: sid }, 'chat'),
-    /** events: place, typing, delta{text}, tool{name,state}, error{message}, done{content} */
-    send: (p, sid, text, opts) => stream(`/api/chat/${enc(p)}/send`, { session_id: sid, text }, 'chat', opts),
+    /** events: place, typing, delta{text}, tool{name,state}, context{used?,limit?,compressed}, error{message}, done{content} */
+    send: (p, sid, text, opts) => stream(`/api/chat/${enc(p)}/send`, { session_id: sid, text,
+      ...(opts.attachments?.length ? { attachments: opts.attachments } : {}) }, 'chat', opts),
     here: (p, sid, place) => post(`/api/world/${enc(p)}/here`, { session_id: sid, place }, 'chat'),
   },
   /** Raw PCM (s16le mono) for a sentence; returns { rate, buffer }. */
@@ -187,6 +188,11 @@ export const api = {
     dreams: { all: () => get('/x/dreams', 'x', 12000), act: (what, body) => post('/x/dreams/' + what, body, 'x') },
     /** The books of the Grand Library (server/library.py, docs/LIBRARY.md; the owner's, behind the switch `library`). */
     library: { all: () => get('/x/library', 'x', 30000), pulse: () => get('/x/library/pulse', 'x', 12000), book: id => get('/x/library/book/' + enc(id), 'x', 15000), find: q => post('/x/library/find', { q }, 'x'), picture: id => road('/x/library/pic/' + enc(id)) },
+    // Local recordings, uploaded in bounded pieces.
+    stage: {
+      all: () => get('/x/stage', 'x', 12000), act: body => post('/x/stage', body, 'x'), url: (rec, track) => road(`/x/stage/${enc(rec)}/${enc(track)}`),
+      async put(rec, track, blob, onPart) { const P = 3 << 20, to = road(`/x/stage/${enc(rec)}/${enc(track)}`); let got = null; for (let at = 0; at < blob.size; at += P) { const part = blob.slice(at, at + P), r = await fetch(to, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${at}-${at + part.size - 1}/${blob.size}` }, body: part }); got = await r.json().catch(() => ({})); if (!r.ok) throw new Error(got.error || 'it was not kept'); onPart?.((at + part.size) / blob.size); } return got; },
+    },
     /** Her clothes and her journal (server/home.py; the owner's). null when they are off or not this visitor's. A change answers the state again,
      *  with ok and why: { do: 'wear'|'free'|'star'|'unstar'|'approve'|'revoke', id, seen }. */
     clothes: p => soft(`/x/alive/${enc(p)}/wardrobe`, 'x', 8000),

@@ -59,17 +59,27 @@ The sound has to come as `pcm`, 16 bit, one channel. The exact calls stand at th
 a word, listen again. When you keep it, those ten seconds become the persona's sample, and from then on the small model speaks
 from it. That is why the large one is needed only once.
 
-**From a recording.** Ten seconds of clear speech, recorded in the page or taken from a file. Only your own voice, or the voice of
+**Einstein’s 1943 recording (optional).** Under **Your world → Voice**, enable **They speak** and save.
+Choose **Albert Einstein → Give a voice** (or **Change**) **→ 1943 recording → Use the 1943 recording**.
+This downloads [03 ALBERT EINSTEIN.ogg](https://commons.wikimedia.org/wiki/File:03_ALBERT_EINSTEIN.ogg)
+from Wikimedia Commons. The world server needs `ffmpeg` on its PATH for this one step; the minimal Docker image does not include it.
+The server checks the file before extracting 00:12.4–00:27.3 as 24 kHz mono PCM. It saves the excerpt and its credit in your world,
+not in the pack. The recording by Radio Universidad Nacional de La Plata (noise reduction by Aavindraa) and the excerpt are
+[CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). Keep this attribution and licence with any shared copy.
+Replies are AI-generated, not statements by Einstein or an endorsement. The chosen speech server receives the excerpt with each request.
+Choose **Take this voice away** to remove it and return to the description.
+
+**From your own recording.** Ten seconds of clear speech, recorded in the page or taken from a file. Only your own voice, or the voice of
 somebody who agreed to it: the page asks, and notes your answer beside the sample. Copying the voice of a person who does not
 know is a harm, and in many places a crime.
 
 A voice is a folder, `data/voices/<persona>/`:
 
-    voice.toml      kind = "designed", "cloned" or "named"; the words it was made from; what is said in the sample
+    voice.toml      kind = "designed", "cloned", "archive" or "named"; description, sample text or archive credit
     sample.wav
 
 In a [pack](PERSONAS.md) the same folder is called `voice` and lies in the persona's own. With `kind = "described"` and `words` alone
-it is a suggestion for the designer; the two people of the starter pack have one each. Never put a copied voice into a pack
+it is a suggestion for the designer; each of the companions has one. Never put a copied voice into a pack
 without the person's yes to exactly that.
 
 ## What is kept, and where it goes

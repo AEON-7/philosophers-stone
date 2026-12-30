@@ -2,11 +2,12 @@
 /audio/speech and /audio/transcriptions the way OpenAI's API and vLLM-Omni do.  docs/VOICE.md
 
 A persona's voice is a folder, data/voices/<id>/ (or voice/ in the persona's own folder, in a pack):
-    voice.toml    kind = "designed", "cloned", "named" or only "described"; the words it was made from; what is said in the sample
+    voice.toml    kind = "designed", "cloned", "archive", "named" or only "described"; the words it was made from; what is said in the sample
     sample.wav    some seconds of it.  It goes along with every sentence, so the voice sounds the same on every server and is never kept there"""
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import re
@@ -26,7 +27,7 @@ from .connect import Refused
 from .connect.openai_compatible import OPEN
 from .search import LISTEN, SPEAK
 from . import heard
-from .settings import toml
+from .settings import ROOT, toml
 
 ABOUT_MB = {'speak': 3584, 'listen': 2048, 'design': 6144}          # what each part takes, before the voice stack has measured it (voice/stack.py says the same)
 PARTS = tuple(ABOUT_MB)
@@ -34,6 +35,50 @@ LANGUAGES = {'': '', 'English': 'en', 'Chinese': 'zh', 'Japanese': 'ja', 'Korean
 URL = re.compile(r'^https?://[^\s/@]+(/\S*)?$')
 MAX_SAY, MAX_HEAR, SAMPLE = 1000, 2_600_000, (1.0, 30.0)
 START = 'docker compose --profile voice up -d'
+
+# Optional, separately licensed audio. Never take a URL or a recording from the client for this preset.
+EINSTEIN = ROOT / 'packs/companions/personas/einstein'
+ARCHIVE = {
+    'title': '03 ALBERT EINSTEIN.ogg (1943)',
+    'author': 'Radio Universidad Nacional de La Plata',
+    'source': 'https://commons.wikimedia.org/wiki/File:03_ALBERT_EINSTEIN.ogg',
+    'licence': 'CC BY-SA 3.0 Unported',
+    'licence_url': 'https://creativecommons.org/licenses/by-sa/3.0/',
+    'changes': 'Noise reduction by Aavindraa; excerpt 00:12.4–00:27.3 converted to 24 kHz mono PCM by Philosopher’s Stone.',
+}
+ARCHIVE_URL = 'https://upload.wikimedia.org/wikipedia/commons/4/46/03_ALBERT_EINSTEIN.ogg'
+ARCHIVE_SHA256 = 'ede1ee299308c37c0e9d1ce334b25aac37cb7a7cad785d238c36d98c84b61e95'
+
+
+def einstein_sample() -> bytes:
+    """Decode only the checked Commons revision, between pauses after the introduction and before the next sentence."""
+    exe = shutil.which('ffmpeg')
+    if not exe:
+        raise ValueError('Install FFmpeg on the computer running the world to use the 1943 recording, or choose Describe it.')
+    req = urllib.request.Request(ARCHIVE_URL, headers={'User-Agent': 'PhilosophersStone/1.6 (https://github.com/AEON-7/philosophers-stone)'})
+    try:
+        # _ask is for the configured voice provider and would send its key. This is an anonymous download.
+        with OPEN.open(req, timeout=20) as response:
+            ogg = response.read(784_339 + 1)
+    except OSError:
+        raise ValueError('The 1943 recording could not be downloaded from Wikimedia Commons.') from None
+    if hashlib.sha256(ogg).hexdigest() != ARCHIVE_SHA256:
+        raise ValueError('The Commons recording has changed. No voice was installed.')
+    try:
+        pcm = subprocess.run([exe, '-nostdin', '-v', 'error', '-f', 'ogg', '-i', 'pipe:0', '-ss', '12.4', '-t', '14.9',
+                              '-ac', '1', '-ar', '24000', '-f', 's16le', 'pipe:1'],
+                             input=ogg, capture_output=True, check=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise ValueError('FFmpeg could not read the 1943 recording.') from None
+    if len(pcm) != 357_600 * 2:
+        raise ValueError('The 1943 excerpt was incomplete. No voice was installed.')
+    out = io.BytesIO()
+    with wave.open(out, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(pcm)
+    return out.getvalue()
 
 
 def seconds(data: bytes, longest: float, what='The recording') -> float:
@@ -162,8 +207,15 @@ class Voice:
 
     def state(self, fresh=False) -> dict:
         s = self.settings.all()['voice']
+
+        def row(i, p):
+            info = {k: v for k, v in self.of(i).items() if k in ('kind', 'words', 'name_there', 'said', 'text')}
+            if p['folder'] == EINSTEIN:
+                info['archive'] = ARCHIVE
+            return {'id': i, 'name': p['name'], **info}
+
         return {**{k: s[k] for k in ('speak', 'listen', 'speak_url', 'listen_url', 'design_url', 'speak_model', 'listen_model', 'language')}, 'has_key': bool(self._key()), 'inside': self.settings.inside, **self.check(fresh), 'start': START,
-                'languages': [x for x in LANGUAGES if x], 'personas': [{'id': i, 'name': p['name'], **{k: v for k, v in self.of(i).items() if k in ('kind', 'words', 'name_there', 'said', 'text')}} for i, p in self.personas.all().items()]}
+                'languages': [x for x in LANGUAGES if x], 'personas': [row(i, p) for i, p in self.personas.all().items()]}
 
     def set(self, b: dict) -> dict:
         """The answers of the voice page.  Switching a part off also gives its memory back, when our own voice stack holds it."""
@@ -221,6 +273,8 @@ class Voice:
                 continue
             kind, sample = v.get('kind'), d / 'sample.wav'
             out = {k: str(v.get(k) or '') for k in ('words', 'text', 'name_there', 'said')}
+            if kind == 'archive' and p['folder'] == EINSTEIN and v.get('source_sha256') == ARCHIVE_SHA256 and sample.is_file():
+                return {'kind': kind, **out, 'sample': sample}
             if kind in ('designed', 'cloned') and sample.is_file():
                 return {'kind': kind, **out, 'sample': sample}
             if kind == 'named' and out['name_there']:
@@ -230,7 +284,7 @@ class Voice:
         return {}
 
     def has(self, pid: str) -> bool:
-        return self.of(pid).get('kind') in ('designed', 'cloned', 'named')
+        return self.of(pid).get('kind') in ('designed', 'cloned', 'archive', 'named')
 
     def info(self, pid: str) -> dict:
         """What the talk needs to know (web/js/ui/voice): is there a voice, may one speak."""
@@ -265,10 +319,16 @@ class Voice:
 
     def keep(self, pid: str, b: dict) -> dict:
         kind = b.get('kind')
-        if not self.personas.get(pid):
+        persona = self.personas.get(pid)
+        if not persona:
             raise ValueError('Nobody of that name lives here.')
         v, data = {'kind': kind, 'words': ' '.join(str(b.get('words') or '').split())[:1000], 'text': ' '.join(str(b.get('text') or '').split())[:1000]}, b''
-        if kind == 'named':
+        if kind == 'archive':
+            if persona['folder'] != EINSTEIN or b != {'kind': 'archive', 'source': ARCHIVE['source']}:
+                raise ValueError('Choose the 1943 recording in Albert Einstein’s voice settings.')
+            data = einstein_sample()
+            v = {'kind': kind, **ARCHIVE, 'source_sha256': ARCHIVE_SHA256}
+        elif kind == 'named':
             v['name_there'] = ' '.join(str(b.get('name_there') or '').split())[:120]
             if not v['name_there']:
                 raise ValueError('What is the voice called on that server?')
@@ -284,13 +344,15 @@ class Voice:
                     raise ValueError('Whose voice is it? Only your own, or the voice of somebody who agreed to this.')
                 v['said'] = b['said']
         else:
-            raise ValueError('kind: designed, cloned or named')
+            raise ValueError('kind: designed, cloned, archive or named')
         d = self.folder(pid)
         d.mkdir(parents=True, exist_ok=True)
         for name, content in (('sample.wav', data), ('voice.toml', ''.join(f'{k} = {toml(x)}\n' for k, x in v.items() if x).encode('utf-8'))):
             if content:
                 (d / (name + '.new')).write_bytes(content)
                 (d / (name + '.new')).replace(d / name)
+        if kind == 'named':
+            (d / 'sample.wav').unlink(missing_ok=True)
         return self.state()
 
     def forget(self, pid: str) -> dict:

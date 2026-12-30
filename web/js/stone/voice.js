@@ -6,7 +6,7 @@ import { toWav, base64, fromBase64 } from './wav.js';
 
 const gb = mb => (mb / 1024).toFixed(1).replace(/\.0$/, '') + ' GB';
 const SAY = 'Good evening. I have been thinking about what you said, and I believe there is more to it than either of us saw at first.';
-const KIND = { designed: 'made from a description', cloned: 'from a recording', named: 'a voice of that server', described: 'described, but not made yet' };
+const KIND = { designed: 'made from a description', cloned: 'from a recording', archive: 'AI voice based on the 1943 recording', named: 'a voice of that server', described: 'described, but not made yet' };
 
 /** The voice page: the whole content of a form.  -> { el, save() } ; `s` is the sheet that says what went wrong. */
 export function voices(s, state) {
@@ -106,11 +106,25 @@ export function shape(p, state) {
     const known = h('div', { class: 'st-form' }, h('p', { class: 'st-mist', text: 'For servers that have voices of their own. Our voice stack has none: there you describe a voice, or bring a recording.' }), label('What is it called there?', name), h('div', { class: 'st-nav' }, h('span', { class: 'grow' }), keepName));
 
     const pages = [['Describe it', describe], ['From a recording', copy], ...(state.parts.speak.ours ? [] : [['By its name', known]])], tabs = h('div', { class: 'st-tabs', role: 'tablist' });
+    if (p.archive) {
+      const a = p.archive, link = (text, href) => h('a', { href, text, target: '_blank', rel: 'noopener noreferrer' });
+      const use = button(p.kind === 'described' ? 'Use the 1943 recording' : 'Replace with the 1943 recording', () => during(s, use, async () => {
+        use.textContent = 'Preparing the recording…';
+        result = await ask(`/x/voice/${p.id}/keep`, { kind: 'archive', source: a.source });
+        s.close();
+      }), 'primary');
+      pages.push(['1943 recording', h('div', { class: 'st-form' },
+        h('p', { class: 'st-mist' }, link(a.title, a.source), ' by ', a.author, '. Source and excerpt: ', link(a.licence, a.licence_url), '. ', a.changes),
+        h('p', { text: 'Replies are AI-generated interpretations, not historical statements or endorsements.' }),
+        p.kind !== 'archive' && h('p', { class: 'st-mist', text: 'Download from Wikimedia Commons using FFmpeg on the world server. Only the 14.9-second excerpt is saved in your world. It goes to your chosen voice server with each spoken reply.' }),
+        p.kind !== 'archive' && use)]);
+    }
     const show = i => { s.say(''); pages.forEach(([, el], k) => { el.hidden = k !== i; tabs.children[k].setAttribute('aria-selected', k === i); tabs.children[k].classList.toggle('on', k === i); }); };
     pages.forEach(([t], i) => tabs.append(h('button', { type: 'button', role: 'tab', text: t, onclick: () => show(i) })));
-    if (p.kind === 'designed' || p.kind === 'cloned') s.body.append(h('div', { class: 'st-now' }, h('span', { text: 'Now: ' + KIND[p.kind] }), h('audio', { controls: true, preload: 'none', src: `/x/voice/${p.id}/sample?${Date.now()}`, class: 'st-audio' })));
+    if (['designed', 'cloned', 'archive'].includes(p.kind)) s.body.append(h('div', { class: 'st-now' }, h('span', { text: 'Now: ' + KIND[p.kind] }), h('audio', { controls: true, preload: 'none', src: `/x/voice/${p.id}/sample?${Date.now()}`, class: 'st-audio' })));
     s.body.append(tabs, ...pages.map(x => x[1]));
     if (p.kind && p.kind !== 'described') { const no = button('Take this voice away', () => during(s, no, async () => { result = await ask(`/x/voice/${p.id}/forget`, {}); s.close(); }), 'quiet'); s.body.append(h('div', { class: 'st-nav' }, no)); }
-    show(p.kind === 'cloned' ? 1 : p.kind === 'named' && pages[2] ? 2 : 0); if (!words.closest('[hidden]')) words.focus({ preventScroll: true });
+    const initial = p.archive && ['described', 'archive'].includes(p.kind) ? pages.length - 1 : p.kind === 'cloned' ? 1 : p.kind === 'named' && !state.parts.speak.ours ? 2 : 0;
+    show(initial); if (!words.closest('[hidden]')) words.focus({ preventScroll: true });
   });
 }

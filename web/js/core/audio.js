@@ -238,7 +238,7 @@ export function createAudio(ctx = {}) {
   const v0 = Number(ls('empyrean-volume'));
   let volume = ls('empyrean-volume') !== null && Number.isFinite(v0) ? clamp(v0, 0, 1) : 0.6;
   const silent = !!ctx.shot || !AC;
-  let ac = null, unlocked = false, master = null, bedBus = null, duckG = null, musicBus = null, fxBus = null, reverb = null, noise = null;
+  let ac = null, unlocked = false, master = null, world = null, bedBus = null, duckG = null, musicBus = null, fxBus = null, reverb = null, noise = null;
   let realm = null, bed = null, suspendTimer = 0, ducked = false;
   const handles = new Set();
   const OUT = 0.5;                                    // headroom: bed RMS lands near -24 dBFS at volume 0.6
@@ -246,12 +246,12 @@ export function createAudio(ctx = {}) {
   function build() {
     ac = new AC({ latencyHint: 'playback' });
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.knee.value = 10; comp.attack.value = 0.02; comp.release.value = 0.4;
-    master = ac.createGain(); master.gain.value = 0; master.connect(comp); comp.connect(ac.destination);
-    reverb = makeReverb(ac, { size: 1, fb: 0.56, cross: 0.22, damp: 2600, wet: 0.55 }); reverb.out.connect(master);
-    duckG = ac.createGain(); duckG.gain.value = 1; duckG.connect(master);
+    master = ac.createGain(); master.gain.value = 0; master.connect(comp); world = ac.createGain(); world.gain.value = hushed() ? 0 : 1; world.connect(master); comp.connect(ac.destination);
+    reverb = makeReverb(ac, { size: 1, fb: 0.56, cross: 0.22, damp: 2600, wet: 0.55 }); reverb.out.connect(world);
+    duckG = ac.createGain(); duckG.gain.value = 1; duckG.connect(world);
     bedBus = ac.createGain(); bedBus.gain.value = OUT; bedBus.connect(duckG);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.9; musicBus.connect(master);
-    fxBus = ac.createGain(); fxBus.gain.value = 0.8; fxBus.connect(master); fxBus.connect(reverb.input);
+    musicBus = ac.createGain(); musicBus.gain.value = 0.9; musicBus.connect(world);
+    fxBus = ac.createGain(); fxBus.gain.value = 0.8; fxBus.connect(world); fxBus.connect(reverb.input);
     noise = { pink: noiseBuffer(ac, 'pink'), brown: noiseBuffer(ac, 'brown') };
   }
   function applyMaster() {
@@ -263,7 +263,20 @@ export function createAudio(ctx = {}) {
     else if (ac.state === 'suspended' && unlocked) ac.resume().catch(() => {});
     for (const h of handles) { if (!h.el) continue; if (enabled) { if (h.el.paused && !h.stopped) h.el.play().catch(() => {}); } else h.el.pause(); }
   }
+  // ---- who has the floor
+  const holders = new Map(), hushed = () => [...holders.values()].some(r => r <= 4), given = () => [...holders.values()].some(r => r === 5);
+  function settleFloor(wait = 0, over = 0) {
+    if (!ac) return; const now = ac.currentTime, g = world.gain, to = hushed() ? 0 : 1; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); if (to) g.setTargetAtTime(1, now + wait, Math.max(0.05, over / 4)); else g.setTargetAtTime(0, now, 0.12);
+  }
+  const floor = {
+    take(who, rank = 3) {
+      const key = Symbol(who), was = given(); holders.set(key, rank); if (rank <= 4) settleFloor(); else if (!was) startBed(null);
+      return { free({ wait = 0, over = 4 } = {}) { if (!holders.delete(key)) return; if (rank <= 4) settleFloor(wait, over); else if (!given() && realm) startBed(realm); } };
+    },
+    get silent() { return hushed(); }, get level() { return world ? world.gain.value : 1; }, get who() { return [...holders].map(([k, r]) => [k.description, r]); },
+  };
   function startBed(rm) {
+    if (rm && given()) return;
     if (!ac || !unlocked) return;
     const now = ac.currentTime;
     if (bed) { const old = bed; old.out.gain.cancelScheduledValues(now); old.out.gain.setTargetAtTime(0, now, 0.9); old.stop(now + 5); setTimeout(() => old.disconnect(), 5500); bed = null; }
@@ -393,7 +406,9 @@ export function createAudio(ctx = {}) {
     get bed() { return bed ? bed.kind : null; },
     setEnabled(on) { enabled = !!on; if (enabled && !silent && !unlocked) { /* waits for a gesture */ } applyMaster(); },
     setVolume(v) { volume = clamp(Number(v) || 0, 0, 1); applyMaster(); },
-    enter(rm) { realm = rm || null; startBed(realm); },
+    enter(rm) { realm = rm || null; startBed(realm); api.onEnter?.(realm); },
+    /** Another music for the whole place (music/songs.js): it is heard as the bed is, and goes down with it while somebody speaks. */
+    through(node) { if (duckG) node.connect(duckG); }, onEnter: null, get realm() { return realm; },
     leave() { realm = null; startBed(null); },
     duck(on) {
       ducked = !!on;
@@ -415,7 +430,7 @@ export function createAudio(ctx = {}) {
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
       s.connect(lp); lp.connect(e); e.connect(fxBus); s.start(t); s.stop(t + 0.08);
     },
-    chime, bell, playAt, unlock, update,
+    chime, bell, playAt, unlock, update, floor,
     /** Dev: render `secs` of a realm's bed offline (no speakers) and measure it at the current volume. */
     async renderBed(id = 'plaza', secs = 12, vol = volume) {
       const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null;

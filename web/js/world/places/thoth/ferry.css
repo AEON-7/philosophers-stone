@@ -1,0 +1,22 @@
+/* The boat on Thoth's river (web/js/world/places/thoth/ferry-card.js): the card one chooses from, and the little that stays on the glass under way. */
+.fy-card { position: absolute; left: 50%; bottom: calc(22px + var(--safe-b, 0px)); width: min(720px, calc(100vw - 48px)); box-sizing: border-box; padding: 16px 24px 16px; transform: translate(-50%, 14px); opacity: 0; visibility: hidden; border-radius: 4px; z-index: 6; font-family: var(--text); font-size: 17px; color: var(--parchment); transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; }
+.fy-card.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .35s ease, transform .35s ease, visibility 0s; }
+.fy-card h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 18px; letter-spacing: .05em; color: var(--gold); } #hud .fy-card h2:focus-visible { outline: none; box-shadow: none; }
+.fy-sub { margin: 2px 36px 10px 0; color: var(--mist); } .fy-said { margin: 6px 0 0; min-height: 1.3em; color: var(--gold-hi); }
+.fy-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .fy-ways[hidden], .fy-acts[hidden], .fy-card .btn[hidden] { display: none; }
+.fy-way { min-height: 56px; padding: 7px 14px; text-align: left; border: 1px solid var(--hair); border-radius: 4px; background: rgba(8, 9, 21, .35); color: var(--parchment); font: inherit; cursor: pointer; transition: border-color .25s, background .25s; }
+.fy-way b { display: block; font-family: var(--display); font-weight: 500; font-size: 15px; letter-spacing: .04em; } .fy-way i { font-size: 15px; color: var(--mist); }
+.fy-way:hover:not(:disabled), .fy-way:focus-visible { border-color: var(--gold); background: rgba(231, 201, 122, .10); } .fy-way:disabled { opacity: .45; cursor: default; }
+.fy-acts { display: flex; flex-wrap: wrap; gap: 8px; } .fy-form { display: flex; gap: 8px; margin-top: 10px; }
+.fy-say { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--hair-strong); border-radius: 4px; background: #0b0d20; color: var(--parchment); font: inherit; } .fy-say:focus-visible { outline: 1.5px solid var(--gold); outline-offset: 1px; }
+.fy-bar { position: absolute; left: 50%; bottom: calc(22px + var(--safe-b, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 18px; border: 1px solid var(--hair); border-radius: 26px; background: rgba(8, 9, 21, .55); font-family: var(--text); font-size: 17px; color: var(--parchment); white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s; z-index: 5; }
+.fy-bar.on { opacity: .92; visibility: visible; transition: opacity .5s ease, visibility 0s; } .fy-bar .btn { min-height: 40px; }
+.fy-pill { position: absolute; left: 50%; bottom: calc(26px + var(--safe-b, 0px)); transform: translateX(-50%); background: rgba(8, 9, 21, .55); opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s; z-index: 4; } .fy-pill.on { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
+.fy-line { position: absolute; left: 50%; bottom: calc(92px + var(--safe-b, 0px)); transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100vw - 40px)); margin: 0; text-align: center; font-family: var(--text); font-size: 20px; line-height: 1.3; color: var(--parchment); text-shadow: 0 1px 3px rgba(2, 3, 12, .95), 0 0 18px rgba(2, 3, 12, .85); opacity: 0; transition: opacity .9s ease; pointer-events: none; z-index: 4; } .fy-line.on { opacity: 1; }
+@media (max-width: 760px), (max-height: 560px) {
+  .fy-card { width: 100%; left: 0; bottom: 0; transform: translateY(18px); padding: 12px 14px calc(12px + var(--safe-b, 0px)); max-height: 56dvh; overflow: auto; overscroll-behavior: contain; font-size: 16px; } .fy-card.on { transform: none; } .fy-way { min-height: 50px; padding: 6px 11px; } .fy-way i { font-size: 14px; }
+  .fy-bar { font-size: 15px; gap: 6px; padding-left: 14px; } .fy-line { font-size: 17px; }
+}
+/* a phone has the ring one walks with in the lower left corner: the boat's words stand above it */
+@media (max-width: 760px) and (pointer: coarse) { .fy-bar, .fy-pill { bottom: calc(150px + var(--safe-b, 0px)); } .fy-line { bottom: calc(214px + var(--safe-b, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .fy-card, .fy-bar, .fy-pill, .fy-line { transition: none; } }

@@ -71,6 +71,7 @@ export function createPalette(ctx, ui) {
       out.push({ group: 'Personas', mono: (name.replace(/^the\s+/i, '')[0] || '?').toUpperCase(), hue: p.palette && p.palette.primary, name, sub: p.title || 'Temple of ' + name,
         keys: [name, p.persona, p.title || ''], weight: (p.glory || 0) * 3, run: () => ctx.go('#/temple/' + p.persona) });
     }
+    if (ctx.songs) out.push({ group: 'Here', glyphName: 'play', weight: 4, ...ctx.songs.entry() });
     for (const q of (ui.realm && ui.realm.pois) || []) {
       if (q.kind === 'shrine' && ui.personas.some(p => p.persona === q.id)) continue;       // the persona row already covers it
       out.push({ group: 'Here', glyphName: ui.kindGlyph(q.kind), name: q.title || cap(q.kind), sub: cap(q.kind === 'shrine' ? 'temple' : q.kind || 'place') + ' · in this realm', keys: [(q.title || '').split(',')[0], q.title || '', q.kind || ''], weight: 20, run: () => ui.goPoi(q) });

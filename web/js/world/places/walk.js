@@ -39,7 +39,7 @@ export function shapeOf(s) {
 
 export function createWalk() {
   const floors = [], denied = [], solids = [], movers = [], stepped = [], hash = new Map();
-  let edges = new Map(), room = new Map(), dirty = true;
+  let edges = new Map(), room = new Map(), dirty = true, only = null;      // only: the floors that count just now (a deck under way), or null: all
   const key = (i, j) => i * 73856093 ^ j * 19349663;
   const changed = () => { dirty = true; edges = new Map(); room = new Map(); };
 
@@ -100,7 +100,7 @@ export function createWalk() {
   function ground(x, z, y) {
     let best, low = INF;
     for (const f of floors) {
-      if (f.on === false) continue; const b = f.box; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || !f.has(x, z)) continue;
+      if (f.on === false || (only && !only.has(f))) continue; const b = f.box; if (x < b[0] || x > b[2] || z < b[1] || z > b[3] || !f.has(x, z)) continue;
       const h = typeof f.y === 'number' ? f.y : f.y(x, z); if (h === undefined || h === null || !Number.isFinite(h)) continue;
       if (y === undefined) return h;
       if (h <= y + STEP) { if (best === undefined || h > best) best = h; } else if (f.solid !== undefined && y + HEAD > f.solid) return undefined; else if (f.head && h < low) low = h;
@@ -224,7 +224,7 @@ export function createWalk() {
     return q.map(n => [n.x, n.z, n.y]);
   }
   /** Every floor height at (x, z). */
-  function heights(x, z) { const l = []; for (const f of floors) if (f.on !== false && x >= f.box[0] && x <= f.box[2] && z >= f.box[1] && z <= f.box[3] && f.has(x, z)) { const h = typeof f.y === 'number' ? f.y : f.y(x, z); if (Number.isFinite(h)) l.push(h); } return l; }
+  function heights(x, z) { const l = []; for (const f of floors) if (f.on !== false && !(only && !only.has(f)) && x >= f.box[0] && x <= f.box[2] && z >= f.box[1] && z <= f.box[3] && f.has(x, z)) { const h = typeof f.y === 'number' ? f.y : f.y(x, z); if (Number.isFinite(h)) l.push(h); } return l; }
   /** Where a ray (a click) meets the ground: [x, z, y] or null. */
   function hit(o, d, max = 300) {
     let t = 0.5; const len = Math.hypot(d.x, d.y, d.z) || 1, dx = d.x / len, dy = d.y / len, dz = d.z / len, step = Math.min(0.6, 0.3 / Math.max(0.05, Math.abs(dy)));
@@ -269,6 +269,8 @@ export function createWalk() {
     },
     /** Say after changing `on` of a floor or a wall during play (a door that opens). */
     changed,
+    /** Only these floors carry anybody until only(null): on the deck of a boat under way nobody steps off it. */
+    only(list) { only = list ? new Set([].concat(list)) : null; changed(); }, get bound() { return !!only; },
   };
   return W;
 }

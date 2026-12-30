@@ -26,7 +26,8 @@ note = ""                # whose texts, which permission
 
 Everything else is optional: `title`, `epithet`, `greeting`, `sanctum`, `short` (what the others say to them, "Einstein"), `called` (up to other names one may call them by, a list), `[look]` with `hue` (0 to 1) and `arch` (doric,
 ionic, dome, ziggurat, obelisk, pagoda), up to eight `[[rooms]]` with `id`, `name`, `about` and `motif`, and `model` or
-`temperature` of their own. The packs' own two people are complete examples.
+`temperature` of their own. New worlds use `packs = ["companions"]`. The `starter` pack remains available for older saves
+and as an example of adding plain text to a persona.
 
 **People of history.** The personas that come with this project are fictional depictions, for entertainment and education; [NOTICE](../NOTICE) says it in full. If you
 bring in a portrait of your own, say the same about it, let it say so when asked, and mind the rules of your country.
@@ -38,6 +39,12 @@ in the same way; do not write it into `words`.
 **What makes them good.** Five to fifteen sentences, spoken to them: what they care for, how they speak, what they ask, what they would never do. Let them
 disagree when they mean it: whoever agrees with everything finds no stone.
 
+**Optional reading.** In **Your world → Somebody → Optional reading and downloads**, choose a title and open its
+publisher's page. OpenStax offers physics and calculus PDFs for reading; Project Gutenberg offers plain text for
+Einstein, Tesla and Plato. Check the terms for your country. The Caltech link is for reading *The Feynman Lectures
+on Physics* online only. No book is bundled or fetched by the game. To give a new persona a text you may use,
+choose its `.txt` or `.md` file separately. Relevant passages can go to your configured AI when you chat.
+
 **Memory.** `data/memory/<id>.md` is what they know of you, written by their dreams, yours to correct: [STONES.md](STONES.md).
 
 **A mind of their own.** `model` in `persona.toml` names another model at the same address; `[minds]` in `settings.toml` gives them another address, for example a
@@ -48,5 +55,5 @@ living person without their yes, no character that belongs to somebody else.
 
 **Voice.** Optional: a description, a sample, or the name of a voice on your server. [VOICE.md](VOICE.md) says how, and whose voice may be used.
 
-**Figures.** A persona stands in their temple as a simple statue, or in person: a 3D figure in the folder `figure/` beside `persona.toml`, as the four companions have it:
+**Figures.** A persona can have a temple without a walking figure. All five companions have a 3D figure in the folder `figure/` beside `persona.toml`:
 [FIGURES.md](FIGURES.md).

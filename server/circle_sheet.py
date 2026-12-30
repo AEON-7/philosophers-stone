@@ -53,9 +53,13 @@ def _and(names):
 # The names a mark may use for a place, and its address.  The page is given the same table (GET /x/circle, `names`) and says which of them are open in this world,
 # so that a persona never offers one that is not there.
 PLACES = {'hall': ('hall', 'the hall'), 'library': ('library', 'the Grand Library'), 'forge': ('forge', 'the Forge'), 'cave': ('cave', 'Plato’s Cave'), 'snow-dojo': ('valley', 'the Dojo on the Snow Mountain'),
-          'einstein-country': ('house:einstein', 'Einstein’s Country'), 'tesla-laboratory': ('house:tesla', 'Tesla’s Laboratory'), 'my-temple': ('temple:*', 'your own temple')}
+          'einstein-country': ('house:einstein', 'Einstein’s Country'), 'tesla-laboratory': ('house:tesla', 'Tesla’s Laboratory'),
+          'celina-palace': ('house:celina', 'Celina’s Palace of the Moon'),
+          'music-hall': ('musichall', 'The Music Hall'), 'thoth-river': ('house:thoth', 'Thoth’s River'), 'my-temple': ('temple:*', 'your own temple')}
 ALSO = {'plaza': 'hall', 'clearing': 'hall', 'grand-library': 'library', 'dojo': 'valley', 'einstein': 'house:einstein', 'einstein-office': 'house:einstein/room', 'tesla': 'house:tesla',
-        'tesla-workshop': 'house:tesla/works', 'laboratory': 'house:tesla', 'home': 'temple:*', 'temple': 'temple:*'}
+        'tesla-workshop': 'house:tesla/works', 'laboratory': 'house:tesla', 'thoth': 'house:thoth', 'musichall': 'musichall', 'home': 'temple:*', 'temple': 'temple:*',
+        'palace': 'house:celina', 'celina': 'house:celina',
+        **{'thoth-' + room: 'house:thoth/' + room for room in ('hall', 'shore', 'stars', 'twelve', 'union')}}
 SIDES = {'ahead': 'before you', 'left': 'on your left', 'right': 'on your right', 'behind': 'behind you'}
 ID = re.compile(r'[a-z0-9][a-z0-9_:/-]{0,59}\Z')
 
@@ -85,6 +89,10 @@ def place(me, people, note):
         return []
     body, person, can = d(note.get('me')).get('body') is True, d(note.get('him')), d(note.get('can'))
     out = ['', 'WHERE YOU ARE: %s. %s' % (title[:1].upper() + title[1:], 'You are here in person: the person sees you.' if body else 'You have no body here: the person hears you and does not see you.')]
+    if me == 'einstein' and where == 'house:einstein' and note.get('half') == 'room' and can.get('board') is True:
+        out.append('The blackboard works here. When asked to write or draw, include a fenced ```board block with up to eight lines, '
+                   'one command per line, for example: title Light | math E = m c^2 | axes time / distance | plot x^2 from -2 to 2. '
+                   'Close with ``` on its own line. Explain in speech outside the block.')
     if (looks := line(d(person.get('looks')).get('title'), 60)):
         out.append('The person looks at: %s.' % looks)
     near = []
