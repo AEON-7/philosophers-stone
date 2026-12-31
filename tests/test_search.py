@@ -2,6 +2,7 @@
 """Looking for a mind and for a voice, with made-up programs (tests/standin_house.py):   python3 tests/test_search.py        a few seconds
 
 It never knocks at the doors of real programs, neither here nor in the network."""
+# Modified: cover failed and successful reverse lookups without a name service.
 from __future__ import annotations
 
 import contextlib
@@ -9,6 +10,7 @@ import io
 import json
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -16,6 +18,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
@@ -44,6 +47,17 @@ class Looking(unittest.TestCase):
 
     def find(self, what='mind', place='here', homes=()):
         return search.find(self.s, what, place, self.doors, list(homes))
+
+    def test_missing_computer_name_is_quiet(self):
+        # An exception in a worker does not fail the calling test on its own.
+        with patch.object(socket, 'gethostbyaddr', side_effect=socket.herror('no name')), \
+                patch.object(threading, 'excepthook') as unhandled:
+            self.assertEqual(search._called('127.0.0.1'), '')
+            unhandled.assert_not_called()
+
+    def test_computer_name_without_domain(self):
+        with patch.object(socket, 'gethostbyaddr', return_value=('desk.example', [], [])):
+            self.assertEqual(search._called('127.0.0.1'), 'desk')
 
     def test_who_is_on_this_computer(self):
         for program, guess in (('ollama', ''), ('vllm', ''), ('hermes', 'hermes'), ('openclaw-off', 'openclaw'), ('openwebui', 'openwebui'), ('airplay', ''), ('a-page', ''), ('only-ears', ''), ('moved', '')):
