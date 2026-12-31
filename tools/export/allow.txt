@@ -183,6 +183,7 @@ copy web/js/figure/fetch.worker.js
 own web/js/figure/figure.js
 copy web/js/figure/hand.js
 own web/js/figure/host.js
+own web/js/figure/player-avatar.js
 copy web/js/figure/letby.js
 copy web/js/figure/motion.js
 copy web/js/figure/physics.js

@@ -2,6 +2,11 @@
 
 The newest version stands first. Your world reads this page when you look for a newer version: **Your world → Updates**.
 
+## 1.7.2, 2026-12-30
+
+- In Settings → First person → Walk as, choose a companion with a 3D figure to use their actual model and outfit while walking, playing the piano and filming performances. Your selection stays on this device and does not change the companion or their conversations. Visitor remains available for characters without a model.
+- Piano hands now use each character’s proportions, with more natural finger bends, forearm rotation and full-detail geometry in close-ups. VR finger tracking adapts to different hand sizes.
+
 ## 1.7.1, 2026-12-30
 
 - Linux Docker users can now include WeMM and optionally angelX in normal game updates. After updating, open Your world → Updates for the one-time host setup. WeMM needs about 2 GB of weights plus its image. Existing connections, voice and earlier-talk recall stay as configured.

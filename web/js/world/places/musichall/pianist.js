@@ -1,4 +1,4 @@
-// A seated, masked musician in the walker's colours. All joint calculations
+// The selected walker at the piano, or the masked visitor. All joint calculations
 // are in the console's frame, in metres. Sound never waits for a hand to move.
 import { THREE } from '../common.js';
 import { outfit, palette } from '../../../core/player.js';
@@ -114,9 +114,15 @@ export function createPianist(engine, con, man) {
   let hands = [newHand(1), newHand(-1)], last = [], score = null, next = 0, clock = 0;
   let costume, colors;
   const head = V(), centreHands = V(), body = V();
-  const visible = () => engine.player?.id !== 'off';
+  const visible = () => engine.player?.id !== 'off' && !engine.player?.loading;
+  function hide() {
+    mesh.visible = false;
+    const figure = engine.player?.avatar?.object;
+    if (figure?.parent === con) figure.removeFromParent();
+  }
   function draw(dt, eyes) {
-    if (!visible()) { mesh.visible = false; return; }
+    if (!visible()) { hide(); return; }
+    const avatar = engine.player?.avatar;
     const id = engine.player?.id || 'visitor';
     if (id !== costume) { costume = id; colors = palette(id); }
     const { coat, trim, boot, glove } = colors;
@@ -147,40 +153,44 @@ export function createPianist(engine, con, man) {
     body.lerp(V(lean, 1.195, .42 + Math.max(0, centreHands.z - .83) * .64), 1 - Math.exp(-12 * dt));
     head.copy(body).add(V(0, .254 - .012 * Math.min(1, notes.length), .068));
     mesh.visible = true; mesh.count = 0;
-    // A hood and an inlaid mask keep the performer distinct from the residents.
+    // The stool belongs to the console, not to the selected body.
     const seat = V(0, .5, .29);
     part(seat, .35, .06, .22, boot); span(V(0, .04, .29), seat, .09, trim);
     part(V(0, .045, .29), .31, .045, .23, boot);
-    span(V(0, .65, .31), body, .15, coat, .217);
-    part(body, .225, .087, .133, coat);
-    if (!eyes) {
-      span(body, head, .087, glove);
-      part(head, .137, .167, .137, coat);
-      part(head.clone().add(V(0, -.018, .059)), .108, .131, .096, trim);
+    if (!avatar) {
+      span(V(0, .65, .31), body, .15, coat, .217);
+      part(body, .225, .087, .133, coat);
+      if (!eyes) {
+        span(body, head, .087, glove);
+        part(head, .137, .167, .137, coat);
+        part(head.clone().add(V(0, -.018, .059)), .108, .131, .096, trim);
+      }
     }
     for (const hand of hands) {
       const { side, wrist } = hand;
+      const shoulder = body.clone().add(V(side * .177, 0, 0));
+      wrist.sub(shoulder).clampLength(.095, .631).add(shoulder);
+      const elbow = hinge(shoulder, wrist, V(side * .55, -1, -.3), .328, .31);
+      hand.elbow = elbow; hand.shoulder = shoulder;
+      fingers(man, hand, notes.filter(n => n.side === side), dt);
+      if (avatar) continue;
       if (!eyes) part(head.clone().add(V(side * .045, -.012, .146)), .03, .009, .009, boot);
       const knee = V(side * .123, .539, .705);
       span(V(side * .1, .617, .28), knee, .096, coat);
       span(knee, V(side * .123, .098, .646), .068, coat);
       part(V(side * .123, .068, .705), .069, .063, .135, boot);
-      const shoulder = body.clone().add(V(side * .177, 0, 0));
-      wrist.sub(shoulder).clampLength(.095, .631).add(shoulder);
-      const elbow = hinge(shoulder, wrist, V(side * .55, -1, -.3), .328, .31);
-      hand.elbow = elbow; hand.shoulder = shoulder;
       span(shoulder, elbow, .074, coat); part(elbow, .063, .065, .063, coat);
       span(elbow, wrist, .053, coat);
       span(wrist.clone().lerp(elbow, .12), wrist, .038, trim);
-      fingers(man, hand, notes.filter(n => n.side === side), dt);
       suit.hand(hand, colors);
     }
+    avatar?.play(con, dt, eyes, body, hands, head);
     mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }
   body.set(0, 1.195, .42);
   function reset() {
     hands = [newHand(1), newHand(-1)]; last = []; next = clock = 0;
-    body.set(0, 1.195, .42); mesh.visible = false;
+    body.set(0, 1.195, .42); hide();
   }
   return {
     get hands() { return hands; }, get playback() { return !!score; }, get visible() { return mesh.visible; },
@@ -199,6 +209,6 @@ export function createPianist(engine, con, man) {
       return { head: world(head), handL: world(hands[0].fingers[2][1]), handR: world(hands[1].fingers[2][1]),
         hands: world(centreHands), both: world(head.clone().lerp(centreHands, .5)) };
     },
-    dispose() { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); },
+    dispose() { hide(); mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); mesh.material.dispose(); },
   };
 }

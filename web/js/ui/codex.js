@@ -148,10 +148,21 @@ export function createCodex(ctx, ui) {
       for (const p of people) if (p.persona) pick.append(option(p.persona, ui.personaName(p.persona)));
       pick.value = player.id;
     });
-    pick.addEventListener('change', () => player.wear(pick.value));
+    const status = h('p', { class: 'set-note', role: 'status' });
+    function report() {
+      const id = player.id;
+      status.textContent = player.loading ? 'Loading the character and outfit…' : '';
+      player.ready?.then(() => {
+        if (id !== player.id) return;
+        status.textContent = id === 'visitor' || id === 'off' ? '' : player.avatar
+          ? `${ui.personaName(id)} is ready.` : 'Figure unavailable. Using the visitor outfit.';
+      });
+    }
+    report();
+    pick.addEventListener('change', () => { player.wear(pick.value); report(); });
     const group = h('div', { class: 'set-group' }, h('h3', { class: 'set-h', text: 'First person' }),
       h('div', { class: 'set-line' }, h('label', { for: 'cx-walker', text: 'Walk as' }), pick),
-      h('p', { class: 'set-note', text: 'Look down to see your outfit. Click a person or object to reach out. This changes your appearance on this device, not your conversations.' }));
+      status, h('p', { class: 'set-note', text: 'Look down to see your character. The same figure plays the piano and appears in films. Click a person or object to reach out. Your conversations stay separate.' }));
     if (navigator.xr) {
       const vr = h('button', { class: 'btn', type: 'button', text: 'Enter VR', onclick: async () => {
         vr.disabled = true;

@@ -65,10 +65,12 @@ export function createCard(ctx, P) {
   // ---- what one can do
   async function rename(t) { t = t.replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return draw(); take.title = t; try { await (await shelfOf()).rename(take.id, t); if (kept) await discs.act({ do: 'name', id: kept, title: t }); } catch (e) { say('The name was not kept: ' + e.message, true); } stale(); draw(); }
   const watch = () => during('Playing it again', async () => {
+    if (ctx.engine.player?.loading) { note('Preparing your figure'); await ctx.engine.player.ready; if (gone || !open) return; }
     box.hidden = true; const line = h('i'), what = h('span', { class: 'mb-about' }); strip.replaceChildren(h('div', { class: 'mb-line2' }, line), what, btn('Stop', () => stop?.(true))); strip.hidden = false; strip.querySelector('button').focus();
     try { await new Promise((ok, no) => { stage.watch(take, shots(), { onTime(t, end) { line.style.width = Math.min(100, t / end * 100) + '%'; what.textContent = `${clock(t)} of ${clock(end)}`; }, onEnd: ok }).then(s => { stop = () => s(); }, no); }); } finally { strip.hidden = true; box.hidden = !open; }
   });
   const make = () => during('Preparing', async () => {
+    if (ctx.engine.player?.loading) { note('Preparing your figure'); await ctx.engine.player.ready; if (gone || !open) return; }
     const [w, hh] = SIZES[size]; stop = () => {}; draw(); const plan = await choose({ w, h: hh });
     const got = plan ? await stage.make(take, shots(), { w, h: hh, title: take.title, stopped: () => halt || gone, onPicture(n, all, ms) { if (n % 5 === 0 || n === all) note(`Picture ${n} of ${all}${n > 20 ? `, ${long((all - n) * ms / 1000)} more` : ''}`, n / all); } })
       : await (note('This browser cannot write films picture by picture. The hall is recorded while it plays, which takes as long as the piece; keep this window in front.'), stage.record(take, shots(), { onTime: (t, end) => note(`Recording, ${clock(t)} of ${clock(end)}`, t / end) }));

@@ -1,6 +1,7 @@
 // A local, first-person walking outfit. Never takes over a resident, a chat
 // session, or a persona's memory. Coordinates are metres, forward is -Z.
 import * as T from '../../vendor/three/three.module.js';
+import { meetsFigure } from './local.js';
 
 const KEY = 'stone-walker', DEFAULT = 'visitor';
 const travel = new Set(['gate', 'portal', 'door', 'exit', 'entrance', 'travel', 'route', 'realm', 'temple', 'waypoint']);
@@ -126,13 +127,42 @@ export function outfit() {
   return { mesh, draw, part, span, hand };
 }
 
-export function createPlayer(ctx) {
+async function loadPlayerFigure(ctx, id, signal) {
+  if (!await meetsFigure(ctx, id) || signal.aborted) return null;
+  const { loadAvatar } = await import('../figure/player-avatar.js');
+  return signal.aborted ? null : loadAvatar(ctx.engine, id, signal);
+}
+
+export function createPlayer(ctx, load = ctx.once ? loadPlayerFigure : null) {
   const { engine, nav } = ctx, { xr } = engine.renderer;
   const rig = new T.Group(), xrCamera = new T.PerspectiveCamera();
   rig.add(xrCamera);
   let id = DEFAULT, colors = palette(id), suit, reach = null, stride = 0, pace = 0, session = null;
   const reduced = () => engine.tier.name === 'still' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  function choose(value) { id = value; colors = palette(value); reach = null; engine.poke(); }
+  let request, avatar = null, ready = Promise.resolve();
+  function choose(value) {
+    request?.abort();
+    avatar?.dispose();
+    avatar = null; request = null;
+    id = value; colors = palette(value); reach = null;
+    ready = Promise.resolve();
+    suit?.mesh.removeFromParent();
+    if (id !== DEFAULT && id !== 'off' && load) {
+      const job = request = new AbortController();
+      ready = load(ctx, value, job.signal).then(model => {
+        if (job.signal.aborted) { model?.dispose(); return; }
+        avatar = model;
+        if (!model) ctx.hud?.ui?.toast?.('This companion has no available figure. Using the visitor outfit.');
+      }).catch(error => {
+        if (!job.signal.aborted) {
+          console.warn('Player figure unavailable:', error.message);
+          ctx.hud?.ui?.toast?.('Could not load this figure. Using the visitor outfit.');
+        }
+      }).finally(() => { if (request === job) { request = null; engine.poke(); } });
+    }
+    engine.poke();
+    return ready;
+  }
   const reset = () => { reach = null; };
   nav.on('ground', reset);
   nav.on('interact', ({ thing, point, hand }) => {
@@ -148,6 +178,7 @@ export function createPlayer(ctx) {
   }
   const player = {
     xrCamera, get id() { return id; }, get presenting() { return !!session; },
+    get avatar() { return avatar; }, get loading() { return !!request; }, get ready() { return ready; },
     init(ui) {
       const saved = ui.ls.get(KEY, DEFAULT);
       if (saved === 'off') choose(saved);
@@ -155,7 +186,7 @@ export function createPlayer(ctx) {
         if (ui.ls.get(KEY, DEFAULT) === saved && list.some(p => p.persona === saved)) choose(saved);
       });
     },
-    wear(value) { choose(value); ctx.hud.ui.ls.set(KEY, value); },
+    wear(value) { ctx.hud.ui.ls.set(KEY, value); return choose(value); },
     async enterVR() {
       if (session) return;
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] });
@@ -189,9 +220,12 @@ export function createPlayer(ctx) {
       const weight = reach ? Math.sin(Math.PI * reach.age / .68) ** 2 : 0;
       pace += ((state.moving && !reduced() ? 1 : 0) - pace) * (1 - Math.exp(-10 * dt));
       stride += pace * dt * 6.3;
-      suit ||= outfit();
-      suit.draw(head, yaw, Math.sin(stride) * pace, hands, target, weight, colors);
-      rig.add(suit.mesh);
+      if (avatar) avatar.walk(rig, dt, head, yaw, pace > .25, hands, target, weight);
+      else if (!request) {
+        suit ||= outfit();
+        suit.draw(head, yaw, Math.sin(stride) * pace, hands, target, weight, colors);
+        rig.add(suit.mesh);
+      }
       scene.add(rig);
     },
     afterDraw() { rig.removeFromParent(); },
